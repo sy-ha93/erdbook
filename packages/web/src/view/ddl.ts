@@ -28,14 +28,6 @@ export type Format = TextFormat | 'excel' | 'image' | 'html';
 /** Those shown as a text first. */
 export type TextFormat = 'ddl' | 'dbml' | 'mermaid';
 
-/** The first of the model's targets that is one of the two; else PostgreSQL. */
-export function dialectOf(model: ReadonlyModel | undefined): Dialect {
-  for (const { dbms } of model?.manifest?.data.targets ?? []) {
-    if (isDialect(dbms)) return dbms;
-  }
-  return 'postgresql';
-}
-
 /** The first of the model's targets the DDL is exported for; else PostgreSQL. */
 export function exportDialectOf(
   model: ReadonlyModel | undefined,

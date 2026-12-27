@@ -1,5 +1,6 @@
 import { ddlDialects } from '../ddl/dialects/index.js';
 import { exportPhysical } from '../ddl/export.js';
+import { CascadePaths } from '../ddl/cascades.js';
 import { utf8Length } from '../ddl/names.js';
 import { ddlPrerequisites } from '../ddl/prerequisites.js';
 import type { DdlColumn, DdlForeignKey } from '../ddl/types.js';
@@ -33,6 +34,8 @@ interface TablePair {
   /** Those that stay with their name. */
   sameKeys: [AlterKey, AlterKey][];
   changes: ColumnChange[];
+  /** Keys that go and come back the same, for a column of theirs that changes. */
+  again: Set<AlterKey>;
 }
 
 const sameList = (a: readonly string[], b: readonly string[]) =>
@@ -47,7 +50,7 @@ const sameList = (a: readonly string[], b: readonly string[]) =>
 export function ddlAlter(
   before: ReadonlyModel,
   after: ReadonlyModel,
-  dialect: 'mysql' | 'postgresql',
+  dialect: 'mysql' | 'postgresql' | 'sqlserver',
 ): DdlAlter {
   const of = (model: ReadonlyModel) => {
     let side: AlterSide = { tables: [], foreignKeys: [] };
@@ -99,7 +102,7 @@ class Draft {
 
   constructor(
     private readonly words: AlterWords,
-    private readonly dialect: 'mysql' | 'postgresql',
+    private readonly dialect: 'mysql' | 'postgresql' | 'sqlserver',
   ) {}
 
   warn(
@@ -147,15 +150,7 @@ class Draft {
         '\n',
       );
     }
-    const [begin, end] =
-      this.dialect === 'postgresql'
-        ? [['BEGIN;'], ['COMMIT;']]
-        : [
-            [
-              '-- MySQL commits each statement; one that fails leaves the ones before it done.',
-            ],
-            [],
-          ];
+    const { begin, end } = this.words.frame;
     return [...head, '', ...begin, ...this.#lines, ...end, ''].join('\n');
   }
 
@@ -188,16 +183,23 @@ class Draft {
     const namesOf = (side: readonly AlterTable[]): Place[] =>
       side.flatMap(({ table }) => [
         placeOf(table),
-        ...(words.keyNamesInSchema
-          ? keysOf(table).map(({ name }) => ({ ...placeOf(table), name }))
-          : []),
+        ...keysOf(table)
+          .filter(({ kind }) => words.keyNamesInSchema(kind))
+          .map(({ name }) => ({ ...placeOf(table), name })),
       ]);
-    const wantedNames = namesOf(after.tables);
-    const there = namesOf(before.tables);
-    for (const { table, label } of words.keyNamesInSchema
-      ? tables.removed
-      : []) {
-      const keys = keysOf(table);
+    const linkNames = (side: AlterSide): Place[] =>
+      words.linkNamesInSchema
+        ? side.foreignKeys.map(({ table, name }) => ({
+            ...placeOf(table),
+            name,
+          }))
+        : [];
+    const wantedNames = [...namesOf(after.tables), ...linkNames(after)];
+    const there = [...namesOf(before.tables), ...linkNames(before)];
+    for (const { table, label } of tables.removed) {
+      const keys = keysOf(table).filter(({ kind }) =>
+        words.keyNamesInSchema(kind),
+      );
       const aside = this.#aside(
         keys.map(({ name }) => ({ ...placeOf(table), name })),
         wantedNames,
@@ -424,10 +426,32 @@ class Draft {
     }
   }
 
+  /** SQL Server: a table counts in one column, and a column goes on counting until it is dropped. */
+  #countsOnce({ before, after, changes, added, removed }: TablePair) {
+    if (this.dialect !== 'sqlserver') return added;
+    const counts = ({ type }: DdlColumn) => /\bidentity\b/i.test(type);
+    const stays =
+      removed.some(counts) ||
+      changes.some(({ before: x, after: y }) => counts(x) && !counts(y));
+    if (!stays || !before.table.columns.some(counts)) return added;
+    return added.map((column) => {
+      if (!counts(column)) return column;
+      this.warn(
+        'not-altered',
+        after.label,
+        `${after.label}.${column.name}: ${column.type} is added without IDENTITY; another column of the table has it still`,
+        { name: column.name, from: '', to: column.type },
+      );
+      const type = this.words.bareType(column.type);
+      return { ...column, type, notNull: false };
+    });
+  }
+
   #alter(pair: TablePair, aside: readonly Aside[]): void {
-    const { before, after, changes, added, addKeys } = pair;
+    const { before, after, changes, addKeys } = pair;
     const { table, label } = after;
-    for (const { before: x, after: y, type, notNull } of changes) {
+    const added = this.#countsOnce(pair);
+    for (const { before: x, after: y, type, notNull, limit } of changes) {
       const at = `${label}.${y.name}`;
       const more = { name: y.name, from: x.type, to: y.type };
       if (type) {
@@ -436,8 +460,17 @@ class Draft {
           this.words.bareType(y.type),
           this.words.impliedSize,
           this.words.bitsPadRight,
+          this.words.valuesOf,
         );
-        if (kind !== 'wider') {
+        if (limit !== undefined) {
+          this.warn(
+            'not-altered',
+            label,
+            `${at}: ${x.type} should become ${y.type}; ${limit.reason}, so ${limit.whole ? 'the column is left as it is' : 'that part is left as it is'}`,
+            more,
+          );
+        }
+        if (kind !== 'wider' && !limit?.whole) {
           this.warn(
             kind,
             label,
@@ -445,7 +478,10 @@ class Draft {
             more,
           );
         }
-        if (this.words.isAuto(x.type) !== this.words.isAuto(y.type)) {
+        if (
+          limit === undefined &&
+          this.words.isAuto(x.type) !== this.words.isAuto(y.type)
+        ) {
           this.warn(
             'auto-increment',
             label,
@@ -454,7 +490,7 @@ class Draft {
           );
         }
       }
-      if (notNull && required(table, y)) {
+      if (notNull && required(table, y) && !limit?.whole) {
         this.warn(
           'set-not-null',
           label,
@@ -474,7 +510,7 @@ class Draft {
       );
     }
     for (const key of addKeys) {
-      if (key.kind === 'index') continue;
+      if (key.kind === 'index' || pair.again.has(key)) continue;
       const name = key.kind === 'primary' ? 'the primary key' : key.name;
       this.warn(
         'add-unique',
@@ -500,7 +536,7 @@ class Draft {
     );
     for (const [x, y] of [...pair.sameKeys, ...pair.renameKeys]) {
       if ((x.comment ?? '') === (y.comment ?? '')) continue;
-      const { text, apart } = this.words.commentKey(table, y);
+      const { text, apart } = this.words.commentKey(table, y, x);
       if (!apart) {
         this.#run(text);
         continue;
@@ -538,7 +574,7 @@ class Draft {
           { name },
         );
       }
-      this.#comment(this.words.dropColumn(table, name));
+      this.#comment(this.words.dropColumn(table, { ...column, name }));
     }
   }
 
@@ -627,12 +663,11 @@ class Draft {
         columns: readonly string[],
       ) =>
         pair?.changes.some(
-          ({ before: { name }, type, notNull }) =>
-            (type || (notNull && words.keysHoldNull)) && columns.includes(name),
+          ({ before: { name }, holds }) => holds && columns.includes(name),
         ) ?? false;
       return (
         cut(parent, key.referencedColumns) ||
-        (words.keysHoldNull && cut(child, key.columns)) ||
+        (words.childIndex && cut(child, key.columns)) ||
         changed(child, key.columns) ||
         changed(parent, key.referencedColumns)
       );
@@ -642,12 +677,46 @@ class Draft {
     const nameOf = (key: DdlForeignKey) =>
       this.#key({ ...placeOf(key.table), name: key.name });
     const names = new Set(after.foreignKeys.map(nameOf));
+    if (words.linkNamesInSchema) {
+      for (const { table } of after.tables) {
+        names.add(this.#key(table));
+        for (const { kind, name } of keysOf(table)) {
+          if (!words.keyNamesInSchema(kind)) continue;
+          names.add(this.#key({ ...placeOf(table), name }));
+        }
+      }
+    }
+    // A removed table stays for a while, and its cascades with the new ones
+    // may make a second path.
+    const paths = ddlDialects[this.dialect].singleCascadePath
+      ? new CascadePaths()
+      : undefined;
+    const laterKey = (key: DdlForeignKey['table']) =>
+      laterOf.get(placeKey(key))?.after.key ?? `removed ${placeKey(key)}`;
+    for (const key of paths ? after.foreignKeys : []) {
+      paths!.add(placeKey(key.table), placeKey(key.references), key);
+    }
+    const second = new Set(
+      before.foreignKeys.filter(
+        (key) =>
+          paths !== undefined &&
+          !laterOf.has(placeKey(key.table)) &&
+          !paths.add(laterKey(key.table), laterKey(key.references), key),
+      ),
+    );
     const tableNames = new Set(
       after.tables.map(({ table }) => this.#key(table)),
     );
     const inTheWay = (key: DdlForeignKey): boolean => {
       if (words.renamesForeignKey) return false;
       const pair = laterOf.get(placeKey(key.table));
+      if (words.linkNamesInSchema) {
+        // One of a table that moves takes its name to the other schema.
+        return pair === undefined
+          ? names.has(nameOf(key)) || second.has(key)
+          : words.schemaOf(key.table.schema) !==
+              words.schemaOf(pair.after.table.schema);
+      }
       const renamed =
         pair === undefined
           ? tableNames.has(this.#key(key.table))
@@ -751,14 +820,21 @@ function pairOf(
     addKeys: [],
     renameKeys: [],
     sameKeys: [],
+    again: new Set(),
     changes: columns.flatMap(([x, y]) => {
+      const type = words.typeKey(x.type) !== words.typeKey(y.type);
+      const notNull = required(before.table, x) !== required(after.table, y);
+      const limit = type || notNull ? words.limit(x, y) : undefined;
       const change: ColumnChange = {
         before: x,
         after: y,
-        type: words.typeKey(x.type) !== words.typeKey(y.type),
+        type,
         default: words.defaultKey(x) !== words.defaultKey(y),
-        notNull: required(before.table, x) !== required(after.table, y),
+        notNull,
         comment: x.comment !== y.comment,
+        holds:
+          !limit?.whole && words.holds({ before: x, after: y, type, notNull }),
+        ...(limit && { limit }),
       };
       return change.type || change.default || change.notNull || change.comment
         ? [change]
@@ -787,6 +863,20 @@ function pairOf(
     ]);
   }
   pair.dropKeys = free;
+  if (words.everyKeyHolds) {
+    const held = new Set(
+      pair.changes.filter(({ holds }) => holds).map((one) => one.before.name),
+    );
+    const stays = ([x, y]: [AlterKey, AlterKey]) => {
+      if (!x.columns.some((name) => held.has(name))) return true;
+      pair.dropKeys.push(x);
+      pair.addKeys.push(y);
+      pair.again.add(y);
+      return false;
+    };
+    pair.sameKeys = pair.sameKeys.filter(stays);
+    pair.renameKeys = pair.renameKeys.filter(stays);
+  }
   return pair;
 }
 
@@ -797,24 +887,32 @@ function keepKeyNames(
   pairs: readonly TablePair[],
   words: AlterWords,
 ): void {
-  const nameIn = (schema: string | undefined, table: string, name: string) =>
+  const nameIn = (
+    schema: string | undefined,
+    table: string,
+    { name, kind }: { name: string; kind?: AlterKey['kind'] },
+  ) =>
     JSON.stringify([
-      words.keyNamesInSchema ? words.schemaOf(schema) : table,
+      kind === undefined || words.keyNamesInSchema(kind)
+        ? ['schema', words.schemaOf(schema)]
+        : ['table', table],
       words.nameKey(name),
     ]);
   const taken = new Set(
     before.tables.flatMap(({ table, key }) =>
-      keysOf(table).map(({ name }) => nameIn(table.schema, key, name)),
+      keysOf(table).map((one) => nameIn(table.schema, key, one)),
     ),
   );
   const tables = new Set(
-    words.keyNamesInSchema
-      ? after.tables.map(({ table }) => nameIn(table.schema, '', table.name))
-      : [],
+    after.tables.map(({ table: { schema, name } }) =>
+      nameIn(schema, '', { name }),
+    ),
   );
   // A table takes its keys along to another schema, where one may be in the way.
   const thereNow = new Set(
-    before.tables.map(({ table }) => nameIn(table.schema, '', table.name)),
+    before.tables.map(({ table: { schema, name } }) =>
+      nameIn(schema, '', { name }),
+    ),
   );
   // Two that come to one schema with a key of the same name.
   const coming = new Map<string, number>();
@@ -822,21 +920,20 @@ function keepKeyNames(
     if (words.schemaOf(from.table.schema) === words.schemaOf(to.table.schema)) {
       continue;
     }
-    for (const { name } of keysOf(from.table)) {
-      const at = nameIn(to.table.schema, from.key, name);
+    for (const one of keysOf(from.table)) {
+      const at = nameIn(to.table.schema, from.key, one);
       coming.set(at, (coming.get(at) ?? 0) + 1);
     }
   }
   for (const pair of pairs) {
     const { table, key } = pair.before;
     const { schema } = pair.after.table;
-    const moves =
-      words.keyNamesInSchema &&
-      words.schemaOf(schema) !== words.schemaOf(table.schema);
-    const blocked = (name: string) => {
-      const there = nameIn(schema, key, name);
+    const moves = words.schemaOf(schema) !== words.schemaOf(table.schema);
+    const blocked = (one: AlterKey) => {
+      const there = nameIn(schema, key, one);
       return (
         moves &&
+        words.keyNamesInSchema(one.kind) &&
         (taken.has(there) ||
           (coming.get(there) ?? 0) > 1 ||
           tables.has(there) ||
@@ -844,7 +941,7 @@ function keepKeyNames(
       );
     };
     pair.sameKeys = pair.sameKeys.filter(([x, y]) => {
-      if (!blocked(x.name)) return true;
+      if (!blocked(x)) return true;
       pair.dropKeys.push(x);
       pair.addKeys.push(y);
       return false;
@@ -856,10 +953,10 @@ function keepKeyNames(
         return false;
       }
       if (
-        !blocked(x.name) &&
-        !blocked(y.name) &&
-        !taken.has(nameIn(table.schema, key, y.name)) &&
-        !tables.has(nameIn(table.schema, '', x.name))
+        !blocked(x) &&
+        !blocked(y) &&
+        !taken.has(nameIn(table.schema, key, y)) &&
+        !tables.has(nameIn(table.schema, key, x))
       ) {
         return true;
       }
@@ -929,7 +1026,10 @@ function typeChange(
   after: string,
   implied: ReadonlyMap<string, readonly [number, number]>,
   bitsPadRight: boolean,
+  valuesOf: AlterWords['valuesOf'],
 ): 'wider' | keyof typeof CHANGE {
+  const own = valuesOf?.(before, after);
+  if (own !== undefined) return own as 'wider' | keyof typeof CHANGE;
   const unsigned = /\s+(?:unsigned|zerofill)\b/gi;
   const both = /\bunsigned\b/i.test(before) && /\bunsigned\b/i.test(after);
   const [from, to] = both

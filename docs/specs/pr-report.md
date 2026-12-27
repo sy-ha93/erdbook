@@ -4,7 +4,7 @@ PR이 모델에서 무엇을 바꾸는지를 Markdown 하나로 낸다. 검토�
 
 ## 1. 규칙
 
-### FR-01 `erdbook report <a> [<b>] [--dialect <mysql|postgresql>]`
+### FR-01 `erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver>]`
 
 - `<a>`와 `<b>`(없으면 현재 폴더)는 `erdbook diff`와 같이 폴더나 Git 버전이다. 모델은 `id`로 짝짓고, 양쪽에 하나씩이면 `id`와 상관없이 짝이다.
 - 보고서는 stdout이다. 첫 줄은 언제나 `<!-- erdbook-report -->`이고, CI가 전에 쓴 댓글을 이것으로 찾는다.

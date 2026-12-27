@@ -12,7 +12,7 @@ const SHOP = fileURLToPath(
   new URL('../../../format/v0/examples/shop', import.meta.url),
 );
 const USAGE =
-  'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql>';
+  'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver>';
 
 let repo = '';
 let shop = '';
@@ -73,6 +73,12 @@ describe('erdbook export alter', () => {
     );
     expect(err).toHaveLength(1);
     expect(err[0]).toMatch(/^warning: .*varchar\(320\).*\[length-reduced\]$/);
+  });
+
+  test('sqlserver', async () => {
+    const { code, out } = await run('main', shop, '--dialect', 'sqlserver');
+    expect(code).toBe(0);
+    expect(out.join('\n')).toContain('ALTER COLUMN [EMAIL] nvarchar(100) ');
   });
 
   test('two folders, and nothing to change', async () => {

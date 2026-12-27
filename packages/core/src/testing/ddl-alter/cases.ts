@@ -9,7 +9,7 @@ import type { ReadonlyModel } from '../../model/types.js';
 import { syntheticDdl, syntheticSchema } from '../ddl-import/synthetic.js';
 import { changeAtRandom } from '../random-changes.js';
 
-type Dialect = 'mysql' | 'postgresql';
+type Dialect = 'mysql' | 'postgresql' | 'sqlserver';
 
 /** Whether the model has DDL, and MySQL takes it: one counting column at most, which starts a key, and no text is in one. */
 function loads(model: ReadonlyModel, dialect: Dialect): boolean {
@@ -17,6 +17,14 @@ function loads(model: ReadonlyModel, dialect: Dialect): boolean {
   exportPhysical(model, ddlDialects[dialect], ({ tables }) => {
     fits = true;
     if (dialect === 'postgresql') return '';
+    if (dialect === 'sqlserver') {
+      // One counting column in a table, and no key over 900 bytes or (max).
+      fits = tables.every(
+        (table) =>
+          table.columns.filter(({ type }) => /identity/i.test(type)).length < 2,
+      );
+      return '';
+    }
     for (const table of tables) {
       const keys = keysOf(table);
       const counting = table.columns.filter(({ type }) =>
@@ -42,16 +50,35 @@ export function versions(
   dialect: Dialect,
   seed: number,
 ): { before: ReadonlyModel; after: ReadonlyModel } {
-  const { model } = importDdl(
-    syntheticDdl(syntheticSchema(seed, 12), dialect),
-    dialect,
+  const written = dialect === 'sqlserver' ? 'mysql' : dialect;
+  let { model } = importDdl(
+    syntheticDdl(syntheticSchema(seed, 12), written),
+    written,
     { subjectAreas: false },
   );
-  const editor = createEditor(model!);
+  if (dialect === 'sqlserver') {
+    ({ model } = importDdl(ddlOf(model!, dialect), dialect, {
+      subjectAreas: false,
+    }));
+  }
+  const before = model!;
+  const editor = createEditor(before);
+  /** What SQL Server cannot alter is left as it is, so the two would differ. */
+  const alters = (model: ReadonlyModel) =>
+    dialect !== 'sqlserver' ||
+    [ddlAlter(before, model, dialect), ddlAlter(model, before, dialect)].every(
+      ({ warnings }) => !warnings.some(({ code }) => code === 'not-altered'),
+    );
   expect(
-    changeAtRandom(editor, seed, 50, true, (model) => loads(model, dialect)),
+    changeAtRandom(
+      editor,
+      seed,
+      50,
+      true,
+      (model) => loads(model, dialect) && alters(model),
+    ),
   ).toBeGreaterThan(15);
-  return { before: model!, after: editor.model };
+  return { before, after: editor.model };
 }
 
 export function ddlOf(model: ReadonlyModel, dialect: Dialect): string {
@@ -68,5 +95,5 @@ export function alterText(
 ): string {
   const { text } = ddlAlter(before, after, dialect);
   expect(text).not.toBe('');
-  return text.replace(/^-- ((?:ALTER|DROP) .*;)$/gm, '$1');
+  return text.replace(/^-- ((?:ALTER|DROP|SET) .*;)$/gm, '$1');
 }

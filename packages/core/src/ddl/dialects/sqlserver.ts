@@ -211,13 +211,19 @@ function columnLine(column: DdlColumn): string {
   return line;
 }
 
-/** The statement that keeps a comment of a table, or of a column or index of it, as SSMS shows it. */
-const describe = (
-  table: DdlTable,
+type Inside = { kind: 'COLUMN' | 'INDEX'; name: string };
+
+/** The call that adds, changes or drops the comment of a table, or of a column or index of it, as SSMS shows it. */
+const property = (
+  what: 'add' | 'update' | 'drop',
+  table: { schema?: string; name: string },
   comment: string,
-  inside?: { kind: 'COLUMN' | 'INDEX'; name: string },
+  inside?: Inside,
 ): string =>
-  `EXEC sys.sp_addextendedproperty N'MS_Description', ${literal(comment)}, N'SCHEMA', ${literal(table.schema ?? DEFAULT_SCHEMA)}, N'TABLE', ${literal(table.name)}${inside === undefined ? '' : `, N'${inside.kind}', ${literal(inside.name)}`}`;
+  `EXEC sys.sp_${what}extendedproperty N'MS_Description', ${what === 'drop' ? '' : `${literal(comment)}, `}N'SCHEMA', ${literal(table.schema ?? DEFAULT_SCHEMA)}, N'TABLE', ${literal(table.name)}${inside === undefined ? '' : `, N'${inside.kind}', ${literal(inside.name)}`}`;
+
+const describe = (table: DdlTable, comment: string, inside?: Inside): string =>
+  property('add', table, comment, inside);
 
 function createTable(table: DdlTable): string[] {
   const name = qualified(table);
@@ -312,6 +318,18 @@ const nameKey = (name: string): string =>
     // Every character outside the first plane has the same weight, none.
     .replace(/[\u{10000}-\u{10ffff}]/gu, '\u{10000}')
     .replace(/ +$/, '');
+
+/** The words `ALTER` shares with `CREATE` (`ddl-alter/`). */
+export const sqlserverWords = {
+  defaultSchema: DEFAULT_SCHEMA,
+  quote,
+  qualified,
+  literal,
+  list,
+  defaultText,
+  columnLine,
+  property,
+};
 
 /** The built-in SQL Server 2022 dialect (`docs/specs/ddl-sqlserver.md`). */
 export const sqlserver: DdlDialect = {

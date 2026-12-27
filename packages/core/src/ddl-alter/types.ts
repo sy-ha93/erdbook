@@ -27,6 +27,8 @@ export type AlterWarningCode =
   | 'add-foreign-key'
   /** Only the comment of a key changes, and the DBMS makes the index anew for it: written as a comment. */
   | 'key-comment'
+  /** The DBMS cannot alter the column that way: it is left as it is. */
+  | 'not-altered'
   /** What makes the values is not written in full. */
   | 'auto-increment'
   /** Another table or column takes a removed one's name: that one is `to` until it is dropped. */

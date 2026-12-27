@@ -2,9 +2,11 @@
 
 모델의 두 버전에서 앞의 DB를 뒤의 DB로 바꾸는 SQL의 **초안**을 만든다. 실행하지 않는다. 2단계의 셋째다(2026-12-26).
 
+SQL Server에서 다른 것은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.md)에 있다.
+
 ## 1. 규칙
 
-### FR-01 `ddlAlter(전, 후, 'mysql' | 'postgresql')`
+### FR-01 `ddlAlter(전, 후, 'mysql' | 'postgresql' | 'sqlserver')`
 
 순수 함수다. `text`, 실행할 문장의 수(`statements`), 주석으로 둔 문장의 수(`commented`), `warnings`, 두 쪽의 내보내기 문제(`issues`)를 낸다. 어느 쪽이든 `exportDdl`의 오류가 있으면 `text`는 `''`이다. 같은 입력이면 바이트까지 같은 글이다.
 
@@ -46,10 +48,11 @@
 | `add-unique`, `add-foreign-key` | 겹치는 값, 부모 없는 행이 있으면 실패한다 |
 | `auto-increment` | 자동 증가가 생기거나 없어진다 |
 | `key-comment` | MySQL에서 인덱스의 주석만 바뀐다. 인덱스를 다시 만드는 문장을 주석으로 둔다 |
+| `not-altered` | SQL Server가 있는 컬럼을 그렇게 고치지 못해 그대로 두었다([표](./ddl-sqlserver-alter.md)) |
 | `name-in-use` | 없어질 것의 이름을 바꿔 두었다 |
 | `prerequisite` | 새 스키마나 사용자 타입. 초안은 만들지 않는다 |
 
-### FR-05 명령줄: `erdbook export alter <a> [<b>] --dialect <mysql|postgresql>`
+### FR-05 명령줄: `erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver>`
 
 - `<a>`와 `<b>`(없으면 현재 폴더)는 `erdbook diff`와 같이 폴더나 Git 버전이다. 양쪽에 모델이 하나씩이어야 한다.
 - 초안은 stdout, 주의는 stderr에 `warning: <문구> [<code>]`다. 양쪽 DDL의 경고도 함께 낸다. 문제의 줄은 앞에 `<쪽>: `이 붙는다.

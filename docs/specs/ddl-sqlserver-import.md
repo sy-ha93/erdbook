@@ -6,7 +6,7 @@ SQL Server를 더하는 일의 둘째 단계다([전체와 내보내기](./ddl-s
 
 - `importDdl(글, 'sqlserver')`, `erdbook import ddl <file> --dialect sqlserver`, 화면의 "DDL·DBML에서 만들기"와 "DB와 합치기"(`planDdlMerge`, `ddlMergeCommand`).
 - SSMS의 "스크립트 생성", `mssql-scripter`, 손으로 쓴 T-SQL을 읽는다. DB에 접속하지 않는다.
-- `ALTER` 초안과 DBML은 아직이다.
+- `ALTER` 초안은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.md)에 있다. DBML은 아직이다.
 
 ## 2. 규칙
 

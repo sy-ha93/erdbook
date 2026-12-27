@@ -135,7 +135,7 @@ export function paired<T>(
 
 /** A type that counts by itself, which makes its column NOT NULL. */
 const COUNTING =
-  /^\s*(?:small|big)?serial[248]?\s*$|\bauto_increment\b|\bas\s+identity\b/i;
+  /^\s*(?:small|big)?serial[248]?\s*$|\bauto_increment\b|\bidentity\b/i;
 
 /** Whether the column is NOT NULL, also by the primary key or its type. */
 export const required = (table: DdlTable, column: DdlColumn): boolean =>
