@@ -181,6 +181,9 @@ function Flow({
   useEffect(() => {
     const ends = pending.current;
     return () => {
+      // Taken off the screen, its moves are lost: put back (StrictMode, on
+      // the development server), the tab is entered again.
+      entered.current = false;
       for (const end of [...ends]) end();
     };
   }, []);

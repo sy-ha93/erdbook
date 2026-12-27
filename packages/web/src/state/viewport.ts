@@ -56,7 +56,8 @@ export type ViewportPlan =
  * viewport is kept and given back when the tab is shown again; a tab shown
  * the first time is fitted, unless a reveal asks to center an entity of it
  * (an address with `table`). A reveal is taken once: the same request seen
- * again (the tab shown again later) does nothing.
+ * again (the tab shown again later) does nothing. Only a canvas put on screen
+ * again before its viewport was kept (StrictMode mounts twice) takes it again.
  */
 export interface TabViewports {
   /**
@@ -78,13 +79,14 @@ export interface TabViewports {
 
 export function createTabViewports(): TabViewports {
   const kept = new Map<string, Viewport>();
-  let taken: Focus | null = null;
+  let taken: { focus: Focus; key: string; kept: boolean } | null = null;
   return {
     plan(key, entering, focus, boxOf) {
-      if (focus !== null && focus !== taken) {
+      const cut = entering && taken?.key === key && !taken.kept;
+      if (focus !== null && (focus !== taken?.focus || cut)) {
         const box = boxOf(focus.entity);
         if (box !== undefined) {
-          taken = focus;
+          taken = { focus, key, kept: false };
           return { kind: 'center', box, zoom: focus.zoom };
         }
       }
@@ -96,6 +98,7 @@ export function createTabViewports(): TabViewports {
     },
     save(key, viewport) {
       kept.set(key, { ...viewport });
+      if (taken?.key === key) taken.kept = true;
     },
     saved: (key) => kept.get(key),
   };
