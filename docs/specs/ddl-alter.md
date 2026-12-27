@@ -49,9 +49,9 @@
 | `name-in-use` | 없어질 것의 이름을 바꿔 두었다 |
 | `prerequisite` | 새 스키마나 사용자 타입. 초안은 만들지 않는다 |
 
-### FR-05 명령줄: `erdmaker export alter <a> [<b>] --dialect <mysql|postgresql>`
+### FR-05 명령줄: `erdbook export alter <a> [<b>] --dialect <mysql|postgresql>`
 
-- `<a>`와 `<b>`(없으면 현재 폴더)는 `erdmaker diff`와 같이 폴더나 Git 버전이다. 양쪽에 모델이 하나씩이어야 한다.
+- `<a>`와 `<b>`(없으면 현재 폴더)는 `erdbook diff`와 같이 폴더나 Git 버전이다. 양쪽에 모델이 하나씩이어야 한다.
 - 초안은 stdout, 주의는 stderr에 `warning: <문구> [<code>]`다. 양쪽 DDL의 경고도 함께 낸다. 문제의 줄은 앞에 `<쪽>: `이 붙는다.
 - 종료 코드: 0 초안을 썼다(바꿀 것이 없어도), 1 어느 쪽에 검증·내보내기 오류가 있다, 2 하지 못했다. 1과 2면 stdout은 비어 있다.
 

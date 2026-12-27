@@ -3,7 +3,7 @@ import {
   ddlDialects,
   exportDdl,
   loadModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { example, openApp, renderWith, tearDownApps } from '../testing/app';

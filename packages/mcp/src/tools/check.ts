@@ -5,7 +5,7 @@ import {
   exportDdl,
   validateProject,
   type Issue,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { ddlResult, successResult, ToolFailure } from '../errors.js';
 import { countModel } from '../counts.js';
 import {

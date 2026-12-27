@@ -1,11 +1,11 @@
 const READ =
-  'erdmaker serves the data models (logical and physical) stored as files in one folder. ' +
+  'erdbook serves the data models (logical and physical) stored as files in one folder. ' +
   'Read with list_entities, get_entity, search_model, get_subject_area and lookup_term. ' +
   'Edit with the create_, add_ and update_ tools, rename and delete_object:';
 
 const CHANGESETS =
   ' these do not change the model files. They append core commands to a pending changeset under ' +
-  '<model>/.erdmaker/changesets/ and return its id. Later edits in this session go to the same ' +
+  '<model>/.erdbook/changesets/ and return its id. Later edits in this session go to the same ' +
   'changeset and see the earlier ones. Call apply_changeset to write the changeset to the model ' +
   'files, then validate_model.';
 

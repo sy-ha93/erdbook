@@ -1,4 +1,4 @@
-import type { DdlIssue, Issue } from '@erdmaker/core';
+import type { DdlIssue, Issue } from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import {
   describeError as cliDescribeError,
@@ -423,7 +423,7 @@ describe('오류의 모양 (FR-10, FR-11)', () => {
     const value = {
       model: { dir: '.', id: 'shop', name: '쇼핑몰' },
       dialect: 'mysql',
-      text: '-- erdmaker DDL export\r\n\tCREATE TABLE x;\n',
+      text: '-- erdbook DDL export\r\n\tCREATE TABLE x;\n',
       totalLines: 2,
     };
     const result = ddlResult(value);
@@ -437,7 +437,7 @@ describe('오류의 모양 (FR-10, FR-11)', () => {
           totalLines: 2,
         }),
       },
-      { type: 'text', text: '-- erdmaker DDL export\r\n\tCREATE TABLE x;\n' },
+      { type: 'text', text: '-- erdbook DDL export\r\n\tCREATE TABLE x;\n' },
     ]);
     expect(result.isError).toBeUndefined();
   });

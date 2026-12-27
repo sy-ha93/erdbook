@@ -12,7 +12,7 @@ const SHOP = fileURLToPath(
   new URL('../../../format/v0/examples/shop', import.meta.url),
 );
 const USAGE =
-  'Usage: erdmaker export alter <a> [<b>] --dialect <mysql|postgresql>';
+  'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql>';
 
 let repo = '';
 let shop = '';
@@ -28,7 +28,7 @@ async function run(...args: string[]) {
 }
 
 beforeAll(async () => {
-  repo = await mkdtemp(join(tmpdir(), 'erdmaker-alter-'));
+  repo = await mkdtemp(join(tmpdir(), 'erdbook-alter-'));
   shop = join(repo, 'shop');
   await cp(SHOP, shop, { recursive: true });
   const git = (...args: string[]) =>
@@ -58,7 +58,7 @@ beforeAll(async () => {
 });
 afterAll(() => rm(repo, { recursive: true, force: true }));
 
-describe('erdmaker export alter', () => {
+describe('erdbook export alter', () => {
   test('a Git version to the folder: the draft on stdout, its warnings on stderr', async () => {
     const { code, out, err } = await run(
       'main',
@@ -67,7 +67,7 @@ describe('erdmaker export alter', () => {
       'postgresql',
     );
     expect(code).toBe(0);
-    expect(out[0]).toBe('-- erdmaker ALTER draft');
+    expect(out[0]).toBe('-- erdbook ALTER draft');
     expect(out.filter((line) => /TYPE varchar\(100\)/.test(line))).toHaveLength(
       1,
     );

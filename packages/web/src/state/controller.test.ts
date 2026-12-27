@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { createMemoryFileSystem } from '@erdmaker/core';
+import { createMemoryFileSystem } from '@erdbook/core';
 import { createDeferredFileSystem } from '../testing/deferred-fs';
 import { folderFromDrop } from '../fs/open';
 import { createFakeFolder } from '../fs/testing/fake-handle';

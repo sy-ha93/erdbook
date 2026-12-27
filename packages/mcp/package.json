@@ -1,10 +1,10 @@
 {
-  "name": "@erdmaker/mcp",
+  "name": "@erdbook/mcp",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
   "bin": {
-    "erdmaker-mcp": "dist/bin.js"
+    "erdbook-mcp": "dist/bin.js"
   },
   "exports": {
     ".": {
@@ -25,7 +25,7 @@
     "typecheck": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@erdmaker/core": "workspace:*",
+    "@erdbook/core": "workspace:*",
     "@modelcontextprotocol/server": "^2.4.0",
     "ajv": "^8.20.0"
   },

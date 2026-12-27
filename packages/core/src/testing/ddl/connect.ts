@@ -9,24 +9,24 @@ import { expect } from 'vitest';
  * The password of the throwaway test servers. `docker-compose.test.yml`
  * and the CI job `db` give the same one.
  */
-export const TEST_PASSWORD = 'erdmaker-test';
+export const TEST_PASSWORD = 'erdbook-test';
 
 /** The administrator address of PostgreSQL (FR-13): the variable or the compose port. */
 export const postgresUrl = (): string =>
-  process.env.ERDMAKER_TEST_POSTGRES_URL ??
+  process.env.ERDBOOK_TEST_POSTGRES_URL ??
   `postgres://postgres:${TEST_PASSWORD}@localhost:55432/postgres`;
 
 /** The administrator address of MySQL (FR-13): the variable or the compose port. */
 export const mysqlUrl = (): string =>
-  process.env.ERDMAKER_TEST_MYSQL_URL ??
+  process.env.ERDBOOK_TEST_MYSQL_URL ??
   `mysql://root:${TEST_PASSWORD}@localhost:53306/`;
 
 /** SQL Server asks for capitals, small letters and digits in one password. */
-export const SQLSERVER_PASSWORD = 'Erdmaker-test-1';
+export const SQLSERVER_PASSWORD = 'Erdbook-test-1';
 
 /** The administrator address of SQL Server: the variable or the compose port. */
 export const sqlserverUrl = (): string =>
-  process.env.ERDMAKER_TEST_SQLSERVER_URL ??
+  process.env.ERDBOOK_TEST_SQLSERVER_URL ??
   `mssql://sa:${SQLSERVER_PASSWORD}@localhost:51433/master`;
 
 /** The limit of one connection attempt. */
@@ -123,10 +123,10 @@ export class Ledger {
   }
 }
 
-/** `erdmaker_<12 hex digits>` and its hex. */
+/** `erdbook_<12 hex digits>` and its hex. */
 function newDatabaseName(): { hex: string; name: string } {
   const hex = randomBytes(6).toString('hex');
-  return { hex, name: `erdmaker_${hex}` };
+  return { hex, name: `erdbook_${hex}` };
 }
 
 /** Runs `setUp`; when it throws, cleans `ledger` and throws the same. */
@@ -211,7 +211,7 @@ export function openPostgres(ledger: Ledger): Promise<PostgresSession> {
 export interface MysqlSession {
   hex: string;
   database: string;
-  /** `erdmaker_<hex>_linked`, created with `database`. */
+  /** `erdbook_<hex>_linked`, created with `database`. */
   linked: string;
   /** Connected to `database`, several statements to a query. */
   client: mysql.Connection;

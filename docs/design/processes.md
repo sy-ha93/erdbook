@@ -15,20 +15,20 @@
 | 7 | 키의 전파 | 부모 키를 고침 | 자식과 손자가 따라 바뀐다 |
 | 8 | AI 대화 | 말을 보냄 | 제안이 생기고 사람이 적용한다 |
 | 9 | MCP 편집 | 에이전트가 도구를 부름 | 변경안이 생기고 적용한다 |
-| 10 | DDL 가져오기 | `erdmaker import ddl`, 화면의 "DDL·DBML에서 만들기" | 새 모델 폴더 |
-| 11 | DDL 내보내기 | `erdmaker export ddl`, 화면의 "내보내기", MCP `generate_ddl` | SQL |
+| 10 | DDL 가져오기 | `erdbook import ddl`, 화면의 "DDL·DBML에서 만들기" | 새 모델 폴더 |
+| 11 | DDL 내보내기 | `erdbook export ddl`, 화면의 "내보내기", MCP `generate_ddl` | SQL |
 | 12 | 검증과 준수 검사 | `validate`, `check-naming`, 화면의 편집 | 문제 목록과 종료 코드 |
 | 13 | 개발과 병합 | 기능 하나 | `main`에 커밋 하나 |
-| 14 | 버전 비교 | 화면의 "변경 내역", `erdmaker diff` | 차이의 목록과 캔버스의 표시 |
-| 15 | 정의서와 DBML·Mermaid | `erdmaker export docs\|dbml\|mermaid`, 화면의 "내보내기" | 엑셀 파일, 글 |
+| 14 | 버전 비교 | 화면의 "변경 내역", `erdbook diff` | 차이의 목록과 캔버스의 표시 |
+| 15 | 정의서와 DBML·Mermaid | `erdbook export docs\|dbml\|mermaid`, 화면의 "내보내기" | 엑셀 파일, 글 |
 | 16 | 그림과 HTML 뷰어 | 화면의 "내보내기" | SVG·PNG·PDF, HTML 파일 하나 |
 | 17 | 사전에 맞춰 이름 짓기 | 논리명을 적음, "사전대로" | 물리명·용어·도메인이 채워진다 |
 | 18 | 자동 배치 | 탭 줄의 "자동 배치" | 그 탭의 상자 자리가 바뀐다 |
 | 19 | DB와 합치기 | "내보내기" 안의 "DB와 합치기" | 고른 차이가 모델에 들어간다 |
-| 20 | `ALTER` 초안 | 비교 중 "ALTER 초안", `erdmaker export alter` | 실행하지 않은 SQL |
+| 20 | `ALTER` 초안 | 비교 중 "ALTER 초안", `erdbook export alter` | 실행하지 않은 SQL |
 | 21 | 사전 주고받기 | 단어사전 탭의 "엑셀·CSV로 주고받기" | 사전 파일이 바뀐다 |
-| 22 | PR 보고서 | `erdmaker report`, GitHub Action | Markdown, PR 댓글 |
-| 23 | 모델 병합 | `erdmaker merge` | 모델 파일이 바뀐다. Git은 그대로 |
+| 22 | PR 보고서 | `erdbook report`, GitHub Action | Markdown, PR 댓글 |
+| 23 | 모델 병합 | `erdbook merge` | 모델 파일이 바뀐다. Git은 그대로 |
 
 ## 1. 폴더 열기
 
@@ -280,7 +280,7 @@ flowchart TB
 ## 22. PR 보고서
 
 1. PR이 열리면 GitHub이 두 브랜치를 합친 결과를 받는다. 비교할 앞 버전은 그 첫 부모(대상 브랜치)다.
-2. `erdmaker report HEAD^1 .`이 양쪽을 검증하고 모델을 `id`로 짝지어 비교한다.
+2. `erdbook report HEAD^1 .`이 양쪽을 검증하고 모델을 `id`로 짝지어 비교한다.
 3. 오류가 없으면 `ALTER` 초안과 새로 생긴 표준 위반을 더한다.
 4. 액션이 작업의 요약에 쓰고, 전에 단 댓글이 있으면 고치고 없으면 단다.
 5. 모델에 오류가 있으면 검사가 실패한다.
@@ -290,7 +290,7 @@ flowchart TB
 ## 23. 모델 병합
 
 1. Git이 충돌로 멈춘다. 저장소에 공통 조상, 내 것, 상대 것이 모두 있다.
-2. `erdmaker merge`가 세 버전을 읽어 모델마다 합친다. 충돌 표시가 든 파일은 읽지 않는다.
+2. `erdbook merge`가 세 버전을 읽어 모델마다 합친다. 충돌 표시가 든 파일은 읽지 않는다.
 3. 정할 것이 있으면 목록을 내고 멈춘다. 아무것도 쓰지 않는다.
 4. 다 정해지면 이주된 속성을 합친 부모에 맞추고 검증한다.
 5. 손으로 고친 파일이 없는지 보고, 바뀐 파일만 쓴다.

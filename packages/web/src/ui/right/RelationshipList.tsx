@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { useId, useState } from 'react';
 import { entityName } from '../../view/names';
 import { relationshipLines } from '../../view/panel';

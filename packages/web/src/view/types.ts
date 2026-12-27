@@ -3,7 +3,7 @@ import {
   ddlTypes,
   resolveType,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import type { Names } from '../state/memory';
 import type { Attribute } from './names';
 

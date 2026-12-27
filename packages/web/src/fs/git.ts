@@ -5,7 +5,7 @@ import {
   type FileSystemAdapter,
   type MergeLeft,
   type MergeVersions,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   currentBranch,
   listBranches,

@@ -1,4 +1,4 @@
-import type { AlterWarning } from '@erdmaker/core';
+import type { AlterWarning } from '@erdbook/core';
 
 /** A warning of the `ALTER` draft in Korean (`docs/specs/ddl-alter.md` FR-04). */
 export function alterWarningText(warning: AlterWarning): string {

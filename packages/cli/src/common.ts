@@ -14,7 +14,7 @@ import type {
   DdlIssue,
   Issue,
   ModelResult,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 
 /** Where the command writes, one line per call. */
 export interface Output {
@@ -205,7 +205,7 @@ export async function outputProblem(dir: string): Promise<string | undefined> {
 }
 
 /** The file that says an import is writing to a folder. */
-const CLAIM = '.erdmaker-import';
+const CLAIM = '.erdbook-import';
 
 /**
  * Runs `write` with `dir` this process's own: of two imports to one empty

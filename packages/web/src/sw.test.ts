@@ -7,15 +7,15 @@ const TEMPLATE = readFileSync(
   resolve(import.meta.dirname, '../public/sw.js'),
   'utf8',
 )
-  .replace("'__ERDMAKER_VERSION__'", "'0123456789abcdef'")
-  .replace("'__ERDMAKER_FILES__'", '["./"]');
+  .replace("'__ERDBOOK_VERSION__'", "'0123456789abcdef'")
+  .replace("'__ERDBOOK_FILES__'", '["./"]');
 
 const ORIGIN = 'https://viewer.example';
-const SCOPE = `${ORIGIN}/erdmaker/`;
+const SCOPE = `${ORIGIN}/erdbook/`;
 const INDEX = { body: 'index.html' };
 const SCRIPT = { body: 'assets/index.js' };
 const NETWORK = { body: 'network' };
-const CACHE = 'erdmaker-0123456789abcdef';
+const CACHE = 'erdbook-0123456789abcdef';
 
 interface FakeRequest {
   readonly method: string;
@@ -115,10 +115,10 @@ describe('FR-17 서비스 워커의 fetch', () => {
 
   test('leaves a request to another origin to the network (no respondWith)', () => {
     expect(
-      w.fetchEvent(get('https://fonts.example/erdmaker/assets/index.js')),
+      w.fetchEvent(get('https://fonts.example/erdbook/assets/index.js')),
     ).toBeUndefined();
     expect(
-      w.fetchEvent(get('https://other.example/erdmaker/', 'navigate')),
+      w.fetchEvent(get('https://other.example/erdbook/', 'navigate')),
     ).toBeUndefined();
     expect(w.matched).toEqual([]);
   });

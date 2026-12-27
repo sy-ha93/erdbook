@@ -91,7 +91,7 @@ export const NAMED_CASES: readonly NamedCase[] = [
   {
     name: 'two columns change names where the passing name is taken',
     dialects: [...PG, ...MY],
-    before: `CREATE TABLE t (a integer, b integer, erdmaker_tmp_2 integer);`,
+    before: `CREATE TABLE t (a integer, b integer, erdbook_tmp_2 integer);`,
     commands: [
       renameColumn('t', 'a', 'x'),
       renameColumn('t', 'b', 'a'),
@@ -231,7 +231,7 @@ export const NAMED_CASES: readonly NamedCase[] = [
   {
     name: 'a unique key and a foreign key change names',
     dialects: PG,
-    before: `CREATE TABLE p (id integer, CONSTRAINT p_pk PRIMARY KEY (id)); CREATE TABLE erdmaker_tmp_2 (z integer);
+    before: `CREATE TABLE p (id integer, CONSTRAINT p_pk PRIMARY KEY (id)); CREATE TABLE erdbook_tmp_2 (z integer);
       CREATE TABLE c (x integer, y integer, CONSTRAINT u UNIQUE (y), CONSTRAINT f FOREIGN KEY (x) REFERENCES p (id));`,
     commands: [
       {

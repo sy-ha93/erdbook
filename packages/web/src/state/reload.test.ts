@@ -1,4 +1,4 @@
-import { createMemoryFileSystem, type FileSystemAdapter } from '@erdmaker/core';
+import { createMemoryFileSystem, type FileSystemAdapter } from '@erdbook/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createHandleFileSystem } from '../fs/handle-fs';
 import { probeRoot } from '../fs/probe';

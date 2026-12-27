@@ -6,7 +6,7 @@ import {
   type NamingReport,
   type NamingViolation,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import type { FieldEdit } from './edit-commands';
 import type { Attribute, Entity } from './names';
 

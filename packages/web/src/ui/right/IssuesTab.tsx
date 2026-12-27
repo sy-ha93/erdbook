@@ -1,4 +1,4 @@
-import type { Issue } from '@erdmaker/core';
+import type { Issue } from '@erdbook/core';
 import { useDeferredValue, useMemo } from 'react';
 import { exportDialectOf, exportText } from '../../view/ddl';
 import { issueTarget, targetName } from '../../view/issue-target';

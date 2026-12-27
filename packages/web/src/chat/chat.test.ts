@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { createMemoryKeyValueStore } from '../state/kv';
 import { openApp, tearDownApps } from '../testing/app';
 import { fakeHandle } from '../testing/controller';
-import { createMemoryFileSystem } from '@erdmaker/core';
+import { createMemoryFileSystem } from '@erdbook/core';
 import {
   compatibleReply,
   fakeFetch,

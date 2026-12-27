@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 
 type Created = {
   type: string;

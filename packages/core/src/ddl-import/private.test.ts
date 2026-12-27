@@ -14,27 +14,27 @@ import type { DdlImportDialect } from './types.js';
  * name, path or message of the schema reaches the output.
  */
 
-const file = process.env['ERDMAKER_PRIVATE_DDL'];
+const file = process.env['ERDBOOK_PRIVATE_DDL'];
 
 describe('비공개 스키마', () => {
   test.skipIf(file === undefined)(
     'the private schema imports every table without an error and goes round',
     () => {
-      const dialect = process.env['ERDMAKER_PRIVATE_DDL_DIALECT'];
-      const tables = process.env['ERDMAKER_PRIVATE_DDL_TABLES'];
+      const dialect = process.env['ERDBOOK_PRIVATE_DDL_DIALECT'];
+      const tables = process.env['ERDBOOK_PRIVATE_DDL_TABLES'];
       expect(
         dialect === 'mysql' || dialect === 'postgresql',
-        'ERDMAKER_PRIVATE_DDL_DIALECT must be mysql or postgresql',
+        'ERDBOOK_PRIVATE_DDL_DIALECT must be mysql or postgresql',
       ).toBe(true);
       expect(
         tables !== undefined && /^[0-9]+$/.test(tables) && Number(tables) >= 1,
-        'ERDMAKER_PRIVATE_DDL_TABLES must be an integer of 1 or more',
+        'ERDBOOK_PRIVATE_DDL_TABLES must be an integer of 1 or more',
       ).toBe(true);
       let text: string;
       try {
         text = readFileSync(file!, 'utf8');
       } catch {
-        throw new Error('ERDMAKER_PRIVATE_DDL cannot be read');
+        throw new Error('ERDBOOK_PRIVATE_DDL cannot be read');
       }
       const d = dialect as DdlImportDialect;
 

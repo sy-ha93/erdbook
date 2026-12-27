@@ -1,6 +1,6 @@
 import type { KeyValueStore } from '../state/kv';
 
-const DATABASE = 'erdmaker';
+const DATABASE = 'erdbook';
 const VERSION = 1;
 const STORE = 'kv';
 
@@ -13,7 +13,7 @@ function settle<T>(request: IDBRequest<T>): Promise<T | undefined> {
 }
 
 /**
- * The remembered values in IndexedDB: database `erdmaker` version 1, object
+ * The remembered values in IndexedDB: database `erdbook` version 1, object
  * store `kv` with text keys (appendix C, decision 4). Without IndexedDB (no
  * factory, opening refused or blocked) the app runs without memory: `get`
  * gives `undefined` and `put` gives `false`. Neither ever rejects.

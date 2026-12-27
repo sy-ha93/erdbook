@@ -1,6 +1,6 @@
-import { createEditor } from '@erdmaker/core';
+import { createEditor } from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
-import { createMemoryFileSystem, loadModel } from '@erdmaker/core';
+import { createMemoryFileSystem, loadModel } from '@erdbook/core';
 import { example, under } from '../testing/example';
 import { refusalText } from './refusal-text';
 

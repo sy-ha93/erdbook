@@ -3,7 +3,7 @@ import {
   writeChanges,
   type FileSystemAdapter,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { ITEM_LISTS, type DiskRecord, type DiskText } from './disk-record';
 
 /** The save state `state().edit.save` shows (appendix F). */

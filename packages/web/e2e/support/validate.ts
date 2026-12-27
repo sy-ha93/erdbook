@@ -9,7 +9,7 @@ import { readOpfsFiles, type ByteFiles } from './opfs';
 /** The built CLI (`pnpm build` first, as for the preview). */
 const CLI = fileURLToPath(new URL('../../../cli/dist/bin.js', import.meta.url));
 
-/** What `erdmaker validate` gave, and the temporary folder it ran on (removed by then). */
+/** What `erdbook validate` gave, and the temporary folder it ran on (removed by then). */
 export interface ValidateRun {
   code: number | null;
   stdout: string;
@@ -24,7 +24,7 @@ export interface ValidateRun {
  * (F10 AC-01, appendix G.2).
  */
 export function validateFiles(files: ByteFiles): ValidateRun {
-  const folder = mkdtempSync(join(tmpdir(), 'erdmaker-e2e-'));
+  const folder = mkdtempSync(join(tmpdir(), 'erdbook-e2e-'));
   try {
     for (const [path, bytes] of Object.entries(files)) {
       const names = path.split('/');

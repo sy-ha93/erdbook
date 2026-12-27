@@ -1,4 +1,4 @@
-import type { FileSystemAdapter } from '@erdmaker/core';
+import type { FileSystemAdapter } from '@erdbook/core';
 import {
   CLIENT_INFO_META_KEY,
   fromJsonSchema,
@@ -20,19 +20,19 @@ export interface ServerOptions {
 }
 
 /** A server object: the state that outlives a call, and a way to make `McpServer`s over it. */
-export interface ErdmakerServer {
+export interface ErdbookServer {
   /** A new `McpServer` with every tool, sharing this object's state (FR-01). */
   newMcpServer(): McpServer;
 }
 
 /** The server info (FR-01). */
 export const SERVER_INFO = Object.freeze({
-  name: 'erdmaker',
+  name: 'erdbook',
   version: '0.0.0',
 } as const);
 
 /** The `tool` of the `author` of a changeset the server makes (FR-03). */
-const TOOL = 'erdmaker-mcp';
+const TOOL = 'erdbook-mcp';
 
 /** Lets every input through as it is: the handler checks it (decision 3). */
 const PASS_ALL: jsonSchemaValidator = {
@@ -54,7 +54,7 @@ const listedSchema = (tool: ToolName) => toolInputSchemas()[tool];
  * A server object over `options.fs` (FR-01). The open changesets and the
  * queue are made here, once: every `McpServer` of this object shares them.
  */
-export function createServer(options: ServerOptions): ErdmakerServer {
+export function createServer(options: ServerOptions): ErdbookServer {
   const autoApply = options.autoApply ?? false;
   const calls = createCalls({
     fs: options.fs,

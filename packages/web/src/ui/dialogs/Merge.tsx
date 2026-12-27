@@ -1,8 +1,4 @@
-import {
-  ddlMergeCommand,
-  type MergeRename,
-  planDdlMerge,
-} from '@erdmaker/core';
+import { ddlMergeCommand, type MergeRename, planDdlMerge } from '@erdbook/core';
 import { useMemo, useState } from 'react';
 import { ALL_TAB } from '../../state/tabs';
 import { CHANGE_MARK, CHANGE_TEXT } from '../../view/compare';

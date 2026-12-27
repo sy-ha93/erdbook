@@ -29,7 +29,7 @@ export interface ObjectSchema {
   readonly additional?: ValueSchema;
 }
 
-const URN = 'urn:erdmaker:format:0.1:';
+const URN = 'urn:erdbook:format:0.1:';
 
 const isSchemaObject = (value: unknown): value is SchemaObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

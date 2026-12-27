@@ -8,7 +8,7 @@ import {
   type Issue,
   type LoadResult,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   compareCodeUnits,
   joinPath,

@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { browserMeasure } from '../export/measure';
 import { drawing, drawingBounds } from '../export/svg';
 import { MODEL_ELEMENT } from '../export/viewer-file';
@@ -81,7 +81,7 @@ let place = { x: 0, y: 0, zoom: 1 };
 
 const display = () => tabDisplay(model, tab, chosen);
 
-const title = model.manifest?.data.name ?? 'erdmaker';
+const title = model.manifest?.data.name ?? 'erdbook';
 const names = el('div', {
   class: 'segment',
   role: 'group',

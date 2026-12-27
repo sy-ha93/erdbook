@@ -16,8 +16,8 @@ import {
   slugify,
   validateProject,
   writeModel,
-} from '@erdmaker/core';
-import { createNodeFileSystem } from '@erdmaker/core/node';
+} from '@erdbook/core';
+import { createNodeFileSystem } from '@erdbook/core/node';
 import {
   ddlIssueLine,
   describeError,
@@ -56,12 +56,12 @@ export {
 
 /** The usage of `export ddl` (F06 FR-11). */
 const EXPORT_USAGE =
-  'Usage: erdmaker export ddl <dir> --dialect <mysql|postgresql|sqlserver>';
+  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver>';
 /** The usage of `import ddl` (F07 FR-13). */
 const IMPORT_USAGE =
-  'Usage: erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas]';
+  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas]';
 /** The usage of `diff` (F14). */
-const DIFF_USAGE = 'Usage: erdmaker diff <a> [<b>]';
+const DIFF_USAGE = 'Usage: erdbook diff <a> [<b>]';
 const withoutUsage = (line: string) => line.slice('Usage: '.length);
 /** The usages of `export` and `import`, for a kind they do not know. */
 const EXPORT_KINDS = [EXPORT_USAGE, ...Object.values(DOCUMENT_USAGE)]
@@ -71,14 +71,14 @@ const IMPORT_KINDS = [IMPORT_USAGE, IMPORT_DBML_USAGE]
   .map(withoutUsage)
   .join(' | ');
 /** The usage without a command, or with one it does not know. */
-const USAGE = `Usage: erdmaker <validate|check-naming> <dir> | ${EXPORT_KINDS} | ${IMPORT_KINDS} | ${withoutUsage(DIFF_USAGE)} | ${withoutUsage(REPORT_USAGE)} | ${withoutUsage(MERGE_USAGE)}`;
+const USAGE = `Usage: erdbook <validate|check-naming> <dir> | ${EXPORT_KINDS} | ${IMPORT_KINDS} | ${withoutUsage(DIFF_USAGE)} | ${withoutUsage(REPORT_USAGE)} | ${withoutUsage(MERGE_USAGE)}`;
 /** What `--help` prints: a line for each command. */
 const HELP = [
-  'Usage: erdmaker <command>',
+  'Usage: erdbook <command>',
   '',
   ...[
-    'Usage: erdmaker validate <dir>',
-    'Usage: erdmaker check-naming <dir>',
+    'Usage: erdbook validate <dir>',
+    'Usage: erdbook check-naming <dir>',
     EXPORT_USAGE,
     ...Object.values(DOCUMENT_USAGE),
     IMPORT_USAGE,
@@ -91,8 +91,8 @@ const HELP = [
   '<dir> is a model folder (with model.yaml) or a project folder with models in it.',
 ];
 const COMMAND_USAGE = {
-  validate: 'Usage: erdmaker validate <dir>',
-  'check-naming': 'Usage: erdmaker check-naming <dir>',
+  validate: 'Usage: erdbook validate <dir>',
+  'check-naming': 'Usage: erdbook check-naming <dir>',
 } as const;
 type CommandName = keyof typeof COMMAND_USAGE;
 
@@ -185,7 +185,7 @@ export function okLines(project: ProjectResult): string[] {
 }
 
 /**
- * `erdmaker export ddl <dir> --dialect <mysql|postgresql>` (F06 FR-11),
+ * `erdbook export ddl <dir> --dialect <mysql|postgresql>` (F06 FR-11),
  * `args` being what follows `export`. Exit 2 with one stderr line for a
  * usage error, an unknown dialect, what `validate` reports with 2, and
  * several models. With one model: the lines of `validate` on stderr, then
@@ -322,7 +322,7 @@ function importArgs(
 }
 
 /**
- * `erdmaker import ddl` (F07 FR-13), `args` being what follows `import`.
+ * `erdbook import ddl` (F07 FR-13), `args` being what follows `import`.
  * Every exit-2 check comes before `importDdl`, in the order of FR-13's
  * table, save a failed write (D-05). With an import error: the issue
  * lines, an empty line, `<n> error(s)` and 1, nothing made. Otherwise the
@@ -393,7 +393,7 @@ async function importDdlMain(
 }
 
 /**
- * `erdmaker diff <a> [<b>]` (F14): what changed from `a` to `b`, each a folder
+ * `erdbook diff <a> [<b>]` (F14): what changed from `a` to `b`, each a folder
  * or a version Git has (`main`, `HEAD~1`, a tag); without `b`, the current
  * folder. A version is read of the other side's folder. The summary and the
  * details go to stdout and the exit code is 0, with differences or without;
@@ -449,10 +449,10 @@ async function diffMain(
 }
 
 /**
- * `erdmaker validate <dir>` and `erdmaker check-naming <dir>`: check the
+ * `erdbook validate <dir>` and `erdbook check-naming <dir>`: check the
  * models in `dir`, a model folder or a project folder (spec FR-11, F05
- * FR-08); `erdmaker export ddl` is `exportDdlMain` (F06 FR-11) and
- * `erdmaker import ddl` is `importDdlMain` (F07 FR-13), `erdmaker diff` is
+ * FR-08); `erdbook export ddl` is `exportDdlMain` (F06 FR-11) and
+ * `erdbook import ddl` is `importDdlMain` (F07 FR-13), `erdbook diff` is
  * `diffMain` (F14). Returns the exit code: 0 when no model has an error (warnings
  * and naming violations do not count), 1 when a model has an error, 2 when
  * the check could not run: a usage error (no or unknown command, a wrong

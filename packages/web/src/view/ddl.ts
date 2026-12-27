@@ -13,7 +13,7 @@ import {
   type DdlPrerequisites,
   type DdlImportIssue,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 
 /** The dialects read, altered and written as DBML (ddl-screen FR-01). */
 export type Dialect = 'postgresql' | 'mysql';

@@ -2,7 +2,7 @@ import {
   FileNotFoundError,
   type FileSystemAdapter,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 
 /**
  * The disk text record (FR-07, decision 14): what the screen last read or

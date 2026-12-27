@@ -1,6 +1,6 @@
 {
-  "name": "erdmaker",
-  "short_name": "erdmaker",
+  "name": "erdbook",
+  "short_name": "erdbook",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

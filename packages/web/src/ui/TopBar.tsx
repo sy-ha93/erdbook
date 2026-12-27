@@ -49,7 +49,7 @@ export function TopBar() {
 
   return (
     <header className="top-bar" data-testid="top-bar">
-      <span className="product-name">erdmaker</span>
+      <span className="product-name">erdbook</span>
       <ModelChoice />
       <FolderName />
       <span className="top-bar-gap" />

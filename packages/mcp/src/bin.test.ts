@@ -25,7 +25,7 @@ const REPO_DIR = fileURLToPath(new URL('../../../', import.meta.url));
 const EXAMPLE_DIR = join(REPO_DIR, 'format/v0/examples/shop');
 const CLI_BIN = join(REPO_DIR, 'packages/cli/dist/bin.js');
 
-const USAGE = 'Usage: erdmaker-mcp [<dir>] [--auto-apply]';
+const USAGE = 'Usage: erdbook-mcp [<dir>] [--auto-apply]';
 
 /** The limit of every test that runs a child process. */
 const CHILD_MS = 30_000;
@@ -83,8 +83,8 @@ beforeAll(async () => {
   const manifest = JSON.parse(
     await readFile(join(PACKAGE_DIR, 'package.json'), 'utf8'),
   ) as { bin: Record<string, string> };
-  bin = join(PACKAGE_DIR, manifest.bin['erdmaker-mcp']!);
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-mcp-'));
+  bin = join(PACKAGE_DIR, manifest.bin['erdbook-mcp']!);
+  base = await mkdtemp(join(tmpdir(), 'erdbook-mcp-'));
 });
 
 /** SDK clients over a stdio transport (each owns a child): closed after each test. */
@@ -242,7 +242,7 @@ async function call(
 
 /** The start line of FR-01. */
 const startLine = (dir: string, on = false) =>
-  `erdmaker-mcp: serving ${dir} (auto-apply ${on ? 'on' : 'off'})\n`;
+  `erdbook-mcp: serving ${dir} (auto-apply ${on ? 'on' : 'off'})\n`;
 
 /** Every `$ref` key anywhere in `value`. */
 function refs(value: unknown): number {
@@ -295,7 +295,7 @@ function runNode(
   });
 }
 
-describe('AC-13 erdmaker-mcp: stdio', { timeout: CHILD_MS }, () => {
+describe('AC-13 erdbook-mcp: stdio', { timeout: CHILD_MS }, () => {
   /** One session over a copy of the example: initialize, tools/list, two calls, stdin closed. */
   let dir = '';
   let init: Json = {};
@@ -334,7 +334,7 @@ describe('AC-13 erdmaker-mcp: stdio', { timeout: CHILD_MS }, () => {
   test('AC-13 initialize: the server info and tools.listChanged false', () => {
     const result = init.result as Json;
     expect(result.serverInfo).toMatchObject({
-      name: 'erdmaker',
+      name: 'erdbook',
       version: '0.0.0',
     });
     expect(result.capabilities).toEqual({ tools: { listChanged: false } });
@@ -357,25 +357,25 @@ describe('AC-13 erdmaker-mcp: stdio', { timeout: CHILD_MS }, () => {
     });
   });
 
-  test('AC-14 an edit call: a changeset file and .erdmaker/.gitignore "*\\n" in the model folder', async () => {
+  test('AC-14 an edit call: a changeset file and .erdbook/.gitignore "*\\n" in the model folder', async () => {
     expect(made.isError).toBe(false);
     const changeset = made.structuredContent.changeset as Json;
     expect(changeset).toMatchObject({ commands: 4, created: true });
-    expect(await readdir(join(dir, '.erdmaker'))).toEqual([
+    expect(await readdir(join(dir, '.erdbook'))).toEqual([
       '.gitignore',
       'changesets',
     ]);
-    expect(await readFile(join(dir, '.erdmaker/.gitignore'), 'utf8')).toBe(
+    expect(await readFile(join(dir, '.erdbook/.gitignore'), 'utf8')).toBe(
       '*\n',
     );
-    expect(await readdir(join(dir, '.erdmaker/changesets'))).toEqual([
+    expect(await readdir(join(dir, '.erdbook/changesets'))).toEqual([
       `${changeset.id as string}.json`,
     ]);
     expect(await readdir(join(dir, 'entities'))).not.toContain('delivery.yaml');
   });
 });
 
-describe('AC-13 erdmaker-mcp: 시작', { timeout: CHILD_MS }, () => {
+describe('AC-13 erdbook-mcp: 시작', { timeout: CHILD_MS }, () => {
   test('AC-13 stdin closed at once: exit 0, stdout empty, the start line, nothing written', async () => {
     const dir = await exampleCopy();
     const ended = await start([dir]).end();
@@ -385,7 +385,7 @@ describe('AC-13 erdmaker-mcp: 시작', { timeout: CHILD_MS }, () => {
       stdout: '',
       stderr: startLine(dir),
     });
-    expect(await readdir(dir)).not.toContain('.erdmaker');
+    expect(await readdir(dir)).not.toContain('.erdbook');
   });
 
   test('AC-13 --auto-apply before the folder: auto-apply on, the edit writes the model', async () => {
@@ -401,7 +401,7 @@ describe('AC-13 erdmaker-mcp: 시작', { timeout: CHILD_MS }, () => {
       applied: true,
       written: ['entities/delivery.yaml'],
     });
-    expect(await readdir(dir)).not.toContain('.erdmaker');
+    expect(await readdir(dir)).not.toContain('.erdbook');
   });
 
   test('AC-13 no folder: the current folder, as node prints process.cwd() there', async () => {
@@ -474,18 +474,18 @@ describe('AC-13 erdmaker-mcp: 시작', { timeout: CHILD_MS }, () => {
 });
 
 describe('AC-14 변경안 폴더와 CLI', { timeout: CHILD_MS }, () => {
-  test('AC-14 erdmaker validate gives the same output and exit code with and without .erdmaker/', async () => {
+  test('AC-14 erdbook validate gives the same output and exit code with and without .erdbook/', async () => {
     const dir = await exampleCopy();
     const session = start([dir]);
     await initialize(session);
     const made = await call(session, 2, 'create_entity', D4);
     expect((await session.end()).code).toBe(0);
     expect(made.isError).toBe(false);
-    expect(await readFile(join(dir, '.erdmaker/.gitignore'), 'utf8')).toBe(
+    expect(await readFile(join(dir, '.erdbook/.gitignore'), 'utf8')).toBe(
       '*\n',
     );
     const withFolder = await runNode([CLI_BIN, 'validate', dir]);
-    await rm(join(dir, '.erdmaker'), { recursive: true });
+    await rm(join(dir, '.erdbook'), { recursive: true });
     const without = await runNode([CLI_BIN, 'validate', dir]);
     expect(withFolder).toEqual(without);
     expect(without).toEqual({
@@ -498,14 +498,14 @@ describe('AC-14 변경안 폴더와 CLI', { timeout: CHILD_MS }, () => {
 
   test('AC-14 a .gitignore that is there stays as it is', async () => {
     const dir = await exampleCopy();
-    await mkdir(join(dir, '.erdmaker'));
-    await writeFile(join(dir, '.erdmaker/.gitignore'), 'changesets/\n');
+    await mkdir(join(dir, '.erdbook'));
+    await writeFile(join(dir, '.erdbook/.gitignore'), 'changesets/\n');
     const session = start([dir]);
     await initialize(session);
     const made = await call(session, 2, 'create_entity', D4);
     expect((await session.end()).code).toBe(0);
     expect(made.isError).toBe(false);
-    expect(await readFile(join(dir, '.erdmaker/.gitignore'), 'utf8')).toBe(
+    expect(await readFile(join(dir, '.erdbook/.gitignore'), 'utf8')).toBe(
       'changesets/\n',
     );
   });
@@ -533,10 +533,10 @@ describe('2026-07-28 클라이언트', { timeout: CHILD_MS }, () => {
       const id = (result.structuredContent as { changeset: { id: string } })
         .changeset.id;
       const file = JSON.parse(
-        await readFile(join(dir, '.erdmaker/changesets', `${id}.json`), 'utf8'),
+        await readFile(join(dir, '.erdbook/changesets', `${id}.json`), 'utf8'),
       ) as Json;
       expect(file.author).toEqual({
-        tool: 'erdmaker-mcp',
+        tool: 'erdbook-mcp',
         toolVersion: '0.0.0',
         client: 'modern-client',
         clientVersion: '9.9',
@@ -618,7 +618,7 @@ describe('6단계 리뷰: 프로세스', { timeout: CHILD_MS }, () => {
     session.child.stderr!.destroy();
     const response = await initialize(session);
     expect((response.result as Json).serverInfo).toMatchObject({
-      name: 'erdmaker',
+      name: 'erdbook',
     });
     const ended = await session.end();
     expect(ended.code).toBe(0);

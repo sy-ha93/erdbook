@@ -1,4 +1,4 @@
-import { createMemoryFileSystem, loadModel, type Issue } from '@erdmaker/core';
+import { createMemoryFileSystem, loadModel, type Issue } from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import { example } from '../testing/example';
 import { issueMarks, issueTarget } from './issue-target';

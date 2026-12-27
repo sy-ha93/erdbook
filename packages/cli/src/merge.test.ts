@@ -13,7 +13,7 @@ const SHOP = fileURLToPath(
   new URL('../../../format/v0/examples/shop', import.meta.url),
 );
 const USAGE =
-  'Usage: erdmaker merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 const TYPE = 'entity:customer/attribute:email/type';
 
 let repo = '';
@@ -60,7 +60,7 @@ const length = (n: number) =>
   edit('entities/customer.yaml', /length: \d+/, `length: ${n}`);
 
 beforeEach(async () => {
-  repo = await mkdtemp(join(tmpdir(), 'erdmaker-merge-'));
+  repo = await mkdtemp(join(tmpdir(), 'erdbook-merge-'));
   shop = join(repo, 'shop');
   await cp(SHOP, shop, { recursive: true });
   git('init', '-q', '-b', 'main');
@@ -92,7 +92,7 @@ async function conflict() {
   stops('merge', 'side');
 }
 
-describe('erdmaker merge', () => {
+describe('erdbook merge', () => {
   test('asks what both changed, then writes the whole model', async () => {
     await conflict();
     const before = await read('entities/customer.yaml');
@@ -1071,7 +1071,7 @@ describe('erdmaker merge', () => {
 
   test('not in a merge, not in Git, a name nothing has', async () => {
     expect((await merge()).code).toBe(2);
-    const plain = await mkdtemp(join(tmpdir(), 'erdmaker-merge-'));
+    const plain = await mkdtemp(join(tmpdir(), 'erdbook-merge-'));
     expect((await run('merge', plain)).err).toEqual([`Not in Git: ${plain}`]);
     await rm(plain, { recursive: true });
     await conflict();

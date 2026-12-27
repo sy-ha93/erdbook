@@ -15,7 +15,7 @@ import type { Command, CommandType } from './types.js';
 
 type Schema = Readonly<Record<string, unknown>>;
 
-const COMMON = 'urn:erdmaker:format:0.1:common#/$defs/';
+const COMMON = 'urn:erdbook:format:0.1:common#/$defs/';
 
 /** The 37 kinds and their fields, as spec appendix A lists them (F03, F04, F05 and F10). */
 const APPENDIX_A: Record<
@@ -629,7 +629,7 @@ describe('명령 스키마', () => {
     ) as {
       properties: { entities: Schema };
     };
-    expect(prepared.properties.entities.erdmakerUniqueItems).toBe(true);
+    expect(prepared.properties.entities.erdbookUniqueItems).toBe(true);
     expect(prepared.properties.entities.uniqueItems).toBeUndefined();
   });
 

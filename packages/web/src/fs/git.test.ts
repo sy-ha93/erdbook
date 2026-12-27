@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { FileNotFoundError } from '@erdmaker/core';
+import { FileNotFoundError } from '@erdbook/core';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { openGitVersion, readGitVersions, readStoppedMerge } from './git';
 import { createFakeFolder, type FakeFolder } from './testing/fake-handle';
@@ -54,7 +54,7 @@ function picked(): FakeFolder {
 }
 
 beforeAll(() => {
-  base = mkdtempSync(join(tmpdir(), 'erdmaker-web-git-'));
+  base = mkdtempSync(join(tmpdir(), 'erdbook-web-git-'));
   git('init', '-q', '-b', 'main');
   write('models/shop/model.yaml', '# 하나\n');
   write('models/shop/entities/a.yaml', 'id: a\n');
@@ -152,7 +152,7 @@ describe('a stopped merge, read only', () => {
   };
   /** A new repository in the place of the one above, `a.yaml` in its `main`. */
   const fresh = () => {
-    base = mkdtempSync(join(tmpdir(), 'erdmaker-web-merge-'));
+    base = mkdtempSync(join(tmpdir(), 'erdbook-web-merge-'));
     dirs.push(base);
     git('init', '-q', '-b', 'main');
     write('a.yaml', 'v: 0\n');

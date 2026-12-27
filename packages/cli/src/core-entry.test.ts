@@ -49,7 +49,7 @@ import {
   validateProject,
   writeChanges,
   writeModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 
 /** Whether `value` and everything in it is frozen. */
@@ -65,7 +65,7 @@ function deeplyFrozen(value: unknown): boolean {
 }
 
 describe('명령 직렬화: 공개 이름', () => {
-  test('the built @erdmaker/core gives the four values of FR-01 and keeps those of F02', async () => {
+  test('the built @erdbook/core gives the four values of FR-01 and keeps those of F02', async () => {
     for (const value of [createEditor, writeChanges, listReservedFiles]) {
       expect(typeof value).toBe('function');
     }
@@ -99,7 +99,7 @@ describe('명령 직렬화: 공개 이름', () => {
     expect(editor.undo()).toMatchObject({ ok: false, code: 'nothing-to-undo' });
   });
 
-  test('the built @erdmaker/core gives rolenameNeeds and RolenameNeed (F04 FR-11)', async () => {
+  test('the built @erdbook/core gives rolenameNeeds and RolenameNeed (F04 FR-11)', async () => {
     expect(typeof rolenameNeeds).toBe('function');
     const fs = createMemoryFileSystem({
       'model.yaml': 'formatVersion: "0.1"\nid: m\nname: M\n',
@@ -124,7 +124,7 @@ describe('명령 직렬화: 공개 이름', () => {
     ]);
   });
 
-  test('the built @erdmaker/core gives decomposeTerm, namingFor and resolveType with their types (F05 FR-12)', async () => {
+  test('the built @erdbook/core gives decomposeTerm, namingFor and resolveType with their types (F05 FR-12)', async () => {
     for (const value of [decomposeTerm, namingFor, resolveType]) {
       expect(typeof value).toBe('function');
     }
@@ -156,7 +156,7 @@ describe('명령 직렬화: 공개 이름', () => {
     });
   });
 
-  test('the built @erdmaker/core gives checkNaming with NamingReport and NamingViolation (F05 FR-12)', async () => {
+  test('the built @erdbook/core gives checkNaming with NamingReport and NamingViolation (F05 FR-12)', async () => {
     expect(typeof checkNaming).toBe('function');
     const fs = createMemoryFileSystem({
       'model.yaml': 'formatVersion: "0.1"\nid: m\nname: M\n',
@@ -189,7 +189,7 @@ describe('명령 직렬화: 공개 이름', () => {
     });
   });
 
-  test('the built @erdmaker/core gives checkNamingProject with NamingProjectResult (F05 FR-08, FR-12)', async () => {
+  test('the built @erdbook/core gives checkNamingProject with NamingProjectResult (F05 FR-08, FR-12)', async () => {
     expect(typeof checkNamingProject).toBe('function');
     const fs = createMemoryFileSystem({
       'a/model.yaml': 'formatVersion: "0.1"\nid: a\nname: A\n',
@@ -209,7 +209,7 @@ describe('명령 직렬화: 공개 이름', () => {
     expect('naming' in result.models[1]!).toBe(false);
   });
 
-  test('the built @erdmaker/core gives exportDdl, exportDdlProject and ddlDialects with their types (F06 FR-15)', async () => {
+  test('the built @erdbook/core gives exportDdl, exportDdlProject and ddlDialects with their types (F06 FR-15)', async () => {
     for (const value of [exportDdl, exportDdlProject]) {
       expect(typeof value).toBe('function');
     }
@@ -267,7 +267,7 @@ describe('명령 직렬화: 공개 이름', () => {
       ddlDialects.mysql,
     );
     expect(exported).toEqual({
-      text: '-- erdmaker DDL export\n-- model: a\n-- dialect: mysql\n',
+      text: '-- erdbook DDL export\n-- model: a\n-- dialect: mysql\n',
       issues: [],
       counts: {
         tables: 0,
@@ -304,7 +304,7 @@ describe('명령 직렬화: 공개 이름', () => {
     expect(result.models[2]!.ddl!.text).toBe('');
   });
 
-  test('the built @erdmaker/core gives importDdl with its five types, and slugify (F07 FR-01, FR-13)', () => {
+  test('the built @erdbook/core gives importDdl with its five types, and slugify (F07 FR-01, FR-13)', () => {
     expect(typeof importDdl).toBe('function');
     const dialect: DdlImportDialect = 'postgresql';
     const options: DdlImportOptions = { modelId: 'm', modelName: 'M' };

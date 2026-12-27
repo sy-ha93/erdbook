@@ -4,7 +4,7 @@ import {
   loadModel,
   serializeModel,
   type FileSystemAdapter,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   act,
   cleanup,
@@ -376,7 +376,7 @@ describe('멈춘 병합 (merge-screen)', () => {
     renderWith(h, <App store={h.store} />);
     click('notice-merge-stopped-action');
     await waitFor(() => by('stopped-merge-problem'));
-    expect(by('stopped-merge-problem').textContent).toContain('erdmaker merge');
+    expect(by('stopped-merge-problem').textContent).toContain('erdbook merge');
   });
 
   test('a revert names the commit that goes', async () => {

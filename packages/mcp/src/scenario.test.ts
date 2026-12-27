@@ -1,4 +1,4 @@
-import { ddlDialects, exportDdl, loadModel } from '@erdmaker/core';
+import { ddlDialects, exportDdl, loadModel } from '@erdbook/core';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { serve, type Called, type Served } from '../testing/connect.js';
 import {
@@ -17,7 +17,7 @@ import type { CountingFs } from '../testing/fs.js';
 type Json = Record<string, unknown>;
 
 const HEAD = { dir: '.', id: 'shop', name: '쇼핑몰' };
-const CHANGESET_FILE = `.erdmaker/changesets/${D_ID}.json`;
+const CHANGESET_FILE = `.erdbook/changesets/${D_ID}.json`;
 
 const bytes = (text: string): number => Buffer.byteLength(text, 'utf8');
 const value = (called: Called) => called.structuredContent as Json;
@@ -110,7 +110,7 @@ describe('AC-01 수용 시나리오 (부록 D)', () => {
     expect(done.applied).toBe(false);
     expect(done.changeset).toEqual({
       id: '20261201t093012z-3f9a1c',
-      file: '.erdmaker/changesets/20261201t093012z-3f9a1c.json',
+      file: '.erdbook/changesets/20261201t093012z-3f9a1c.json',
       commands: 4,
       created: true,
     });
@@ -171,16 +171,16 @@ describe('AC-01 수용 시나리오 (부록 D)', () => {
     ]);
   });
 
-  test('AC-01 6. the changeset file is appendix D.6 to the byte (1,484 bytes)', () => {
+  test('AC-01 6. the changeset file is appendix D.6 to the byte (1,483 bytes)', () => {
     expect(afterEdits[CHANGESET_FILE]).toBe(D6_TEXT);
-    expect(bytes(afterEdits[CHANGESET_FILE]!)).toBe(1484);
+    expect(bytes(afterEdits[CHANGESET_FILE]!)).toBe(1483);
   });
 
-  test('AC-01 6. .erdmaker/.gitignore is "*\\n" and every other file is the example to the byte', () => {
-    expect(afterEdits['.erdmaker/.gitignore']).toBe('*\n');
+  test('AC-01 6. .erdbook/.gitignore is "*\\n" and every other file is the example to the byte', () => {
+    expect(afterEdits['.erdbook/.gitignore']).toBe('*\n');
     const rest = { ...afterEdits };
     delete rest[CHANGESET_FILE];
-    delete rest['.erdmaker/.gitignore'];
+    delete rest['.erdbook/.gitignore'];
     expect(rest).toEqual(exampleCopy());
   });
 
@@ -212,8 +212,8 @@ describe('AC-01 수용 시나리오 (부록 D)', () => {
     });
     expect(Object.keys(afterApply)).not.toContain(CHANGESET_FILE);
     expect(
-      Object.keys(afterApply).filter((path) => path.startsWith('.erdmaker/')),
-    ).toEqual(['.erdmaker/.gitignore']);
+      Object.keys(afterApply).filter((path) => path.startsWith('.erdbook/')),
+    ).toEqual(['.erdbook/.gitignore']);
   });
 
   test('AC-01 10. validate_model: ok, 11 entities, 12 relationships', () => {
@@ -228,7 +228,7 @@ describe('AC-01 수용 시나리오 (부록 D)', () => {
     });
   });
 
-  test('AC-01 11. generate_ddl postgresql: 197 lines, 11 tables, 38 columns, 13 foreign keys, 7,061 bytes', () => {
+  test('AC-01 11. generate_ddl postgresql: 197 lines, 11 tables, 38 columns, 13 foreign keys, 7,060 bytes', () => {
     expect(step[11]!.isError).toBe(false);
     const done = value(step[11]!);
     expect(done.totalLines).toBe(197);
@@ -237,7 +237,7 @@ describe('AC-01 수용 시나리오 (부록 D)', () => {
       columns: 38,
       foreignKeys: 13,
     });
-    expect(bytes(done.text as string)).toBe(7061);
+    expect(bytes(done.text as string)).toBe(7060);
   });
 
   test('AC-01 11. generate_ddl mysql: the counts of D.11 and the text of exportDdl on the written files', async () => {
@@ -268,9 +268,9 @@ describe('AC-01 수용 시나리오 (부록 D)', () => {
   });
 
   describe('AC-03 코어만 부르는 것: 기록하는 어댑터 (FR-13의 5)', () => {
-    test('AC-03 before the apply only files under .erdmaker/ were written, nothing removed', () => {
+    test('AC-03 before the apply only files under .erdbook/ were written, nothing removed', () => {
       expect(writes(editCalls)).toEqual([
-        'writeText .erdmaker/.gitignore',
+        'writeText .erdbook/.gitignore',
         `writeText ${CHANGESET_FILE}`,
         `writeText ${CHANGESET_FILE}`,
       ]);

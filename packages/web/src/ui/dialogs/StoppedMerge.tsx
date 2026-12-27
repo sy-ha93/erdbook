@@ -3,7 +3,7 @@ import type {
   FolderMergePlan,
   Issue,
   MergeSide,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { useEffect, useMemo, useState } from 'react';
 import type { GitCommit, StoppedKind } from '../../fs/git';
 import {

@@ -11,7 +11,7 @@ type Json = Record<string, unknown>;
 /** The changeset files of the example model in the opened folder. */
 const changesets = async (fs: Parameters<typeof readAll>[0]) =>
   Object.keys(await readAll(fs)).filter((path) =>
-    path.startsWith('.erdmaker/changesets/'),
+    path.startsWith('.erdbook/changesets/'),
   );
 
 const sent = (result: { structuredContent: unknown }) =>

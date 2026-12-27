@@ -97,17 +97,17 @@ DBML로 내보내고 다시 가져온 모델의 `exportDdl`은 처음 모델의 
 
 | 명령 | 결과 |
 | --- | --- |
-| `erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql\|postgresql>]` | 파일. 있으면 덮어쓴다. stdout에 `Wrote: <t> tables, <c> columns, <e> entities, <n> terms to <file>` |
-| `erdmaker export template --out <file.xlsx>` | 기본 서식 파일. 있으면 덮어쓴다 |
-| `erdmaker export dbml <dir> [--dialect <mysql\|postgresql>]` | stdout |
-| `erdmaker export mermaid <dir> [--names <logical\|physical>] [--dialect <mysql\|postgresql>]` | stdout |
-| `erdmaker import dbml <file> --out <dir> [--dialect <mysql\|postgresql>] [--no-subject-areas]` | 없거나 빈 폴더 `<dir>`에 새 모델. stdout에 `Imported: …` 한 줄 |
+| `erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql\|postgresql>]` | 파일. 있으면 덮어쓴다. stdout에 `Wrote: <t> tables, <c> columns, <e> entities, <n> terms to <file>` |
+| `erdbook export template --out <file.xlsx>` | 기본 서식 파일. 있으면 덮어쓴다 |
+| `erdbook export dbml <dir> [--dialect <mysql\|postgresql>]` | stdout |
+| `erdbook export mermaid <dir> [--names <logical\|physical>] [--dialect <mysql\|postgresql>]` | stdout |
+| `erdbook import dbml <file> --out <dir> [--dialect <mysql\|postgresql>] [--no-subject-areas]` | 없거나 빈 폴더 `<dir>`에 새 모델. stdout에 `Imported: …` 한 줄 |
 
 - `--dialect`가 없으면 모델의 `targets` 가운데 둘 중 하나인 첫째, 없으면 PostgreSQL이다. `import dbml`은 FR-04다.
 - 종료 코드는 0 썼다, 1 모델·서식·입력의 오류로 쓰지 않았다, 2 하지 못했다(사용법, 파일과 폴더의 문제)다. 1과 2에서는 아무것도 쓰지 않고 stdout이 비어 있다. 쓰다가 실패한 가져오기는 쓴 파일이 남을 수 있다.
 - 문제의 줄, 폴더 찾기, 한 줄 규칙은 `validate`·`export ddl`과 같다.
 
-`import dbml`과 `import ddl`은 쓰는 동안 출력 폴더에 `.erdmaker-import`를 만들어 둘이 한 폴더에 쓰지 못하게 하고, 끝나면 지운다. 산출물 명령은 모델 파일을 한 번만 읽는다. 검증한 것과 내보낸 것이 언제나 같다.
+`import dbml`과 `import ddl`은 쓰는 동안 출력 폴더에 `.erdbook-import`를 만들어 둘이 한 폴더에 쓰지 못하게 하고, 끝나면 지운다. 산출물 명령은 모델 파일을 한 번만 읽는다. 검증한 것과 내보낸 것이 언제나 같다.
 
 ## 6. 화면
 

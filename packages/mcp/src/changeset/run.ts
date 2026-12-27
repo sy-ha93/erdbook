@@ -3,7 +3,7 @@ import {
   type CommandResult,
   type Issue,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { checkRecord, type RecordCheck } from './record.js';
 import type { Changeset } from './types.js';
 

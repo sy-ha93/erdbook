@@ -66,8 +66,8 @@ describe('변경안 ID (FR-03, 결정 6)', () => {
 
   test('asks for another random value while the name is taken', async () => {
     const fs = memoryFs({
-      'shop/.erdmaker/changesets/20261201t093012z-000001.json': '{}',
-      'shop/.erdmaker/changesets/20261201t093012z-000002.json': '{}',
+      'shop/.erdbook/changesets/20261201t093012z-000001.json': '{}',
+      'shop/.erdbook/changesets/20261201t093012z-000002.json': '{}',
     });
     const { random, given } = sequence('000001', '000002', '000003');
     expect(await chooseChangesetId(fs, 'shop', NOW, random)).toBe(
@@ -79,7 +79,7 @@ describe('변경안 ID (FR-03, 결정 6)', () => {
   test('the fifth taken name throws ChangesetIdError', async () => {
     const taken: Record<string, string> = {};
     for (let i = 1; i <= 5; i += 1) {
-      taken[`.erdmaker/changesets/20261201t093012z-00000${i}.json`] = '{}';
+      taken[`.erdbook/changesets/20261201t093012z-00000${i}.json`] = '{}';
     }
     const { random, given } = sequence(
       '000001',
@@ -101,7 +101,7 @@ describe('변경안 ID (FR-03, 결정 6)', () => {
   test('the fifth try may succeed', async () => {
     const taken: Record<string, string> = {};
     for (let i = 1; i <= 4; i += 1) {
-      taken[`.erdmaker/changesets/20261201t093012z-00000${i}.json`] = '{}';
+      taken[`.erdbook/changesets/20261201t093012z-00000${i}.json`] = '{}';
     }
     const { random } = sequence('000001', '000002', '000003', '000004', 'aa');
     expect(await chooseChangesetId(memoryFs(taken), '', NOW, random)).toBe(
@@ -111,7 +111,7 @@ describe('변경안 ID (FR-03, 결정 6)', () => {
 
   test('a folder of that name is taken too: the next random value', async () => {
     const fs = memoryFs({
-      '.erdmaker/changesets/20261201t093012z-aaaaaa.json/x': '{}',
+      '.erdbook/changesets/20261201t093012z-aaaaaa.json/x': '{}',
     });
     const { random, given } = sequence('aaaaaa', 'bbbbbb');
     expect(await chooseChangesetId(fs, '', NOW, random)).toBe(

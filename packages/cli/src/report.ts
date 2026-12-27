@@ -14,7 +14,7 @@ import {
   type NamingViolation,
   type ProjectResult,
   validateProject,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   ddlIssueLine,
   describeError,
@@ -35,10 +35,10 @@ import {
 import { openSides } from './sides.js';
 
 export const REPORT_USAGE =
-  'Usage: erdmaker report <a> [<b>] [--dialect <mysql|postgresql>]';
+  'Usage: erdbook report <a> [<b>] [--dialect <mysql|postgresql>]';
 
 /** The first line, by which a CI job finds the comment it wrote before. */
-const MARKER = '<!-- erdmaker-report -->';
+const MARKER = '<!-- erdbook-report -->';
 /** GitHub takes 65,536 characters in a comment. */
 const MOST_TEXT = 60_000;
 const MOST_MODELS = 50;
@@ -451,7 +451,7 @@ function reportText(
 }
 
 /**
- * `erdmaker report <a> [<b>]` (`docs/specs/pr-report.md`): what a reviewer of
+ * `erdbook report <a> [<b>]` (`docs/specs/pr-report.md`): what a reviewer of
  * a change needs, as Markdown on stdout: problems, what changed, a diagram,
  * `ALTER` drafts and new naming violations. The sides are read as `diff`
  * reads them. 0 when `b` has no error, 1 when it has one (the report is

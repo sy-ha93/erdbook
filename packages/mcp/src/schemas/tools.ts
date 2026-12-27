@@ -1,4 +1,4 @@
-import { commandSchemas, ddlDialects } from '@erdmaker/core';
+import { commandSchemas, ddlDialects } from '@erdbook/core';
 import { COMMON_DEFS, deepFreeze } from './common.js';
 import { expandRefs } from './expand.js';
 

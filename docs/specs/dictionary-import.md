@@ -46,7 +46,7 @@
 - AC-1: 받은 파일을 그대로 다시 넣으면 바뀌는 것이 없다. 빈 모델에 넣으면 ID를 빼고 같은 사전이 된다.
 - AC-2: 단어 4,000개와 용어 13,000개(도메인과 동의어 포함)를 한 번에 넣는다.
 - AC-3: CP949 CSV의 한글이 깨지지 않는다.
-- AC-4: 넣은 뒤의 모델 폴더는 `erdmaker validate`가 종료 0이다.
+- AC-4: 넣은 뒤의 모델 폴더는 `erdbook validate`가 종료 0이다.
 
 시험은 `packages/core/src/docs/workbook.test.ts`, `packages/web/src/view/dictionary-import.test.ts`, `packages/web/src/ui/DictionaryImport.test.tsx`, `packages/web/e2e/dictionary-import.spec.ts`다.
 

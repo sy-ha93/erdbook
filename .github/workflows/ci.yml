@@ -30,7 +30,7 @@ jobs:
       postgres:
         image: postgres:17.11
         env:
-          POSTGRES_PASSWORD: erdmaker-test
+          POSTGRES_PASSWORD: erdbook-test
         ports:
           - 55432:5432
         options: >-
@@ -41,11 +41,11 @@ jobs:
       mysql:
         image: mysql:8.4.13
         env:
-          MYSQL_ROOT_PASSWORD: erdmaker-test
+          MYSQL_ROOT_PASSWORD: erdbook-test
         ports:
           - 53306:3306
         options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -perdmaker-test --silent"
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -perdbook-test --silent"
           --health-interval 2s
           --health-timeout 5s
           --health-retries 60
@@ -55,11 +55,11 @@ jobs:
         env:
           ACCEPT_EULA: 'Y'
           MSSQL_PID: Developer
-          MSSQL_SA_PASSWORD: Erdmaker-test-1
+          MSSQL_SA_PASSWORD: Erdbook-test-1
         ports:
           - 51433:1433
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S 127.0.0.1 -U sa -P Erdmaker-test-1 -Q 'SELECT 1' -b"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S 127.0.0.1 -U sa -P Erdbook-test-1 -Q 'SELECT 1' -b"
           --health-interval 3s
           --health-timeout 5s
           --health-retries 60

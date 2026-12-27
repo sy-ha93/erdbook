@@ -4,7 +4,7 @@ import {
   loadModel,
   validateModel,
   type Issue,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import { example } from '../testing/example';
 import { issueText, problemText, templateText } from './issue-text';
@@ -30,7 +30,7 @@ describe('issueText', () => {
       (text) => `# mine\n${text}`,
     );
     expect(comment).toContainEqual({
-      text: 'erdmaker가 이 파일을 다시 쓰면 YAML 주석이 없어집니다',
+      text: 'erdbook이 이 파일을 다시 쓰면 YAML 주석이 없어집니다',
     });
   });
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:erdmaker:format:0.1:subtype",
+  "$id": "urn:erdbook:format:0.1:subtype",
   "title": "Subtype cluster (subtypes/*.yaml)",
   "type": "object",
   "additionalProperties": false,
@@ -11,13 +11,13 @@
   ],
   "properties": {
     "id": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
     },
     "supertype": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
     },
     "discriminator": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
       "description": "Attribute id in the supertype."
     },
     "completeness": {
@@ -45,11 +45,11 @@
         ],
         "properties": {
           "id": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
             "description": "Shares the id namespace of relationships; migratedFrom.relationship points here."
           },
           "entity": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
           },
           "discriminatorValue": {
             "type": [
@@ -66,10 +66,10 @@
       "type": "string"
     },
     "scope": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/scope"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/scope"
     },
     "ext": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
     }
   }
 }

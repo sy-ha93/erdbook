@@ -1,10 +1,10 @@
 {
-  "name": "@erdmaker/cli",
+  "name": "@erdbook/cli",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
   "bin": {
-    "erdmaker": "dist/bin.js"
+    "erdbook": "dist/bin.js"
   },
   "exports": {
     ".": {
@@ -17,6 +17,6 @@
     "typecheck": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@erdmaker/core": "workspace:*"
+    "@erdbook/core": "workspace:*"
   }
 }

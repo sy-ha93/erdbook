@@ -9,12 +9,12 @@ import {
   type FoundModels,
   type Issue,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   listChangesetIds,
   readChangesetText,
   removeChangeset,
-} from '@erdmaker/mcp/changeset';
+} from '@erdbook/mcp/changeset';
 import {
   openGitVersion,
   readGitVersions,
@@ -1648,7 +1648,7 @@ export function createController(deps: ControllerDeps): Controller {
 
   /**
    * The changeset files of the open model, read again (F14). The watcher
-   * leaves `.erdmaker` out, as they are no part of the model, so the screen
+   * leaves `.erdbook` out, as they are no part of the model, so the screen
    * asks for this on its own; it is no work `whenIdle()` waits for.
    */
   async function refreshChangesets(): Promise<void> {

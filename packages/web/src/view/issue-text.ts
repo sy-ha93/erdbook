@@ -1,4 +1,4 @@
-import type { DbmlImportIssue, DdlIssueCode, Issue } from '@erdmaker/core';
+import type { DbmlImportIssue, DdlIssueCode, Issue } from '@erdbook/core';
 import { brokenRuleText } from './refusal-text';
 
 /** What a problem says on the screen. */

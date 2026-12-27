@@ -51,16 +51,14 @@ describe('명령 스키마: 사전', () => {
       const prepared = prepareSchema(schema, schema) as {
         properties: Record<string, Record<string, unknown>>;
       };
-      expect(prepared.properties.synonyms!.erdmakerUniqueScalars).toEqual([
+      expect(prepared.properties.synonyms!.erdbookUniqueScalars).toEqual([
         'string',
       ]);
       expect(prepared.properties.synonyms!.uniqueItems).toBeUndefined();
       // A term's words may repeat: nothing stands in for uniqueItems there.
       if (type === 'term.create') {
-        expect(prepared.properties.words!.erdmakerUniqueItems).toBeUndefined();
-        expect(
-          prepared.properties.words!.erdmakerUniqueScalars,
-        ).toBeUndefined();
+        expect(prepared.properties.words!.erdbookUniqueItems).toBeUndefined();
+        expect(prepared.properties.words!.erdbookUniqueScalars).toBeUndefined();
       }
     }
     expect(

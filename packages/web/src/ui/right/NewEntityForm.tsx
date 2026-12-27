@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { NewEntityRequest } from '../../state/store';
 import {

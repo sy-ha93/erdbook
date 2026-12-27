@@ -2,7 +2,7 @@ import {
   FileNotFoundError,
   type FileEntry,
   type FileSystemAdapter,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   isImpossibleName,
   locate,

@@ -36,8 +36,8 @@ runs:
       run: |
         cd "$GITHUB_ACTION_PATH/../../.."
         corepack enable pnpm
-        pnpm install --frozen-lockfile --filter '@erdmaker/cli...'
-        pnpm --filter '@erdmaker/cli...' build
+        pnpm install --frozen-lockfile --filter '@erdbook/cli...'
+        pnpm --filter '@erdbook/cli...' build
     - name: Write the report
       id: report
       shell: bash
@@ -46,7 +46,7 @@ runs:
         BASE: ${{ inputs.base }}
         DIALECT: ${{ inputs.dialect }}
       run: |
-        file="$RUNNER_TEMP/erdmaker-report.md"
+        file="$RUNNER_TEMP/erdbook-report.md"
         cli="$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)/packages/cli/dist/bin.js"
         code=0
         if [ -d "$MODEL_PATH" ]; then
@@ -88,8 +88,8 @@ runs:
         said="No comment was written; the report is in the summary of this job. A pull request from a fork, or a token without pull-requests: write, cannot comment."
         # The hash tells apart what the readable part cannot, such as Korean names.
         key="$(printf '%s' "$KEY" | tr -c 'A-Za-z0-9._/' '_') $(printf '%s' "$KEY" | sha256sum | cut -c1-12)"
-        export MARKER="<!-- erdmaker-report $key -->"
-        body="$RUNNER_TEMP/erdmaker-comment.md"
+        export MARKER="<!-- erdbook-report $key -->"
+        body="$RUNNER_TEMP/erdbook-comment.md"
         { echo "$MARKER"; cat "$REPORT"; } > "$body"
         # The token of the job or of an App has no user to ask for: a bot wrote its comments.
         LOGIN="$(gh api user --jq .login 2>/dev/null)" || LOGIN=''

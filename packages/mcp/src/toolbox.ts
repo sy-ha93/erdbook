@@ -1,4 +1,4 @@
-import type { FileSystemAdapter, ReadonlyModel } from '@erdmaker/core';
+import type { FileSystemAdapter, ReadonlyModel } from '@erdbook/core';
 import { createCalls } from './calls.js';
 import { removeChangeset, replayChangeset } from './changeset/index.js';
 import { ToolFailure } from './errors.js';
@@ -149,7 +149,7 @@ export function createToolbox(options: ToolboxOptions): Toolbox {
         return own;
       };
       const result = await calls.call(tool, given, () => ({
-        tool: 'erdmaker-web',
+        tool: 'erdbook-web',
       }));
       return {
         ok: result.isError !== true,

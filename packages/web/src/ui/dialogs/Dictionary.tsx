@@ -3,7 +3,7 @@ import {
   exportDocs,
   type ReadonlyModel,
   type WorkbookSheet,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KIND_LABEL, type DictionaryKind } from '../../view/dictionary';
 import {

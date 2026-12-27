@@ -22,7 +22,7 @@ import type {
 } from './types.js';
 
 export const COMMENT_MESSAGE =
-  'YAML comments are not kept when erdmaker rewrites this file';
+  'YAML comments are not kept when erdbook rewrites this file';
 
 export interface LoadResult {
   model: Model;

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:erdmaker:format:0.1:entity",
+  "$id": "urn:erdbook:format:0.1:entity",
   "title": "Entity (entities/*.yaml)",
   "type": "object",
   "additionalProperties": false,
@@ -11,7 +11,7 @@
   ],
   "properties": {
     "id": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
     },
     "name": {
       "type": "string",
@@ -25,7 +25,7 @@
       "type": "string"
     },
     "scope": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/scope"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/scope"
     },
     "nameSource": {
       "enum": [
@@ -68,7 +68,7 @@
       }
     },
     "ext": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
     }
   },
   "$defs": {
@@ -81,7 +81,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
         },
         "name": {
           "type": "string",
@@ -103,25 +103,25 @@
           ]
         },
         "term": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
           "description": "Dictionary term this attribute follows."
         },
         "domain": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
           "description": "Dictionary domain id."
         },
         "type": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/dataType"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/dataType"
         },
         "nullable": {
           "type": "boolean",
           "default": true
         },
         "default": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/defaultValue"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/defaultValue"
         },
         "validValues": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/validValues"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/validValues"
         },
         "physical": {
           "type": "object",
@@ -133,7 +133,7 @@
               "minLength": 1
             },
             "types": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/physicalTypes"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/physicalTypes"
             },
             "comment": {
               "type": "string",
@@ -153,11 +153,11 @@
             ],
             "properties": {
               "relationship": {
-                "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+                "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
                 "description": "Relationship id or subtype member id."
               },
               "attribute": {
-                "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+                "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
                 "description": "Attribute id in the parent entity."
               }
             }
@@ -180,7 +180,7 @@
           "description": "Where the logical name came from."
         },
         "ext": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
         }
       },
       "not": {
@@ -205,7 +205,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
         },
         "kind": {
           "enum": [
@@ -221,13 +221,13 @@
         "attributes": {
           "type": "array",
           "items": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
           },
           "uniqueItems": true,
           "minItems": 1
         },
         "scope": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/scope"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/scope"
         },
         "physical": {
           "type": "object",
@@ -246,7 +246,7 @@
           }
         },
         "ext": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
         }
       }
     }

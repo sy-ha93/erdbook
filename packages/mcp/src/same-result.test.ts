@@ -18,7 +18,7 @@ import {
 type Json = Record<string, unknown>;
 type Call = readonly [tool: string, input: Json];
 
-const CHANGESETS = '.erdmaker/changesets/';
+const CHANGESETS = '.erdbook/changesets/';
 
 /** The edit paths of FR-13 3, as calls in order. */
 const PATHS: readonly [name: string, calls: readonly Call[]][] = [
@@ -200,7 +200,7 @@ describe('AC-03 코어만 부르는 것: 같은 결과 (FR-13의 3)', () => {
           (await readAll(c.fs))[changesetFile(id)],
           'the changeset file is gone',
         ).toBeUndefined();
-        expect(await filesWithout(c.fs, '.erdmaker/')).toEqual(
+        expect(await filesWithout(c.fs, '.erdbook/')).toEqual(
           await applyDirect(exampleCopy(), [held.commands]),
         );
       },
@@ -224,7 +224,7 @@ describe('AC-03 코어만 부르는 것: 같은 결과 (FR-13의 3)', () => {
       expect(applied.isError).toBe(false);
       const direct = await applyDirect(exampleCopy(), [held.commands]);
       expect(Object.keys(direct)).not.toContain('entities/tag.yaml');
-      expect(await filesWithout(c.fs, '.erdmaker/')).toEqual(direct);
+      expect(await filesWithout(c.fs, '.erdbook/')).toEqual(direct);
     });
   });
 

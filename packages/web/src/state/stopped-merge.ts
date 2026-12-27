@@ -8,7 +8,7 @@ import {
   type MergeRead,
   MergeRefused,
   readMergeVersions,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import type { GitCommit, StoppedKind, StoppedMerge } from '../fs/git';
 import { refusedText } from '../view/stopped-merge';
 import { noticeReason } from './notices';
@@ -75,7 +75,7 @@ function readOnce(fs: FileSystemAdapter): FileSystemAdapter {
 
 /** Git's files could not be read here: Git itself can. */
 export const unreadText = (error: unknown): string =>
-  `Git 저장소를 읽지 못했습니다: ${noticeReason(error)}. 명령줄의 erdmaker merge로 합칠 수 있습니다.`;
+  `Git 저장소를 읽지 못했습니다: ${noticeReason(error)}. 명령줄의 erdbook merge로 합칠 수 있습니다.`;
 
 const problem = (error: unknown): string =>
   error instanceof MergeRefused ? refusedText(error) : unreadText(error);

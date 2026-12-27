@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import type { FileSystemAdapter } from '@erdmaker/core';
+import type { FileSystemAdapter } from '@erdbook/core';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, test } from 'vitest';
 import { main, parseArgs, type MainDeps } from './main.js';
@@ -10,7 +10,7 @@ import { D4 } from '../testing/fixtures.js';
 type Json = Record<string, unknown>;
 type Sent = { id: string; file: string; commands: number; created: boolean };
 
-const USAGE = 'Usage: erdmaker-mcp [<dir>] [--auto-apply]';
+const USAGE = 'Usage: erdbook-mcp [<dir>] [--auto-apply]';
 
 /** A `stat` failure the way `node:fs/promises` gives one. */
 const statError = (code: string, message: string): Error =>
@@ -153,7 +153,7 @@ describe('AC-13 시작과 공장', () => {
     await main(['models/shop'], fake(run, { stat }));
     expect(seen).toEqual(['models/shop']);
     expect(run.lines).toEqual([
-      `erdmaker-mcp: serving ${resolve('models/shop')} (auto-apply off)`,
+      `erdbook-mcp: serving ${resolve('models/shop')} (auto-apply off)`,
     ]);
     expect(run.exits).toEqual([]);
     expect(run.factories).toHaveLength(1);
@@ -163,7 +163,7 @@ describe('AC-13 시작과 공장', () => {
     const run = newRun();
     await main(['--auto-apply'], fake(run));
     expect(run.lines).toEqual([
-      `erdmaker-mcp: serving ${process.cwd()} (auto-apply on)`,
+      `erdbook-mcp: serving ${process.cwd()} (auto-apply on)`,
     ]);
     expect(run.exits).toEqual([]);
   });
@@ -175,7 +175,7 @@ describe('AC-13 시작과 공장', () => {
     };
     await main(['/srv/models'], fake(run, { serve }));
     expect(run.lines).toEqual([
-      'erdmaker-mcp: serving /srv/models (auto-apply off)',
+      'erdbook-mcp: serving /srv/models (auto-apply off)',
       'Unexpected error: stdin\\nis gone',
     ]);
     expect(run.exits).toEqual([2]);
@@ -187,7 +187,7 @@ describe('AC-13 시작과 공장', () => {
     expect(run.crash).toBeTypeOf('function');
     run.crash!(new TypeError('x'.repeat(501)));
     expect(run.lines).toEqual([
-      'erdmaker-mcp: serving /srv/models (auto-apply off)',
+      'erdbook-mcp: serving /srv/models (auto-apply off)',
       `Unexpected error: ${'x'.repeat(500)}…`,
     ]);
     expect(run.exits).toEqual([2]);
@@ -224,7 +224,7 @@ describe('AC-13 시작과 공장', () => {
     });
     expect(
       Object.keys(await readAll(fs)).filter((path) =>
-        path.startsWith('.erdmaker/changesets/'),
+        path.startsWith('.erdbook/changesets/'),
       ),
     ).toEqual([made.changeset.file]);
   });

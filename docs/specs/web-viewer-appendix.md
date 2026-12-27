@@ -69,7 +69,7 @@ id     = 형식의 ID: ^[a-z0-9][a-z0-9_-]{0,62}$
 
 ## C. 기억하는 것 (FR-03, FR-08)
 
-IndexedDB의 DB `erdmaker`(버전 1), 객체 저장소 `kv`(키는 글자). 키 둘이다. 앱은 이것을 키-값 인터페이스로 주입받는다(FR-08):
+IndexedDB의 DB `erdbook`(버전 1), 객체 저장소 `kv`(키는 글자). 키 둘이다. 앱은 이것을 키-값 인터페이스로 주입받는다(FR-08):
 
 ```ts
 interface KeyValueStore {
@@ -269,7 +269,7 @@ interface ErdDebug {
     issues: { errors: number; warnings: number };
     notices: string[]; // 떠 있는 알림 띠의 종류
   };
-  model(): ReadonlyModel | null; // @erdmaker/core의 타입
+  model(): ReadonlyModel | null; // @erdbook/core의 타입
   issues(): readonly Issue[];
   view(): {
     tab: string | null; // 주제영역 ID나 '*'
@@ -333,7 +333,7 @@ F10이 더한 것: `execute(command)`, `undo()`, `redo()`, `commands()`(실행�
 
 `pwa.spec`의 오프라인 시험(AC-06)은 둘 다 본다: (가) 기억한 예제가 오프라인에서 저절로 열리고 `order`가 선택된다. (나) 앱 페이지를 모두 닫고 기억을 지운 뒤(CDP `Storage.clearDataForOrigin`, `storageTypes: "indexeddb"`. 캐시 저장소는 남는다) 오프라인에서 `open-example`을 눌러 열린다. 앱 페이지로 탐색하면 서비스 워커가 앱을 부팅하므로 페이지 안의 `deleteDatabase`를 쓰지 않는다.
 
-`pwa.spec`의 새 버전 시험(AC-30): `dist`를 임시 폴더에 복사해 정적 서버(`Cache-Control: max-age=600`. `vite preview`는 `no-cache`라 HTTP 캐시의 회귀를 가린다)로 열고(캐시 `erdmaker-<v1>`), 사본의 `example-shop.json`에서 엔터티 이름 하나를 고친 뒤 빌드 플러그인의 같은 함수(`precacheVersion`과 `sw.js` 만들기)로 사본의 `sw.js`를 다시 만든다. 페이지에서 `registration.update()`를 부르고 새 워커의 `statechange`가 `activated`가 되고 `controllerchange`가 올 때까지 기다린 뒤 새로 연다. 그다음 `caches.keys()`가 `erdmaker-<v2>` 하나가 되는 것과 "예제 모델 열기"가 고친 이름을 보이는 것을 한도 10초로 되풀이해 단언한다. `whenIdle()`은 서비스 워커를 기다리지 않는다. `install`이 `cache: 'reload'`로 받지 않으면(FR-17) 새 캐시에 옛 `example-shop.json`이 담겨 이 시험이 실패한다(분석에서 재현했다).
+`pwa.spec`의 새 버전 시험(AC-30): `dist`를 임시 폴더에 복사해 정적 서버(`Cache-Control: max-age=600`. `vite preview`는 `no-cache`라 HTTP 캐시의 회귀를 가린다)로 열고(캐시 `erdbook-<v1>`), 사본의 `example-shop.json`에서 엔터티 이름 하나를 고친 뒤 빌드 플러그인의 같은 함수(`precacheVersion`과 `sw.js` 만들기)로 사본의 `sw.js`를 다시 만든다. 페이지에서 `registration.update()`를 부르고 새 워커의 `statechange`가 `activated`가 되고 `controllerchange`가 올 때까지 기다린 뒤 새로 연다. 그다음 `caches.keys()`가 `erdbook-<v2>` 하나가 되는 것과 "예제 모델 열기"가 고친 이름을 보이는 것을 한도 10초로 되풀이해 단언한다. `whenIdle()`은 서비스 워커를 기다리지 않는다. `install`이 `cache: 'reload'`로 받지 않으면(FR-17) 새 캐시에 옛 `example-shop.json`이 담겨 이 시험이 실패한다(분석에서 재현했다).
 
 `structure.spec`의 (마)는 부록 E.7의 세 장면을 OPFS에 쓴 작은 모델로 연다.
 

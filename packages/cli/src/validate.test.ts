@@ -22,9 +22,9 @@ const EXAMPLE_DIR = join(REPO_DIR, EXAMPLES, 'shop');
 
 const WANT =
   'OK: 10 entities, 11 relationships, 1 subtype clusters, 3 subject areas, 2 layouts, 5 words, 4 terms, 8 domains';
-const USAGE = 'Usage: erdmaker validate <dir>';
+const USAGE = 'Usage: erdbook validate <dir>';
 const COMMANDS_USAGE =
-  'Usage: erdmaker <validate|check-naming> <dir> | erdmaker export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdmaker export dbml <dir> [--dialect <mysql|postgresql>] | erdmaker export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export template --out <file.xlsx> | erdmaker export alter <a> [<b>] --dialect <mysql|postgresql> | erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdmaker import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdmaker diff <a> [<b>] | erdmaker report <a> [<b>] [--dialect <mysql|postgresql>] | erdmaker merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql> | erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 
 let bin = '';
 let base = '';
@@ -32,9 +32,9 @@ let base = '';
 beforeAll(async () => {
   const manifest = JSON.parse(
     await readFile(join(PACKAGE_DIR, 'package.json'), 'utf8'),
-  ) as { bin: { erdmaker: string } };
-  bin = join(PACKAGE_DIR, manifest.bin.erdmaker);
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-cli-'));
+  ) as { bin: { erdbook: string } };
+  bin = join(PACKAGE_DIR, manifest.bin.erdbook);
+  base = await mkdtemp(join(tmpdir(), 'erdbook-cli-'));
 });
 
 afterAll(async () => {
@@ -135,7 +135,7 @@ describe('validate', () => {
       code: 0,
       stdout: `${WANT}\n`,
       stderr:
-        'subject-areas/party.yaml:3:15: warning: YAML comments are not kept when erdmaker rewrites this file [comment]\n',
+        'subject-areas/party.yaml:3:15: warning: YAML comments are not kept when erdbook rewrites this file [comment]\n',
     });
   });
 

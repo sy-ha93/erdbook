@@ -1,4 +1,4 @@
-import type { DiffItem } from '@erdmaker/core';
+import type { DiffItem } from '@erdbook/core';
 import type { AppState } from '../../state/store';
 
 /** To the first thing `items` change: the tab shown may hold none of it (U-16). */

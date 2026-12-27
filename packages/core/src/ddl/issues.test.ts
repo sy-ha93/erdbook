@@ -34,7 +34,7 @@ const DIALECTS = ['postgresql', 'mysql'] as const;
 type Dialect = (typeof DIALECTS)[number];
 const integer = { base: 'integer' } as const;
 const HEADER = (dialect: string, id = 'm') =>
-  `-- erdmaker DDL export\n-- model: ${id}\n-- dialect: ${dialect}\n`;
+  `-- erdbook DDL export\n-- model: ${id}\n-- dialect: ${dialect}\n`;
 const ZERO = {
   tables: 0,
   columns: 0,

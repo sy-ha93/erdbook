@@ -39,8 +39,8 @@ const SIZES: Record<
   Dialect,
   { statements: number; lines: number; bytes: number }
 > = {
-  postgresql: { statements: 68, lines: 182, bytes: 6560 },
-  mysql: { statements: 22, lines: 137, bytes: 4767 },
+  postgresql: { statements: 68, lines: 182, bytes: 6559 },
+  mysql: { statements: 22, lines: 137, bytes: 4766 },
 };
 
 const KINDS: Record<Dialect, Record<string, number>> = {
@@ -85,7 +85,7 @@ const FOREIGN_KEY_ORDER = [
 // The SQL blocks of appendix C, copied as the spec writes them.
 const APPENDIX_C: Record<Dialect, string[]> = {
   postgresql: [
-    `-- erdmaker DDL export
+    `-- erdbook DDL export
 -- model: shop
 -- dialect: postgresql
 `,
@@ -197,7 +197,7 @@ describe('예제 내보내기', () => {
     test('starts with the three lines of the header', async () => {
       const { text } = await exported(dialect);
       expect(text.split('\n').slice(0, 4)).toEqual([
-        '-- erdmaker DDL export',
+        '-- erdbook DDL export',
         '-- model: shop',
         `-- dialect: ${dialect}`,
         '',

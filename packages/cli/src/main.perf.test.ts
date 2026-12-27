@@ -1,4 +1,4 @@
-import type { ModelResult, ProjectResult } from '@erdmaker/core';
+import type { ModelResult, ProjectResult } from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import { expectLinearTime } from '../../core/src/testing/timing.js';
 import { okLines } from './main.js';

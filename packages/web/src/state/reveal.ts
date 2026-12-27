@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { tabDraws, tabMembers, type SchemaFilter } from '../view/filter';
 import { fitsNames } from '../view/names';
 import { relationshipOf } from '../view/relationship-edit';

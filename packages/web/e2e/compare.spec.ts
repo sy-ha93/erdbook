@@ -25,7 +25,7 @@ const CLI = fileURLToPath(new URL('../../cli/dist/bin.js', import.meta.url));
 
 /** A repository whose `main` has the example, and whose folder changed since. */
 function repository(): { files: ByteFiles; summary: string } {
-  const base = mkdtempSync(join(tmpdir(), 'erdmaker-compare-'));
+  const base = mkdtempSync(join(tmpdir(), 'erdbook-compare-'));
   const git = (...args: string[]) =>
     execFileSync('git', args, {
       cwd: base,
@@ -116,7 +116,7 @@ test('main compared: what the CLI says, marked on the canvas, no file changed', 
   await page.getByTestId('compare-start').click();
   await expect(page.getByTestId('compare-band')).toContainText('main');
 
-  // The same objects as `erdmaker diff main`, in the same order.
+  // The same objects as `erdbook diff main`, in the same order.
   const said = summary
     .split('\n')
     .filter((line) => /^[+~-] /.test(line))
@@ -194,7 +194,7 @@ test('a changeset left while the page is open appears; accepted, it is in the fi
       createdAt: '2026-12-24T00:00:00Z',
       commands: [{ type: 'entity.create', id, name }],
     });
-  const folder = '.erdmaker/changesets';
+  const folder = '.erdbook/changesets';
   await writeOpfsFiles(page, 'model', {
     [`${folder}/a.json`]: toNumbers(changeset('coupon', '쿠폰')),
     [`${folder}/b.json`]: toNumbers(changeset('event', '행사')),

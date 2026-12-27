@@ -3,7 +3,7 @@ import {
   loadModel,
   type FileSystemAdapter,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 
 /** Reads a model to compare; a file that cannot be read stops the comparison, as it would look removed. */
 async function readWhole(

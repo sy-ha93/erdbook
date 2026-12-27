@@ -34,7 +34,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 let root = '';
 
 beforeAll(async () => {
-  root = await fsp.mkdtemp(join(tmpdir(), 'erdmaker-node-fs-untyped-'));
+  root = await fsp.mkdtemp(join(tmpdir(), 'erdbook-node-fs-untyped-'));
   await fsp.mkdir(join(root, 'folder'));
   await fsp.writeFile(join(root, 'file.yaml'), 'x', 'utf8');
   await fsp.symlink('folder', join(root, 'to-folder'));

@@ -15,7 +15,7 @@
   dictionary/*.yaml        단어, 용어, 도메인
 ```
 
-모델 폴더 안의 `.erdmaker/`는 도구의 작업 폴더이고 모델의 일부가 아니다. 지금은 MCP 서버(F08)가 대기 중인 변경안을 `.erdmaker/changesets/<id>.json`에 두고, 처음 쓸 때 `.erdmaker/.gitignore`가 없으면 `*` 한 줄로 만들어 Git에 올리지 않게 한다(있으면 건드리지 않는다). 모델을 읽는 쪽(`loadModel`, 검증, `erdmaker validate`)은 이 폴더를 읽지 않으므로 있어도 결과가 같다. 변경안의 형식은 `docs/specs/mcp-server.md`의 FR-03이다.
+모델 폴더 안의 `.erdbook/`는 도구의 작업 폴더이고 모델의 일부가 아니다. 지금은 MCP 서버(F08)가 대기 중인 변경안을 `.erdbook/changesets/<id>.json`에 두고, 처음 쓸 때 `.erdbook/.gitignore`가 없으면 `*` 한 줄로 만들어 Git에 올리지 않게 한다(있으면 건드리지 않는다). 모델을 읽는 쪽(`loadModel`, 검증, `erdbook validate`)은 이 폴더를 읽지 않으므로 있어도 결과가 같다. 변경안의 형식은 `docs/specs/mcp-server.md`의 FR-03이다.
 
 예제는 `format/v0/examples/shop/`에 있고, `pnpm build` 뒤에 `npm run validate:format`으로 검사한다.
 
@@ -65,7 +65,7 @@
 
 ### model.yaml
 
-`formatVersion`(지금은 `"0.1"`), `id`, `name`, `notation`(`ie` 기본, `idef1x`), `targets`(대상 DBMS 목록, 첫 항목이 DDL 생성 기본값. CLI `erdmaker export ddl`은 아직 이것을 쓰지 않고 `--dialect`를 반드시 받는다. `docs/specs/ddl-export.md`의 결정 28), `dictionaries`(사전 디렉터리 목록, 기본 `dictionary`. 모델 폴더 밖을 가리킬 수 있다), `schemas`(이 모델이 다루는 DB 스키마 목록. 항목은 `name`, `role`(`main` 기본, `linked`는 다른 시스템의 스키마), `definition`. `linked` 스키마의 테이블은 DDL에서 만들지 않고 이미 있다고 본다. 그 테이블로 가는 FK만 낸다), `areaGroups`(주제영역 묶음 목록. 항목은 `id`, `name`, `definition`이고 목록 순서가 표시 순서다).
+`formatVersion`(지금은 `"0.1"`), `id`, `name`, `notation`(`ie` 기본, `idef1x`), `targets`(대상 DBMS 목록, 첫 항목이 DDL 생성 기본값. CLI `erdbook export ddl`은 아직 이것을 쓰지 않고 `--dialect`를 반드시 받는다. `docs/specs/ddl-export.md`의 결정 28), `dictionaries`(사전 디렉터리 목록, 기본 `dictionary`. 모델 폴더 밖을 가리킬 수 있다), `schemas`(이 모델이 다루는 DB 스키마 목록. 항목은 `name`, `role`(`main` 기본, `linked`는 다른 시스템의 스키마), `definition`. `linked` 스키마의 테이블은 DDL에서 만들지 않고 이미 있다고 본다. 그 테이블로 가는 FK만 낸다), `areaGroups`(주제영역 묶음 목록. 항목은 `id`, `name`, `definition`이고 목록 순서가 표시 순서다).
 
 ### 엔터티
 
@@ -136,7 +136,7 @@
 
 ## 검증 규칙
 
-스키마로 표현하지 못하는 규칙이다. `packages/core`의 검증기가 검사하고, 명령줄에서는 `erdmaker validate <dir>`(`pnpm build` 뒤에 `node packages/cli/dist/bin.js validate <dir>`)로 돌린다.
+스키마로 표현하지 못하는 규칙이다. `packages/core`의 검증기가 검사하고, 명령줄에서는 `erdbook validate <dir>`(`pnpm build` 뒤에 `node packages/cli/dist/bin.js validate <dir>`)로 돌린다.
 
 1. 엔터티, 관계(서브타입 멤버 포함), 서브타입, 주제영역, 단어, 용어, 도메인의 ID는 각 종류 안에서 유일하다. 속성과 키 ID는 엔터티 안에서 유일하다.
 2. 모든 ID 참조는 실제 객체를 가리킨다.
@@ -165,5 +165,5 @@
 
 ## 열린 질문
 
-- 스키마 `$id`는 임시로 `urn:erdmaker:format:0.1:*`다. 제품 이름과 도메인이 정해지면 URL로 바꾼다.
+- 스키마 `$id`는 임시로 `urn:erdbook:format:0.1:*`다. 제품 이름과 도메인이 정해지면 URL로 바꾼다.
 - 표준용어가 수만 건인 사전(공공데이터 공통표준)을 YAML로 둘 때: 단어 10,000개와 용어 30,000개가 한 파일인 사전(6.4 MB)에서 `loadModel`이 약 8.2초, 그 파일을 고치는 사전 명령 하나가 약 4.2초, 엔터티만 고치는 명령이 약 0.23초, 준수 검사가 약 0.2초였다(`docs/specs/core-dictionary.md` 2장). 사전을 여러 파일로 나누면 사전 명령의 비용이 손댄 파일의 크기로 준다. diff 크기는 재 보지 않았다.

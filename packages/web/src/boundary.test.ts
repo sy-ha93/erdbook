@@ -43,8 +43,8 @@ const MEMORY_COPY_IN = 'chat/workspace.ts';
 
 /** Packages for one place only: the MCP tools and the Claude SDK are the chat's, ELK the arranger's. */
 const ONLY_UNDER: Readonly<Record<string, string>> = {
-  '@erdmaker/mcp/toolbox': '',
-  '@erdmaker/mcp/changeset': '',
+  '@erdbook/mcp/toolbox': '',
+  '@erdbook/mcp/changeset': '',
   'isomorphic-git': GIT_READER,
   'buffer/': 'fs/buffer.ts',
   '@anthropic-ai/sdk': 'chat/claude.ts',
@@ -218,9 +218,9 @@ function importProblems(file: string, text: string): string[] {
       if (!file.startsWith(ONLY_UNDER[specifier]!)) {
         problems.push(`${file}: ${specifier}; only ${ONLY_UNDER[specifier]}`);
       }
-    } else if (specifier.startsWith('@erdmaker/')) {
-      if (specifier !== '@erdmaker/core') {
-        problems.push(`${file}: ${specifier}; only @erdmaker/core`);
+    } else if (specifier.startsWith('@erdbook/')) {
+      if (specifier !== '@erdbook/core') {
+        problems.push(`${file}: ${specifier}; only @erdbook/core`);
       }
     } else if (isGitPackage(specifier)) {
       problems.push(`${file}: ${specifier}; no Git in the app`);
@@ -435,7 +435,7 @@ describe('AC-26·AC-12 경계', () => {
     ).toEqual([]);
   });
 
-  test('every import is allowed: the core only as @erdmaker/core, no Node module, no test helper', () => {
+  test('every import is allowed: the core only as @erdbook/core, no Node module, no test helper', () => {
     expect(
       productFiles().flatMap((file) => importProblems(file, read(file))),
     ).toEqual([]);
@@ -480,7 +480,7 @@ describe('AC-26·AC-12 경계', () => {
         problemsOf(
           'ui/x.tsx',
           [
-            "import { writeChanges } from '@erdmaker/core';",
+            "import { writeChanges } from '@erdbook/core';",
             'export const save = (fs, a, b) => writeChanges(fs, a, b);',
           ].join('\n'),
         ),
@@ -488,14 +488,14 @@ describe('AC-26·AC-12 경계', () => {
       expect(
         problemsOf(
           'ui/y.tsx',
-          "import { writeChanges as keep } from '@erdmaker/core';",
+          "import { writeChanges as keep } from '@erdbook/core';",
         ),
       ).toEqual(['ui/y.tsx: writeChanges is for state/save.ts only']);
       expect(
         problemsOf(
           'ui/z.tsx',
           [
-            "import * as core from '@erdmaker/core';",
+            "import * as core from '@erdbook/core';",
             "export const save = core['writeChanges'];",
           ].join('\n'),
         ),
@@ -506,7 +506,7 @@ describe('AC-26·AC-12 경계', () => {
       expect(
         problemsOf(
           'state/controller.ts',
-          "import { createEditor } from '@erdmaker/core';\nexport const e = createEditor;",
+          "import { createEditor } from '@erdbook/core';\nexport const e = createEditor;",
         ),
       ).toEqual([
         'state/controller.ts: createEditor is for state/edit.ts only',
@@ -514,13 +514,13 @@ describe('AC-26·AC-12 경계', () => {
       expect(
         editEntryProblems(
           'state/edit.ts',
-          "import { createEditor } from '@erdmaker/core';",
+          "import { createEditor } from '@erdbook/core';",
         ),
       ).toEqual([]);
       expect(
         editEntryProblems(
           'state/save.ts',
-          "import { writeChanges } from '@erdmaker/core';",
+          "import { writeChanges } from '@erdbook/core';",
         ),
       ).toEqual([]);
       expect(
@@ -593,8 +593,8 @@ describe('AC-26·AC-12 경계', () => {
 
     test.each([
       [
-        "import { createNodeFileSystem } from '@erdmaker/core/node';",
-        '@erdmaker/core/node; only @erdmaker/core',
+        "import { createNodeFileSystem } from '@erdbook/core/node';",
+        '@erdbook/core/node; only @erdbook/core',
       ],
       [
         "import { normalizePath } from '../../../core/src/fs/path';",
@@ -627,7 +627,7 @@ describe('AC-26·AC-12 경계', () => {
     });
 
     test.each([
-      ["import { loadModel } from '@erdmaker/core';"],
+      ["import { loadModel } from '@erdbook/core';"],
       ["import { useStore } from 'zustand';"],
       ["import { ReactFlow } from '@xyflow/react';"],
       ["import { createHandleFileSystem } from '../fs/handle-fs';"],
@@ -695,7 +695,7 @@ describe('AC-26·AC-12 경계', () => {
       expect(
         adapterProblems(
           'state/x.ts',
-          "import { createMemoryFileSystem } from '@erdmaker/core';",
+          "import { createMemoryFileSystem } from '@erdbook/core';",
         ),
       ).toEqual(['state/x.ts: createMemoryFileSystem']);
     });
@@ -750,7 +750,7 @@ describe('AC-26·AC-12 경계', () => {
 
     test.each([
       ['const { language } = navigator;'],
-      ["const storageKey = 'erdmaker'; const lang = navigator.language;"],
+      ["const storageKey = 'erdbook'; const lang = navigator.language;"],
       ['const { storage } = settings;'],
     ])('AC-26: %s is no file API', (text) => {
       expect(fileApiProblems('state/x.ts', text)).toEqual([]);

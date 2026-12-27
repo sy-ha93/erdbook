@@ -17,7 +17,7 @@ export const SCAN_INTERVAL = 3_000;
  * change sets, packages (FR-07). Other dot-named files and folders do: the
  * core reads every file under `entities/` and the dictionary folders.
  */
-const UNWATCHED_FOLDERS = new Set(['.git', '.erdmaker', 'node_modules']);
+const UNWATCHED_FOLDERS = new Set(['.git', '.erdbook', 'node_modules']);
 /** Chrome's swap files beside a file being written. */
 const SWAP_SUFFIX = '.crswap';
 

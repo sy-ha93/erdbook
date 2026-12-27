@@ -1,4 +1,4 @@
-import type { Issue, ReadonlyModel } from '@erdmaker/core';
+import type { Issue, ReadonlyModel } from '@erdbook/core';
 import type { Controller } from './state/controller';
 import type { CommandLogEntry, EditResult, EditState } from './state/edit';
 import type { AppState } from './state/store';

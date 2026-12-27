@@ -1,4 +1,4 @@
-import { createMemoryFileSystem, loadModel } from '@erdmaker/core';
+import { createMemoryFileSystem, loadModel } from '@erdbook/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import {
   addFolder,

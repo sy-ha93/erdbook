@@ -20,7 +20,7 @@ import {
   importDdl,
   serializeModel,
   slugify,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { main } from './main.js';
 
@@ -31,9 +31,9 @@ const GOLDEN_DIR = join(REPO_DIR, 'packages/core/src/ddl/golden');
 
 // FR-13's lines, as the spec writes them.
 const IMPORT_USAGE =
-  'Usage: erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas]';
+  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas]';
 const COMMANDS_USAGE =
-  'Usage: erdmaker <validate|check-naming> <dir> | erdmaker export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdmaker export dbml <dir> [--dialect <mysql|postgresql>] | erdmaker export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export template --out <file.xlsx> | erdmaker export alter <a> [<b>] --dialect <mysql|postgresql> | erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdmaker import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdmaker diff <a> [<b>] | erdmaker report <a> [<b>] [--dialect <mysql|postgresql>] | erdmaker merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql> | erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 const NO_TABLES =
   'no table was imported: the input has no CREATE TABLE statement the import could read [no-tables]';
 const NOT_READ =
@@ -56,9 +56,9 @@ const golden: Record<DdlImportDialect, string> = {
 beforeAll(async () => {
   const manifest = JSON.parse(
     await readFile(join(PACKAGE_DIR, 'package.json'), 'utf8'),
-  ) as { bin: { erdmaker: string } };
-  bin = join(PACKAGE_DIR, manifest.bin.erdmaker);
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-import-'));
+  ) as { bin: { erdbook: string } };
+  bin = join(PACKAGE_DIR, manifest.bin.erdbook);
+  base = await mkdtemp(join(tmpdir(), 'erdbook-import-'));
   for (const dialect of ['postgresql', 'mysql'] as const) {
     golden[dialect] = await readFile(
       join(GOLDEN_DIR, `shop.${dialect}.sql`),
@@ -510,7 +510,7 @@ describe('import ddl', () => {
       async (args) => {
         expectExit2(
           await run(...args),
-          `${IMPORT_USAGE} | erdmaker import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas]`,
+          `${IMPORT_USAGE} | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas]`,
         );
       },
     );
@@ -539,7 +539,7 @@ describe('import ddl', () => {
     test('validate with two folders keeps its own usage', async () => {
       expectExit2(
         await run('validate', 'a', 'b'),
-        'Usage: erdmaker validate <dir>',
+        'Usage: erdbook validate <dir>',
       );
     });
   });

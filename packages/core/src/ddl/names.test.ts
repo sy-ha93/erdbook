@@ -186,7 +186,7 @@ describe('키와 이름', () => {
     expect(pg.issues).toEqual([]);
     expect(pg.text).toBe(
       [
-        '-- erdmaker DDL export',
+        '-- erdbook DDL export',
         '-- model: m',
         '-- dialect: postgresql',
         '',
@@ -216,7 +216,7 @@ describe('키와 이름', () => {
     expect(my.issues).toEqual([]);
     expect(my.text).toBe(
       [
-        '-- erdmaker DDL export',
+        '-- erdbook DDL export',
         '-- model: m',
         '-- dialect: mysql',
         '',

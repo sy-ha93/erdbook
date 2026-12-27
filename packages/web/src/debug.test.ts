@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { installDebug, type ErdDebug } from './debug';
-import { createMemoryFileSystem } from '@erdmaker/core';
+import { createMemoryFileSystem } from '@erdbook/core';
 import {
   fakeHandle,
   setUpController,

@@ -1,4 +1,4 @@
-import { ddlDialects, importDdl, type ReadonlyModel } from '@erdmaker/core';
+import { ddlDialects, importDdl, type ReadonlyModel } from '@erdbook/core';
 import type { Attribute } from './names';
 import { typeText } from './types';
 import type { Dialect } from './ddl';

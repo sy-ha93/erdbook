@@ -1,4 +1,4 @@
-import { createMemoryFileSystem } from '@erdmaker/core';
+import { createMemoryFileSystem } from '@erdbook/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import {
   setUpController,

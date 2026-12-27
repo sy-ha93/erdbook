@@ -38,7 +38,7 @@
 ### FR-07 작은 것 (U-24, U-25)
 
 - MCP는 모르는 필드의 이름을 오류에 적는다.
-- `erdmaker --help`(`-h`, `help`)는 여러 줄 도움말을 stdout에 내고 종료 0이다.
+- `erdbook --help`(`-h`, `help`)는 여러 줄 도움말을 stdout에 내고 종료 0이다.
 
 ### FR-08 캔버스 (U-07, U-11, U-12, U-17, U-26)
 
@@ -73,7 +73,7 @@
 ## 2. 수용 기준
 
 - AC-1: DDL을 가져와 타입, 기본값, 인덱스를 화면에서 고치고 내보내면 셋이 DDL에 있다.
-- AC-2: 빈 폴더에서 모델, 주제영역, 엔터티를 화면만으로 만들고 `erdmaker validate`가 종료 0이다.
+- AC-2: 빈 폴더에서 모델, 주제영역, 엔터티를 화면만으로 만들고 `erdbook validate`가 종료 0이다.
 
 시험은 `packages/web/e2e/ddl.spec.ts`, `packages/web/src/ui/UserReview.test.tsx`, `packages/web/src/view/user-review.test.ts`, `packages/core/src/ddl/prerequisites.test.ts`다.
 

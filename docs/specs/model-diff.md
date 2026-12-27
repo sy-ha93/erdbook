@@ -4,7 +4,7 @@
 
 ## 1. 범위
 
-- **한다**: 코어 `diffModels`·`diffProjects`, CLI `erdmaker diff <a> [<b>]`.
+- **한다**: 코어 `diffModels`·`diffProjects`, CLI `erdbook diff <a> [<b>]`.
 - **하지 않는다**: 병합, Git에 쓰기, ALTER 문 만들기, JSON 출력.
 
 ## 2. 규칙
@@ -27,7 +27,7 @@
 - `diffProjects`는 두 폴더의 모델을 모델 `id`로 짝짓는다. 양쪽에 하나씩이면 `id`가 달라도 짝이다. 짝이 없으면 모델 전체가 추가나 삭제다.
 - 읽지 못한 파일(문법, 스키마)이 있으면 비교하지 않는다. 읽지 못한 것이 "삭제"로 보이기 때문이다. 파일 사이의 규칙(R01~R12)이 깨진 모델은 비교한다.
 
-### FR-04 `erdmaker diff <a> [<b>]`
+### FR-04 `erdbook diff <a> [<b>]`
 
 - `<a>`에서 `<b>`로 바뀐 것이다. `<b>`가 없으면 현재 폴더다. 각각 폴더이거나 Git의 버전(브랜치, 태그, `HEAD~1`)이고, 그 이름의 폴더가 있으면 폴더가 먼저다(`refs/heads/main`으로 피한다).
 - 버전은 다른 쪽 폴더의 그 버전이다. 둘 다 버전이면 현재 폴더의 것이다. 모델 폴더 밖이라도 저장소 안이면 공용 사전을 읽는다.
@@ -48,7 +48,7 @@
 
 | # | 기준 | 시험 |
 | --- | --- | --- |
-| 1 | `erdmaker diff main`이 작업 폴더와 `main`의 차이를 내고 폴더와 `.git`의 어떤 파일도 바꾸지 않는다 | `cli/src/diff.test.ts`(모든 파일의 바이트와 시각을 견준다) |
+| 1 | `erdbook diff main`이 작업 폴더와 `main`의 차이를 내고 폴더와 `.git`의 어떤 파일도 바꾸지 않는다 | `cli/src/diff.test.ts`(모든 파일의 바이트와 시각을 견준다) |
 | 2 | Git이 아닌 폴더 둘도 비교한다 | `cli/src/diff.test.ts` |
 | 3 | 요약과 상세를 함께 낸다 | `cli/src/diff.test.ts` |
 | 4 | 상자를 옮긴 것은 차이가 아니다 | `core/src/diff/diff.test.ts` |

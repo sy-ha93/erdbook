@@ -2,14 +2,14 @@ import {
   createMemoryFileSystem,
   serializeModel,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   createToolbox,
   type Proposal,
   type Toolbox,
   type ToolboxResult,
   type ToolboxTool,
-} from '@erdmaker/mcp/toolbox';
+} from '@erdbook/mcp/toolbox';
 
 /** The proposal and the model on screen it was last checked against. */
 export type ShownProposal =

@@ -543,7 +543,7 @@ describe('C.1 오류 행렬: 편집', () => {
       expect(fs.counts.remove).toBe(0);
       expect(
         Object.keys(await readAll(fs)).some((path) =>
-          path.startsWith('.erdmaker/'),
+          path.startsWith('.erdbook/'),
         ),
       ).toBe(false);
     },

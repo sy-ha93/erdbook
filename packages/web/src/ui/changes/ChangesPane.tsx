@@ -1,4 +1,4 @@
-import type { DiffItem, DiffPart } from '@erdmaker/core';
+import type { DiffItem, DiffPart } from '@erdbook/core';
 import { useEffect, useState } from 'react';
 import type { ChangesetFile } from '../../state/store';
 import {

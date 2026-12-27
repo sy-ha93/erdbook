@@ -39,10 +39,10 @@ const hexOf = (files: ByteFiles) =>
       .map(([path, bytes]) => [path, Buffer.from(bytes).toString('hex')]),
   );
 
-/** A repository stopped in a merge, and its files once `erdmaker merge` took theirs. */
+/** A repository stopped in a merge, and its files once `erdbook merge` took theirs. */
 function repository(): { stopped: ByteFiles; merged: Record<string, string> } {
-  const base = mkdtempSync(join(tmpdir(), 'erdmaker-stopped-'));
-  const copy = mkdtempSync(join(tmpdir(), 'erdmaker-stopped-cli-'));
+  const base = mkdtempSync(join(tmpdir(), 'erdbook-stopped-'));
+  const copy = mkdtempSync(join(tmpdir(), 'erdbook-stopped-cli-'));
   const git = (...args: string[]) =>
     execFileSync(
       'git',

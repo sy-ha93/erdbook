@@ -1,9 +1,9 @@
 // The build (`build/sw.ts`) replaces the two placeholders: the version is
 // over the paths and bytes of every file listed, so a build whose files
 // differ in any byte installs a new worker with a new cache (FR-17).
-const VERSION = '__ERDMAKER_VERSION__';
-const FILES = '__ERDMAKER_FILES__';
-const CACHE = `erdmaker-${VERSION}`;
+const VERSION = '__ERDBOOK_VERSION__';
+const FILES = '__ERDBOOK_FILES__';
+const CACHE = `erdbook-${VERSION}`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -23,7 +23,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       for (const key of await caches.keys()) {
-        if (key.startsWith('erdmaker-') && key !== CACHE) {
+        if (key.startsWith('erdbook-') && key !== CACHE) {
           await caches.delete(key);
         }
       }

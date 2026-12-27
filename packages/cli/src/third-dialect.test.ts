@@ -15,8 +15,8 @@ import {
   type ReadonlyModel,
   type ReferentialAction,
   resolveType,
-} from '@erdmaker/core';
-import { createNodeFileSystem } from '@erdmaker/core/node';
+} from '@erdbook/core';
+import { createNodeFileSystem } from '@erdbook/core/node';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 const REPO_DIR = fileURLToPath(new URL('../../../', import.meta.url));
@@ -91,7 +91,7 @@ function toyDefault(value: NonNullable<DdlColumn['default']>): string {
 }
 
 /**
- * A third dialect, made only of what `@erdmaker/core` exports (F06 FR-02):
+ * A third dialect, made only of what `@erdbook/core` exports (F06 FR-02):
  * names in brackets, its own type names and statement shapes, and a limit
  * of `max` characters for every name.
  */
@@ -162,7 +162,7 @@ let base = '';
 let model: ReadonlyModel;
 
 beforeAll(async () => {
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-toy-'));
+  base = await mkdtemp(join(tmpdir(), 'erdbook-toy-'));
   const dir = join(base, 'shop');
   await cp(EXAMPLE_DIR, dir, { recursive: true });
   const file = join(dir, 'entities/product.yaml');
@@ -235,7 +235,7 @@ describe('세 번째 방언', () => {
     });
     const lines = result.text.split('\n');
     expect(lines.slice(0, 3)).toEqual([
-      '-- erdmaker DDL export',
+      '-- erdbook DDL export',
       '-- model: shop',
       '-- dialect: toy',
     ]);
@@ -322,7 +322,7 @@ describe('세 번째 방언', () => {
     });
   });
 
-  test('this file imports only @erdmaker/core, @erdmaker/core/node, Node modules and the test runner', async () => {
+  test('this file imports only @erdbook/core, @erdbook/core/node, Node modules and the test runner', async () => {
     const source = await readFile(THIS_FILE, 'utf8');
     const modules = [
       ...source.matchAll(/^\s*(?:import|export)\b[^;]*?['"]([^'"]+)['"]/gms),
@@ -332,8 +332,8 @@ describe('세 번째 방언', () => {
     expect(source).not.toMatch(/\brequire\s*\(/);
     for (const name of modules) {
       expect(
-        name === '@erdmaker/core' ||
-          name === '@erdmaker/core/node' ||
+        name === '@erdbook/core' ||
+          name === '@erdbook/core/node' ||
           name === 'vitest' ||
           name.startsWith('node:'),
         name,

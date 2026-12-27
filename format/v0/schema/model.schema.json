@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:erdmaker:format:0.1:model",
+  "$id": "urn:erdbook:format:0.1:model",
   "title": "Model manifest (model.yaml)",
   "type": "object",
   "additionalProperties": false,
@@ -14,7 +14,7 @@
       "const": "0.1"
     },
     "id": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
     },
     "name": {
       "type": "string",
@@ -40,7 +40,7 @@
         ],
         "properties": {
           "dbms": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/dbms"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/dbms"
           },
           "version": {
             "type": "string"
@@ -101,7 +101,7 @@
         ],
         "properties": {
           "id": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
           },
           "name": {
             "type": "string",
@@ -115,7 +115,7 @@
       "description": "Groups of subject areas, one level only. List order is display order."
     },
     "ext": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
     }
   }
 }

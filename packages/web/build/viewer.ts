@@ -14,7 +14,7 @@ export async function viewerProgram(): Promise<string> {
       lib: {
         entry: resolve(import.meta.dirname, '../src/viewer/main.ts'),
         formats: ['iife'],
-        name: 'erdmakerViewer',
+        name: 'erdbookViewer',
       },
     },
   });

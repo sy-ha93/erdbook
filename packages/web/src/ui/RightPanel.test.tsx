@@ -6,7 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
-import { createMemoryFileSystem, type Command } from '@erdmaker/core';
+import { createMemoryFileSystem, type Command } from '@erdbook/core';
 import { createMemoryKeyValueStore } from '../state/kv';
 import {
   change,

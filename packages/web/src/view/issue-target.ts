@@ -1,4 +1,4 @@
-import type { Issue, ReadonlyModel } from '@erdmaker/core';
+import type { Issue, ReadonlyModel } from '@erdbook/core';
 import { ALL_TAB } from '../state/tabs';
 
 /** What an issue is about, for the screen to go to (F11). */

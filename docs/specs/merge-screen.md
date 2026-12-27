@@ -1,6 +1,6 @@
 # 화면의 모델 병합
 
-Git이 병합 도중에 멈춘 저장소를 화면에서 이어서 합친다. 합치는 규칙은 [모델 병합](./model-merge.md)의 FR-01~04 그대로이고, 세 버전을 읽어 합치고 쓸 파일을 정하는 코드도 `erdmaker merge`와 같다(코어의 `readMergeVersions`).
+Git이 병합 도중에 멈춘 저장소를 화면에서 이어서 합친다. 합치는 규칙은 [모델 병합](./model-merge.md)의 FR-01~04 그대로이고, 세 버전을 읽어 합치고 쓸 파일을 정하는 코드도 `erdbook merge`와 같다(코어의 `readMergeVersions`).
 
 ## 1. 규칙
 
@@ -9,7 +9,7 @@ Git이 병합 도중에 멈춘 저장소를 화면에서 이어서 합친다. �
 - 저장소의 맨 위 폴더를 열었거나 폴더를 다시 읽을 때, `.git`의 `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `REBASE_HEAD` 가운데 하나가 있으면 멈춘 것이다. 알림 띠(`merge-stopped`)가 한 번 뜬다.
 - "변경 내역" 탭에는 멈춰 있는 동안 언제나 "멈춘 병합" 칸이 있다.
 - 화면에서 합친 병합은 다시 열어도 띠로 알리지 않는다(이 브라우저의 기억 `mergeDone`). Git은 커밋을 기다리므로 탭의 칸은 남는다.
-- 멈춘 것은 알지만 읽지 못하는 저장소(`git clone --shared`, SHA-256)도 알리고, 대화상자가 까닭과 `erdmaker merge`를 안내한다.
+- 멈춘 것은 알지만 읽지 못하는 저장소(`git clone --shared`, SHA-256)도 알리고, 대화상자가 까닭과 `erdbook merge`를 안내한다.
 - 충돌 표시 때문에 모델을 읽지 못해도 띠와 대화상자는 쓸 수 있다.
 
 ### FR-02 정하기
@@ -32,7 +32,7 @@ Git이 병합 도중에 멈춘 저장소를 화면에서 이어서 합친다. �
 
 - 멈춘 병합 읽기: `packages/web/src/fs/git.test.ts`(실제 Git의 병합·리베이스·체리픽·되돌리기, 공통 조상은 무작위 이력에서 `git merge-base --all`과 같다)
 - 대화상자: `packages/web/src/ui/StoppedMerge.test.tsx`
-- 전체: `packages/web/e2e/stopped-merge.spec.ts`(쓴 파일이 `erdmaker merge`와 바이트까지 같고 `.git`이 그대로다)
+- 전체: `packages/web/e2e/stopped-merge.spec.ts`(쓴 파일이 `erdbook merge`와 바이트까지 같고 `.git`이 그대로다)
 
 ## 3. 결정
 
@@ -45,7 +45,7 @@ Git이 병합 도중에 멈춘 저장소를 화면에서 이어서 합친다. �
 
 ## 4. 알려진 한계
 
-- 저장소의 맨 위 폴더를 열어야 한다. 하위 폴더와 `git worktree`에서는 `erdmaker merge`를 쓴다.
+- 저장소의 맨 위 폴더를 열어야 한다. 하위 폴더와 `git worktree`에서는 `erdbook merge`를 쓴다.
 - 한쪽이 지운 엔터티의 관계를 다른 쪽이 지운 것처럼 답이 서로의 질문을 가리는 자리가 큰 모델에 여럿이면, 고를 때마다 몇 초 걸릴 수 있다. 결과는 같다.
 - 합친 것은 실행 취소로 되돌리지 않는다. 커밋하기 전이면 `git merge --abort`로 처음으로 돌아간다.
 - 폴더의 파일이 바뀌지 않는 Git 명령(예: 커밋)은 폴더를 다시 읽거나 "변경 내역" 탭을 열 때 안다.

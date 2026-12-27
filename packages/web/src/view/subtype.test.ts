@@ -2,7 +2,7 @@ import {
   createMemoryFileSystem,
   loadModel,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import { example, lines } from '../testing/example';
 import { tinyModel, withSchema } from '../testing/model-text';

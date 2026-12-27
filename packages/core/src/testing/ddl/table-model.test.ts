@@ -41,7 +41,7 @@ describe('표 모델', () => {
     'refers to the linked schema of the hex without creating its table in %s',
     (dialect) => {
       const linked = linkedSchemaName(HEX);
-      expect(linked).toBe('erdmaker_0123456789ab_linked');
+      expect(linked).toBe('erdbook_0123456789ab_linked');
       const { text } = exportDdl(
         tableModel(dialect, HEX),
         ddlDialects[dialect],

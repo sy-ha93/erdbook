@@ -1,4 +1,4 @@
-import type { FileSystemAdapter } from '@erdmaker/core';
+import type { FileSystemAdapter } from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import { compareCodeUnits as coreCompare } from '../../../core/src/compare.js';
 import { joinPath as coreJoinPath } from '../../../core/src/fs/path.js';
@@ -26,17 +26,17 @@ const CHANGESET: Changeset = {
 
 /** A changeset folder with names that are and are not changesets. */
 const MIXED = {
-  'shop/.erdmaker/changesets/b.json': '{}',
-  'shop/.erdmaker/changesets/a.json': '{}',
-  'shop/.erdmaker/changesets/20261201t093012z-3f9a1c.json': '{}',
-  'shop/.erdmaker/changesets/X.json': '{}',
-  'shop/.erdmaker/changesets/-x.json': '{}',
-  'shop/.erdmaker/changesets/a.txt': '{}',
-  'shop/.erdmaker/changesets/.json': '{}',
-  'shop/.erdmaker/changesets/c.json.bak': '{}',
-  'shop/.erdmaker/changesets/sub/c.json': '{}',
-  'shop/.erdmaker/changesets/d.json/e.json': '{}',
-  'shop/.erdmaker/f.json': '{}',
+  'shop/.erdbook/changesets/b.json': '{}',
+  'shop/.erdbook/changesets/a.json': '{}',
+  'shop/.erdbook/changesets/20261201t093012z-3f9a1c.json': '{}',
+  'shop/.erdbook/changesets/X.json': '{}',
+  'shop/.erdbook/changesets/-x.json': '{}',
+  'shop/.erdbook/changesets/a.txt': '{}',
+  'shop/.erdbook/changesets/.json': '{}',
+  'shop/.erdbook/changesets/c.json.bak': '{}',
+  'shop/.erdbook/changesets/sub/c.json': '{}',
+  'shop/.erdbook/changesets/d.json/e.json': '{}',
+  'shop/.erdbook/f.json': '{}',
 };
 
 /** An error as the Node adapter gives on a permission failure. */
@@ -48,10 +48,10 @@ const denied = () =>
 describe('변경안 파일: 자리 (FR-03)', () => {
   test('the changeset file under a model folder and as the opened folder', () => {
     expect(changesetPath('shop', '20261201t093012z-3f9a1c')).toBe(
-      'shop/.erdmaker/changesets/20261201t093012z-3f9a1c.json',
+      'shop/.erdbook/changesets/20261201t093012z-3f9a1c.json',
     );
     expect(changesetPath('', 'fix-order')).toBe(
-      '.erdmaker/changesets/fix-order.json',
+      '.erdbook/changesets/fix-order.json',
     );
   });
 
@@ -65,8 +65,8 @@ describe('변경안 파일: 자리 (FR-03)', () => {
   });
 
   test('the .gitignore of the changeset folder', () => {
-    expect(gitignorePath('shop')).toBe('shop/.erdmaker/.gitignore');
-    expect(gitignorePath('')).toBe('.erdmaker/.gitignore');
+    expect(gitignorePath('shop')).toBe('shop/.erdbook/.gitignore');
+    expect(gitignorePath('')).toBe('.erdbook/.gitignore');
   });
 });
 
@@ -88,9 +88,9 @@ describe('변경안 파일: 나열 (FR-03)', () => {
   test('code unit order, not locale order', async () => {
     const fs = reversedFs(
       memoryFs({
-        '.erdmaker/changesets/a_b.json': '{}',
-        '.erdmaker/changesets/a0.json': '{}',
-        '.erdmaker/changesets/a-b.json': '{}',
+        '.erdbook/changesets/a_b.json': '{}',
+        '.erdbook/changesets/a0.json': '{}',
+        '.erdbook/changesets/a-b.json': '{}',
       }),
     );
     expect(await listChangesetIds(fs, '')).toEqual(['a-b', 'a0', 'a_b']);
@@ -105,7 +105,7 @@ describe('변경안 파일: 나열 (FR-03)', () => {
 
 describe('변경안 파일: 읽기와 지우기', () => {
   test('reads the text of a changeset', async () => {
-    const fs = memoryFs({ 'shop/.erdmaker/changesets/a.json': '{ "x": 1 }' });
+    const fs = memoryFs({ 'shop/.erdbook/changesets/a.json': '{ "x": 1 }' });
     expect(await readChangesetText(fs, 'shop', 'a')).toBe('{ "x": 1 }');
   });
 
@@ -126,14 +126,14 @@ describe('변경안 파일: 읽기와 지우기', () => {
 
   test('removes only that changeset file', async () => {
     const fs = memoryFs({
-      '.erdmaker/.gitignore': '*\n',
-      '.erdmaker/changesets/a.json': '{}',
-      '.erdmaker/changesets/b.json': '{}',
+      '.erdbook/.gitignore': '*\n',
+      '.erdbook/changesets/a.json': '{}',
+      '.erdbook/changesets/b.json': '{}',
     });
     await removeChangeset(fs, '', 'a');
     expect(await readAll(fs)).toEqual({
-      '.erdmaker/.gitignore': '*\n',
-      '.erdmaker/changesets/b.json': '{}',
+      '.erdbook/.gitignore': '*\n',
+      '.erdbook/changesets/b.json': '{}',
     });
   });
 });
@@ -143,33 +143,33 @@ describe('변경안 파일: 쓰기와 .gitignore (FR-03, 결정 8)', () => {
     const fs = countingFs(memoryFs({ 'shop/model.yaml': 'm' }));
     await writeChangeset(fs, 'shop', 'a', CHANGESET);
     expect(fs.calls.filter((call) => call.startsWith('writeText '))).toEqual([
-      'writeText shop/.erdmaker/.gitignore',
-      'writeText shop/.erdmaker/changesets/a.json',
+      'writeText shop/.erdbook/.gitignore',
+      'writeText shop/.erdbook/changesets/a.json',
     ]);
     expect(await readAll(fs)).toEqual({
-      'shop/.erdmaker/.gitignore': '*\n',
-      'shop/.erdmaker/changesets/a.json': serializeChangeset(CHANGESET),
+      'shop/.erdbook/.gitignore': '*\n',
+      'shop/.erdbook/changesets/a.json': serializeChangeset(CHANGESET),
       'shop/model.yaml': 'm',
     });
   });
 
   test('leaves a .gitignore that is there as it is, to the byte', async () => {
     const mine = '# mine\r\n!keep.json';
-    const fs = countingFs(memoryFs({ '.erdmaker/.gitignore': mine }));
+    const fs = countingFs(memoryFs({ '.erdbook/.gitignore': mine }));
     await writeChangeset(fs, '', 'a', CHANGESET);
     expect(fs.calls.filter((call) => call.startsWith('writeText '))).toEqual([
-      'writeText .erdmaker/changesets/a.json',
+      'writeText .erdbook/changesets/a.json',
     ]);
     expect(await readAll(fs)).toEqual({
-      '.erdmaker/.gitignore': mine,
-      '.erdmaker/changesets/a.json': serializeChangeset(CHANGESET),
+      '.erdbook/.gitignore': mine,
+      '.erdbook/changesets/a.json': serializeChangeset(CHANGESET),
     });
   });
 
   test('an empty .gitignore is there too', async () => {
-    const fs = memoryFs({ '.erdmaker/.gitignore': '' });
+    const fs = memoryFs({ '.erdbook/.gitignore': '' });
     await writeChangeset(fs, '', 'a', CHANGESET);
-    expect(await fs.readText('.erdmaker/.gitignore')).toBe('');
+    expect(await fs.readText('.erdbook/.gitignore')).toBe('');
   });
 
   test('a failure to read .gitignore other than a missing file writes nothing', async () => {
@@ -185,11 +185,11 @@ describe('변경안 파일: 쓰기와 .gitignore (FR-03, 결정 8)', () => {
 
   test('writes over the changeset file that is there', async () => {
     const fs = memoryFs({
-      '.erdmaker/.gitignore': '*\n',
-      '.erdmaker/changesets/a.json': 'old',
+      '.erdbook/.gitignore': '*\n',
+      '.erdbook/changesets/a.json': 'old',
     });
     await writeChangeset(fs, '', 'a', CHANGESET);
-    expect(await fs.readText('.erdmaker/changesets/a.json')).toBe(
+    expect(await fs.readText('.erdbook/changesets/a.json')).toBe(
       serializeChangeset(CHANGESET),
     );
   });
@@ -198,8 +198,8 @@ describe('변경안 파일: 쓰기와 .gitignore (FR-03, 결정 8)', () => {
 describe('변경안 파일: 옮겨 적은 코어 함수의 동기화', () => {
   test.each([
     [['a', 'b']],
-    [['', '.erdmaker/changesets/x.json']],
-    [['shop', '.erdmaker/changesets', 'x.json']],
+    [['', '.erdbook/changesets/x.json']],
+    [['shop', '.erdbook/changesets', 'x.json']],
     [['a/b', '..', 'c']],
     [['..', 'a']],
     [['a', '..', '..', 'b']],

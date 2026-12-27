@@ -168,7 +168,7 @@ test.describe('AC-05·AC-06·AC-30 PWA', () => {
   }) => {
     temporary = distCopy();
     const first = writeServiceWorker(temporary, TEMPLATE).version;
-    const server = await serveDir(temporary, '/erdmaker/');
+    const server = await serveDir(temporary, '/erdbook/');
     const context = await browser.newContext();
     try {
       const page = await context.newPage();
@@ -176,7 +176,7 @@ test.describe('AC-05·AC-06·AC-30 PWA', () => {
       await erdReady(page);
       await controlled(page);
       expect(await page.evaluate(() => caches.keys())).toEqual([
-        `erdmaker-${first}`,
+        `erdbook-${first}`,
       ]);
 
       // The next build: one entity renamed in the example, nothing else.
@@ -229,7 +229,7 @@ test.describe('AC-05·AC-06·AC-30 PWA', () => {
       await page.reload();
       await expect
         .poll(() => page.evaluate(() => caches.keys()), { timeout: 10_000 })
-        .toEqual([`erdmaker-${second}`]);
+        .toEqual([`erdbook-${second}`]);
       await erdReady(page);
       await page.getByTestId('open-example').click();
       await expect

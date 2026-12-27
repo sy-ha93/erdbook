@@ -1,4 +1,4 @@
-import type { PendingChange } from '@erdmaker/mcp/toolbox';
+import type { PendingChange } from '@erdbook/mcp/toolbox';
 import {
   useContext,
   useLayoutEffect,

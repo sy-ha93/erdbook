@@ -3,7 +3,7 @@ import {
   loadModel,
   writeChanges,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import {
   D6_TEXT,

@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { useEffect, useRef } from 'react';
 import { ALL_TAB } from '../../state/tabs';
 import { deleteChoice, deleteCommand } from '../../view/edit-commands';

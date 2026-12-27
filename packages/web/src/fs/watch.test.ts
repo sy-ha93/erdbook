@@ -90,7 +90,7 @@ const EXAMPLE_FILES = {
   'entities/order.yaml': 'id: order\n',
   'entities/.hidden.yaml': 'id: hidden\n',
   '.git/HEAD': 'ref: refs/heads/main\n',
-  '.erdmaker/changesets/a.json': '{}',
+  '.erdbook/changesets/a.json': '{}',
   'node_modules/x/index.yaml': 'x\n',
 };
 
@@ -142,10 +142,10 @@ describe('AC-11 감시와 훑기', () => {
       expect(isWatchedPath(['.github', 'workflows', 'ci.yml'])).toBe(true);
     });
 
-    test('paths through .git, .erdmaker or node_modules are not watched, at any depth', () => {
+    test('paths through .git, .erdbook or node_modules are not watched, at any depth', () => {
       expect(isWatchedPath(['.git', 'HEAD'])).toBe(false);
       expect(isWatchedPath(['.git'])).toBe(false);
-      expect(isWatchedPath(['.erdmaker', 'changesets', 'a.json'])).toBe(false);
+      expect(isWatchedPath(['.erdbook', 'changesets', 'a.json'])).toBe(false);
       expect(isWatchedPath(['node_modules', 'x', 'a.yaml'])).toBe(false);
       expect(isWatchedPath(['models', 'shop', '.git', 'index'])).toBe(false);
     });
@@ -189,13 +189,13 @@ describe('AC-11 감시와 훑기', () => {
       expect(r.signals).toBe(3);
     });
 
-    test('changes under .git, .erdmaker and node_modules and .crswap files are not signals', async () => {
+    test('changes under .git, .erdbook and node_modules and .crswap files are not signals', async () => {
       const fake = fakeObserverType();
       const r = await setUp({ observer: fake.type });
       fake.emit(
         record('modified', '.git/index'),
         record('appeared', '.git/objects/ab/cdef'),
-        record('modified', '.erdmaker/changesets/a.json'),
+        record('modified', '.erdbook/changesets/a.json'),
         record('appeared', 'node_modules/x/a.yaml'),
         record('appeared', 'entities/order.yaml.crswap'),
         record('disappeared', 'entities/order.yaml.crswap'),
@@ -219,7 +219,7 @@ describe('AC-11 감시와 훑기', () => {
       const r = await setUp({ observer: fake.type });
       fake.emit(record('moved', 'entities/order.yaml', '.git/tmp'));
       expect(r.signals).toBe(1);
-      fake.emit(record('moved', '.erdmaker/old.yaml', 'entities/order.yaml'));
+      fake.emit(record('moved', '.erdbook/old.yaml', 'entities/order.yaml'));
       expect(r.signals).toBe(2);
       fake.emit(record('moved', 'entities/a.yaml', 'entities/a.yaml.crswap'));
       expect(r.signals).toBe(3);
@@ -513,10 +513,10 @@ describe('AC-11 감시와 훑기', () => {
       expect(r.signals).toBe(1);
     });
 
-    test('does not go into .git, .erdmaker or node_modules and does not count .crswap files', async () => {
+    test('does not go into .git, .erdbook or node_modules and does not count .crswap files', async () => {
       const r = await setUp({ observer: undefined });
       r.folder.put('.git/index', 'changed');
-      r.folder.put('.erdmaker/changesets/b.json', '{}');
+      r.folder.put('.erdbook/changesets/b.json', '{}');
       r.folder.put('node_modules/y/a.yaml', 'y\n');
       r.folder.put('entities/order.yaml.crswap', 'swap');
       await r.clock.advance(SCAN_INTERVAL * 2);

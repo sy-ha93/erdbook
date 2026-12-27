@@ -9,7 +9,7 @@ import {
   type ReadonlyModel,
   type WorkbookRow,
   type WorkbookSheet,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   domainsOf,
   domainType,

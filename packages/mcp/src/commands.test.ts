@@ -1,4 +1,4 @@
-import { createEditor, loadModel } from '@erdmaker/core';
+import { createEditor, loadModel } from '@erdbook/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import { serve, type Connected } from '../testing/connect.js';
 import { exampleCopy, memoryFs, withFile } from '../testing/files.js';

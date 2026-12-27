@@ -1,4 +1,4 @@
-import type { Issue, ReadonlyModel } from '@erdmaker/core';
+import type { Issue, ReadonlyModel } from '@erdbook/core';
 import type { Names } from '../state/memory';
 import { entityName, type Attribute, type Entity } from './names';
 

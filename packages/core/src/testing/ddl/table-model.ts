@@ -20,7 +20,7 @@ export type TableModelDialect = 'postgresql' | 'mysql' | 'sqlserver';
 
 /** The linked schema of the table model: the database's hex with `_linked` (FR-13 3). */
 export const linkedSchemaName = (hex: string): string =>
-  `erdmaker_${hex}_linked`;
+  `erdbook_${hex}_linked`;
 
 const integer = { base: 'integer' } as const;
 

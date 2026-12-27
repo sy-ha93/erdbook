@@ -8,7 +8,7 @@
 
 ## 1. 목적
 
-형식 v0 모델 폴더를 메모리 모델로 읽고, 검증하고, 다시 쓰는 일을 `@erdmaker/core`에 넣는다. 지금 `tools/validate-format.mjs`가 하는 검사를 코어로 옮기고, CLI `erdmaker validate <dir>`로 낸다. 이 기능이 끝나면 옛 검사 도구는 없어지고, 코어는 Node 없이도 도는 것이 테스트로 확인된다.
+형식 v0 모델 폴더를 메모리 모델로 읽고, 검증하고, 다시 쓰는 일을 `@erdbook/core`에 넣는다. 지금 `tools/validate-format.mjs`가 하는 검사를 코어로 옮기고, CLI `erdbook validate <dir>`로 낸다. 이 기능이 끝나면 옛 검사 도구는 없어지고, 코어는 Node 없이도 도는 것이 테스트로 확인된다.
 
 ## 2. 지금 상태
 
@@ -33,7 +33,7 @@
 
 | 항목               | 선택                                                                                                                                                                             | 이유                                                                                                                        |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Node 어댑터의 자리 | `@erdmaker/core/node`라는 별도 진입점(`packages/core/src/node/`). 기본 진입점 `@erdmaker/core`는 이것을 가져오지 않는다                                                          | CLI와 MCP가 둘 다 쓴다. `cli`에 두면 `mcp`가 `cli`에 의존하게 된다                                                          |
+| Node 어댑터의 자리 | `@erdbook/core/node`라는 별도 진입점(`packages/core/src/node/`). 기본 진입점 `@erdbook/core`는 이것을 가져오지 않는다                                                          | CLI와 MCP가 둘 다 쓴다. `cli`에 두면 `mcp`가 `cli`에 의존하게 된다                                                          |
 | 스키마를 코어에 넣는 방법 | `format/v0/schema/*.schema.json`에서 TypeScript 모듈 `packages/core/src/generated/schemas.ts`를 만들어 커밋한다. 원본과 같은지는 테스트가 확인한다                         | 생성물이 보통의 소스 파일이라 tsc, Vitest, Vite에 따로 설정이 필요 없고, 스키마 변경이 리뷰에 보인다                        |
 | 쓰기 규칙의 근거   | 키 순서와 기본값은 내장한 스키마의 `properties` 순서와 `default`에서 읽는다. 코드에 따로 적지 않는다                                                                             | 스키마가 유일한 원본이다                                                                                                    |
 | 예제와 쓰기 규칙의 불일치 | 예제를 고친다(FR-07). 기본값을 적은 것까지 기억하는 모델은 만들지 않는다                                                                                                  | "같은 모델은 항상 같은 바이트"를 지키려면 파일에 적힌 방식이 모델에 남으면 안 된다                                          |
@@ -51,10 +51,10 @@
 
 ### FR-01 패키지 배치와 의존성
 
-- `ajv`와 `yaml`을 `@erdmaker/core`의 `dependencies`에 넣는다. 루트 devDependencies의 것은 옛 도구가 쓰므로 옛 도구를 지우는 커밋(FR-13의 2단계)에서 뺀다. 다른 외부 의존성은 더하지 않는다.
+- `ajv`와 `yaml`을 `@erdbook/core`의 `dependencies`에 넣는다. 루트 devDependencies의 것은 옛 도구가 쓰므로 옛 도구를 지우는 커밋(FR-13의 2단계)에서 뺀다. 다른 외부 의존성은 더하지 않는다.
 - `core`의 `exports`에 `"./node"`를 더한다. `core`는 TypeScript 프로젝트 둘로 컴파일한다: 기본 진입점은 `lib: ["ES2022"]`, `types: []` 그대로이고, `src/node/`만 `@types/node`가 있는 별도 tsconfig를 쓴다.
 - 기본 진입점에서 닿는 코드는 `node:` 모듈, Node 전역(`process`, `Buffer`), DOM을 쓰지 않는다. 경로 합치기와 정규화(`a/../b`)도 코어 안의 함수로 한다.
-- `cli`의 `package.json`에 `bin`(`erdmaker` → 정확히 `dist/bin.js`)을 넣는다. 루트 패키지는 `@erdmaker/cli`에 의존하지 않고, `validate:format`은 이 파일을 경로로 실행한다. 파일 첫 줄은 `#!/usr/bin/env node`다.
+- `cli`의 `package.json`에 `bin`(`erdbook` → 정확히 `dist/bin.js`)을 넣는다. 루트 패키지는 `@erdbook/cli`에 의존하지 않고, `validate:format`은 이 파일을 경로로 실행한다. 파일 첫 줄은 `#!/usr/bin/env node`다.
 
 ### FR-02 파일 어댑터
 
@@ -74,7 +74,7 @@
 - **링크 검사 방법(D-13)**: 호출마다 기준 폴더(연 폴더, 또는 앞의 `..`가 올라간 폴더) 아래의 이름을 하나씩 경로에 이어 붙이며 `lstat`으로 본다. 링크를 지나지 않으므로 링크 대상의 권한(`EACCES`)이나 순환(`ELOOP`)이 결과를 바꾸지 않는다. 폴더 자리에 링크가 있으면 위의 규칙, 없는 폴더는 읽기·`list`·`remove`에서 없음이고 `writeText`는 그 폴더부터 하나씩(재귀 없는 `mkdir`, `EEXIST`는 받아들인다) 만든다. 폴더 자리에 파일이 있으면 없음이고, `writeText`는 운영체제의 오류로 거부한다. 진짜 폴더에서 난 `EACCES` 같은 오류는 지금처럼 그대로 거부한다. `/proc`, `realpath`, 열어 둔 파일 핸들, 운영체제별 갈래가 없다(Windows의 역슬래시 규칙만 남는다). `writeText`는 경로 검사 뒤에 기준 폴더를 링크를 따라 `stat`으로 보고, 없을 때(`ENOENT`)만 재귀로 만든다(Windows에서 드라이브 루트의 재귀 `mkdir`은 `EPERM`이라 `C:\work`에서 `../x`를 쓰지 못한다).
 - **경로 한도**: 기준 폴더 아래의 폴더가 32개(`MAX_PATH_DEPTH`)보다 많은 경로와 4096자보다 긴 경로 문자열은 있을 수 없는 경로다. 폴더 수는 정규화한 뒤 센다. 파일 경로는 마지막 이름을 빼고, `list`의 경로는 그 자신까지 센다(그래서 32단 폴더의 파일은 읽히고, 그 아래 폴더의 `list`는 빈 목록이라 걷기가 조용히 끝난다). `list`는 자기 경로가 있을 수 없는 경로가 될 항목을 뺀다: `<dir>/<이름>`이 4096자를 넘는 항목과, 내용이 32단을 넘을 하위 폴더(`<dir>`이 이미 32단일 때). 그래서 `list`가 돌려준 것은 모두 `readText`나 `list`에 그대로 넘길 수 있다. `readText`는 `FileNotFoundError`, `list`는 빈 목록, `remove`는 아무 일도 하지 않음, `writeText`는 아무것도 만들지 않고 `Cannot write <path>: its path has more than 32 folders`(4096자를 넘으면 `…: its path is longer than 4096 characters`)로 거부한다. 메시지의 `<path>`는 200자를 넘으면 앞의 200자 뒤에 `…`를 붙인다. 길이는 경로를 나누기 전에 보므로 1MB 경로도 일이 선형이고 스택이 넘치지 않는다. 호출 하나의 `lstat`이 많아야 33번이라 걷기는 폴더 수에 선형이다. 이 한도는 그동안 다른 쪽이 폴더를 바꾸지 않을 때의 것이다: 쓰기가 폴더 만들기 경합(`EEXIST`)을 만난 단마다 `lstat`이 한 번 더 든다.
 - `remove`는 이 기능에서 부르지 않는다. F03이 인터페이스를 바꾸지 않도록 지금 둔다.
-- 구현 둘: `createMemoryFileSystem(files?)`(`@erdmaker/core`), `createNodeFileSystem(rootDir)`(`@erdmaker/core/node`).
+- 구현 둘: `createMemoryFileSystem(files?)`(`@erdbook/core`), `createNodeFileSystem(rootDir)`(`@erdbook/core/node`).
 - 계약 테스트는 `core`의 테스트 안에 있는 공유 묶음 하나이고, 메모리 구현과 Node 구현에 돌린다.
 
 ### FR-03 스키마 내장
@@ -155,7 +155,7 @@
 - `syntax` 오류: YAML은 파서 메시지의 첫 줄을 쓴다.
 - `R01`~`R12`: 메시지마다의 규칙 ID와 `path`는 부록 A를 따른다. 검사 내용과 문구는 옛 도구와 같되, 형식 문서와 옛 도구가 다른 네 곳은 형식 문서를 따른다(부록 A의 18, 25, 26, 38).
 - 돌려주는 순서는 `file`, 위치가 없는 것 먼저, `line`, `column`, `rule`, `message` 순 정렬이다.
-- 주석이 있는 YAML 파일마다 `comment` 경고 하나를 낸다. 모델에 들어간 파일에만 낸다. 위치는 첫 주석이고, 메시지는 `YAML comments are not kept when erdmaker rewrites this file`이다. 예제는 경고가 0개다.
+- 주석이 있는 YAML 파일마다 `comment` 경고 하나를 낸다. 모델에 들어간 파일에만 낸다. 위치는 첫 주석이고, 메시지는 `YAML comments are not kept when erdbook rewrites this file`이다. 예제는 경고가 0개다.
 
 ### FR-09 깨진 배치 JSON
 
@@ -172,15 +172,15 @@
 - 모델 `id`가 겹치면 그 `id`를 가진 모델마다 `P01` 오류를 하나씩 낸다. `file`은 그 모델의 `model.yaml`, `path`는 `/id`이고 메시지에 같은 `id`를 가진 다른 모델의 경로가 든다. `model.yaml`을 읽지 못한 모델은 이 비교에서 뺀다.
 - 사전 폴더는 여러 모델이 함께 가리킬 수 있다. 모델마다 따로 읽고, 사전의 오류는 가리키는 모델마다 보고된다.
 
-### FR-11 CLI `erdmaker validate <dir>`
+### FR-11 CLI `erdbook validate <dir>`
 
 - `<dir>`은 모델 폴더나 프로젝트 폴더다. `<dir>`을 연 폴더로 삼아 `validateProject`를 부른다.
 - 출력:
   - 오류는 stderr에 한 줄씩 `<file>:<line>:<column>: <message> [<rule>]`, 끝에 빈 줄과 `<n> error(s)`. 경고는 같은 줄 모양에 메시지 앞에 `warning: `을 붙이고, 개수에 세지 않는다.
   - 오류가 없는 모델은(경고만 있어도) stdout에 `OK: <n> entities, <n> relationships, <n> subtype clusters, <n> subject areas, <n> layouts, <n> words, <n> terms, <n> domains`. `<dir>`이 모델 폴더가 아니면 줄 앞에 `<모델 폴더>: `를 붙인다. `P01`·`P02`는 다른 오류와 같은 줄 모양으로 그 `file`과 함께 찍고 오류 개수와 종료 코드 1에 센다. `P01`이 난 모델과 `P02`의 안쪽 `model.yaml`을 품은 모델은 OK 줄을 내지 않는다.
-  - 종료 2의 이유는 stderr에 한 줄이다: `Usage: erdmaker <validate|check-naming> <dir> | erdmaker export ddl <dir> --dialect <mysql|postgresql> | erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdmaker diff <a> [<b>] | erdmaker report <a> [<b>] [--dialect <mysql|postgresql>] | erdmaker merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]`(인자 없음), `Usage: erdmaker validate <dir>`(폴더 없는 `validate`, 인자가 셋 이상), `Unknown command: <명령>. Usage: erdmaker <validate|check-naming> <dir> | erdmaker export ddl <dir> --dialect <mysql|postgresql> | erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas]`([F05 스펙](./core-dictionary.md) FR-08이 `check-naming`과 함께 바꾸고 [F06 스펙](./ddl-export.md) FR-11이 `export ddl`과 함께, [F07 스펙](./ddl-import.md) FR-13이 `import ddl`과 함께 다시 바꾼 문구다), `Not a folder: <dir>`(`<dir>`이 없거나(`ENOENT`, `ENOTDIR`) 폴더가 아님), `No model found in <dir>`, `Cannot read <dir>: <메시지>`. `<dir>`은 사용자가 적은 그대로다.
+  - 종료 2의 이유는 stderr에 한 줄이다: `Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql> | erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]`(인자 없음), `Usage: erdbook validate <dir>`(폴더 없는 `validate`, 인자가 셋 이상), `Unknown command: <명령>. Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql> | erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas]`([F05 스펙](./core-dictionary.md) FR-08이 `check-naming`과 함께 바꾸고 [F06 스펙](./ddl-export.md) FR-11이 `export ddl`과 함께, [F07 스펙](./ddl-import.md) FR-13이 `import ddl`과 함께 다시 바꾼 문구다), `Not a folder: <dir>`(`<dir>`이 없거나(`ENOENT`, `ENOTDIR`) 폴더가 아님), `No model found in <dir>`, `Cannot read <dir>: <메시지>`. `<dir>`은 사용자가 적은 그대로다.
   - **읽기 실패**: `<dir>`의 `stat`이 `ENOENT`, `ENOTDIR` 말고 다른 이유로 실패하거나(예: 부모 폴더의 권한이 없어 `EACCES`), 모델 찾기나 검증 중에 어댑터가 거부하면(`EACCES` 등, FR-02) 그 예외를 잡아 stderr에 `Cannot read <dir>: <메시지>` 한 줄만 찍고 stdout에는 아무것도 내지 않으며 종료 코드는 2다. `<메시지>`는 `Error`이면 그 `message`, 아니면 `String(값)`이다(그것도 던지면 `unknown error`). `<메시지>`가 코드 포인트 500개보다 길면 앞의 500개 뒤에 `…`를 붙여 자른다(`Unexpected error: <메시지>`도 같다). 모델 찾기는 읽지 못하는 폴더를 건너뛰지 않고 거기서 멈춘다. 모델이 아닌 폴더라도 같다(그 아래에 모델이 있는지 알 수 없어서다). `bin.ts`도 예외를 스택으로 내보내지 않는다: `main` 밖으로 나온 예외는 `Unexpected error: <메시지>` 한 줄과 종료 코드 2다.
-  - **출력이 닫힘**: `main`을 부르기 전에 stdout과 stderr에 `error` 처리기를 단다. `EPIPE`(읽는 쪽이 파이프를 닫음. 예: `erdmaker validate <dir> | head -1`)면 더 쓰지 않고 조용히 끝낸다. 종료 코드는 `main`이 이미 돌려줬으면 그 코드, 아직이면 2다. 다른 스트림 오류면 더 쓰지 않고, stderr가 쓸 수 있으면(오류가 stderr의 것이 아니면) `Unexpected error: <메시지>` 한 줄을 찍고 종료 2다. 종료는 그 쓰기의 콜백, stderr의 `error`나 `close`, 1000ms 타이머(프로세스를 붙잡지 않는다) 가운데 먼저 오는 것에서 한 번만 한다. 기다리기 전에 `process.exitCode`를 2로 두므로, 그 전에 프로세스가 저절로 끝나도 종료 코드는 2다. 어느 경우에도 스택을 찍지 않는다.
+  - **출력이 닫힘**: `main`을 부르기 전에 stdout과 stderr에 `error` 처리기를 단다. `EPIPE`(읽는 쪽이 파이프를 닫음. 예: `erdbook validate <dir> | head -1`)면 더 쓰지 않고 조용히 끝낸다. 종료 코드는 `main`이 이미 돌려줬으면 그 코드, 아직이면 2다. 다른 스트림 오류면 더 쓰지 않고, stderr가 쓸 수 있으면(오류가 stderr의 것이 아니면) `Unexpected error: <메시지>` 한 줄을 찍고 종료 2다. 종료는 그 쓰기의 콜백, stderr의 `error`나 `close`, 1000ms 타이머(프로세스를 붙잡지 않는다) 가운데 먼저 오는 것에서 한 번만 한다. 기다리기 전에 `process.exitCode`를 2로 두므로, 그 전에 프로세스가 저절로 끝나도 종료 코드는 2다. 어느 경우에도 스택을 찍지 않는다.
   - **한 기록은 한 줄**: CLI가 찍는 줄은 모두(경로, `<dir>`, 메시지 조각 포함) C0 제어 문자(U+0000~U+001F), U+007F, C1 제어 문자(U+0080~U+009F), U+2028, U+2029, 양방향 제어 문자(U+202A~U+202E, U+2066~U+2069), 짝 없는 서로게이트(U+D800~U+DFFF 중 짝을 이루지 않은 것)를 보이는 이스케이프로 바꾼다. 짝을 이룬 서로게이트(이모지 등)는 그대로다. 줄바꿈·복귀·탭은 `\n`, `\r`, `\t`, 나머지는 `\u{<16진수>}`(소문자, 앞의 0 없음. 예: `\u{1b}`, `\u{2028}`, `\u{d800}`)다. 한 번 훑어 바꾸므로 줄 길이에 선형이다. 역슬래시를 포함해 다른 글자는 그대로라 보통의 경로는 바이트까지 전과 같다. 이름에 줄바꿈이 든 모델 폴더 `a<줄바꿈>b`의 OK 줄은 `a\nb: OK: …` 한 줄이다.
 - 종료 코드:
 
@@ -190,7 +190,7 @@
   | 1    | 모델에 오류가 하나 이상                                                                        |
   | 2    | 검사를 하지 못함: 인자 없음, 모르는 명령, `<dir>`이 폴더가 아님, 모델을 하나도 못 찾음, 읽기 실패. stderr에 이유 한 줄, stdout은 비어 있다 |
 
-- 명령 처리는 종료 코드를 돌려주는 함수(`main`)로 두고, 스트림 오류 처리와 예외를 한 줄로 바꾸는 것은 그 함수를 감싸는 함수(`cli`)에 둔다. `bin.ts`는 `cli`만 부른다. 수용 테스트는 `package.json`의 `bin.erdmaker`가 가리키는 파일을 자식 프로세스로 실행한다.
+- 명령 처리는 종료 코드를 돌려주는 함수(`main`)로 두고, 스트림 오류 처리와 예외를 한 줄로 바꾸는 것은 그 함수를 감싸는 함수(`cli`)에 둔다. `bin.ts`는 `cli`만 부른다. 수용 테스트는 `package.json`의 `bin.erdbook`이 가리키는 파일을 자식 프로세스로 실행한다.
 
 ### FR-12 테스트 파일 타입 검사
 
@@ -226,9 +226,9 @@
 | AC-08 | FR-10         | `core` 테스트 "모델 찾기" (메모리 어댑터)                 | 깊이 3의 모델은 찾고 깊이 4는 찾지 않는다. `.hidden/`과 `node_modules/` 안의 모델은 찾지 않는다. 모델 안의 모델은 `findModels`의 `models`에 없고 `issues`에 `P02`로 있으며 `file`이 안쪽 `model.yaml`이다. `id`가 같은 두 모델은 `validateProject`의 `issues`에 `P01`이 둘 있고 `file`이 각 모델의 `model.yaml`이며, 두 모델의 `issues`에는 없다. 두 모델이 `../dictionary`를 함께 가리키는 프로젝트는 오류가 0개다 |
 | AC-09 | FR-02         | `core` 테스트 "어댑터 계약"                               | 같은 테스트 묶음이 메모리 구현과 Node 구현(임시 폴더)에서 통과한다: 쓰고 읽기, 없는 상위 폴더에 쓰기, `list`의 종류 구분, 없는 폴더의 `list`가 빈 목록, 없는 파일과 경로 중간이 파일인 경로 읽기가 `FileNotFoundError`, 폴더를 읽어도 `FileNotFoundError`, `remove`, `..`로 시작하는 경로 읽기. Node 구현만의 `core` 테스트가 연 폴더 아래의 링크(폴더 링크, 깊이 5의 링크, 마지막 항목의 링크, `..` 다음의 링크, 들어갈 수 없는 대상의 링크, 순환 링크)와 FIFO·소켓, 폴더를 만들기 전의 이름 거부, 32단과 33단 경로, 1MB와 4096자 넘는 경로, 없는 연 폴더에 쓰기, 한도보다 깊은 트리의 걷기(`loadModel`, `findModels`), 호출 하나의 `lstat` 수(깊이 d면 d번)를 확인한다 |
 | AC-10 | FR-01         | `cli` 테스트 "브라우저 번들"                              | 6.1                                                                                                                                                                                                                                                    |
-| AC-11 | FR-01         | `pnpm --filter @erdmaker/core exec tsc --showConfig`      | `lib`가 `["es2022"]`이고 `types`가 `[]`다                                                                                                                                                                                                              |
+| AC-11 | FR-01         | `pnpm --filter @erdbook/core exec tsc --showConfig`      | `lib`가 `["es2022"]`이고 `types`가 `[]`다                                                                                                                                                                                                              |
 | AC-12 | FR-03         | `core` 테스트 "스키마 동기화"                             | `format/v0/schema`의 파일 8개를 파싱한 값과 생성 모듈의 값이 개수가 같고, 파일마다 `JSON.stringify` 결과가 같다(키 순서까지 본다) |
-| AC-13 | FR-11         | `cli` 테스트 "validate"                                   | `packages/cli/package.json`의 `bin.erdmaker`가 가리키는 파일을 자식 프로세스로 실행해 종료 코드, stdout, stderr를 각각 단언한다. 예제: 0과 6.2의 요약 줄. `format/v0/examples`: 0과 `shop: `이 앞에 붙은 같은 줄. 규칙 사례 하나를 푼 임시 폴더: 1, stderr에 `<file>:<line>:<column>: <message> [<rule>]` 줄과 `1 error(s)`. 주석만 넣은 사례: 0, stderr에 `warning: `이 든 줄, stdout에 요약 줄. `id`가 같은 모델 둘과 모델 안의 `model.yaml`이 있는 임시 프로젝트: 1, stderr에 `P01` 줄 둘과 `P02` 줄 하나가 각자의 `model.yaml` 경로로 나오고, stdout에 그 모델들의 OK 줄이 없다. 모델이 없는 폴더, 없는 경로, 인자 없음, 모르는 명령: 각각 2. 권한을 없앤(`chmod 000`) 엔터티 파일, 모델 폴더, 프로젝트 안의 모델이 아닌 폴더, `<dir>`의 부모 폴더, 모델 밖의 사전 폴더(`dictionaries: [../dictionary]`): 각각 2, stdout은 비고 stderr는 `Cannot read <dir>: `로 시작하는 정확히 한 줄(root로 돌면 건너뛴다). 첫 덩어리와 파이프 버퍼를 합친 것보다 몇 배 큰 OK 줄을 내는 프로젝트에서 첫 덩어리를 받은 뒤 stdout을 닫으면: 자식이 닫힌 뒤에도 쓰므로 쓰기가 `EPIPE`로 실패하고(자식에 먼저 실은 모듈이 stdout의 첫 오류 코드와 그때의 `process.exitCode`를 적는다), stderr에 `node:events`도 `at ` 스택 줄도 없고, 신호로 끝나지 않으며, 종료 코드는 그때 `main`이 돌려줬으면 그 코드(0), 아니면 2다. 이름에 줄바꿈이 든 모델 폴더와 파일: 각자 한 줄이고 줄바꿈은 `\n`이다 |
+| AC-13 | FR-11         | `cli` 테스트 "validate"                                   | `packages/cli/package.json`의 `bin.erdbook`이 가리키는 파일을 자식 프로세스로 실행해 종료 코드, stdout, stderr를 각각 단언한다. 예제: 0과 6.2의 요약 줄. `format/v0/examples`: 0과 `shop: `이 앞에 붙은 같은 줄. 규칙 사례 하나를 푼 임시 폴더: 1, stderr에 `<file>:<line>:<column>: <message> [<rule>]` 줄과 `1 error(s)`. 주석만 넣은 사례: 0, stderr에 `warning: `이 든 줄, stdout에 요약 줄. `id`가 같은 모델 둘과 모델 안의 `model.yaml`이 있는 임시 프로젝트: 1, stderr에 `P01` 줄 둘과 `P02` 줄 하나가 각자의 `model.yaml` 경로로 나오고, stdout에 그 모델들의 OK 줄이 없다. 모델이 없는 폴더, 없는 경로, 인자 없음, 모르는 명령: 각각 2. 권한을 없앤(`chmod 000`) 엔터티 파일, 모델 폴더, 프로젝트 안의 모델이 아닌 폴더, `<dir>`의 부모 폴더, 모델 밖의 사전 폴더(`dictionaries: [../dictionary]`): 각각 2, stdout은 비고 stderr는 `Cannot read <dir>: `로 시작하는 정확히 한 줄(root로 돌면 건너뛴다). 첫 덩어리와 파이프 버퍼를 합친 것보다 몇 배 큰 OK 줄을 내는 프로젝트에서 첫 덩어리를 받은 뒤 stdout을 닫으면: 자식이 닫힌 뒤에도 쓰므로 쓰기가 `EPIPE`로 실패하고(자식에 먼저 실은 모듈이 stdout의 첫 오류 코드와 그때의 `process.exitCode`를 적는다), stderr에 `node:events`도 `at ` 스택 줄도 없고, 신호로 끝나지 않으며, 종료 코드는 그때 `main`이 돌려줬으면 그 코드(0), 아니면 2다. 이름에 줄바꿈이 든 모델 폴더와 파일: 각자 한 줄이고 줄바꿈은 `\n`이다 |
 | AC-14 | FR-11, FR-13  | 6.2                                                       | `npm run validate:format`과 `pnpm validate:format`이 선언된 bin 파일을 실행하고, 종료 코드 0과 같은 요약 줄을 낸다. 옛 도구 파일이 없다 |
 | AC-15 | FR-12         | 6.3                                                       | 테스트 파일에 타입 오류가 있으면 `pnpm lint`가 그 오류로 실패한다 |
 | AC-16 | FR-13         | 대조 테스트가 든 커밋의 CI (`gh run list --commit <sha>`) | 성공이다. PR 설명에 그 커밋의 해시를 적는다                                                                                                                                                                                                            |
@@ -248,7 +248,7 @@
 
 ```bash
 want='OK: 10 entities, 11 relationships, 1 subtype clusters, 3 subject areas, 2 layouts, 5 words, 4 terms, 8 domains'
-bin=packages/cli/$(node -p "require('./packages/cli/package.json').bin.erdmaker") || exit 1
+bin=packages/cli/$(node -p "require('./packages/cli/package.json').bin.erdbook") || exit 1
 test ! -e tools/validate-format.mjs || exit 1
 test "$(head -n 1 "$bin")" = '#!/usr/bin/env node' || exit 1
 node -e "process.exit(require('./package.json').scripts['validate:format'] === 'node $bin validate format/v0/examples/shop' ? 0 : 1)" || exit 1

@@ -89,7 +89,7 @@ describe('편집 도구', () => {
         applied: false,
         changeset: {
           id: D_ID,
-          file: `.erdmaker/changesets/${D_ID}.json`,
+          file: `.erdbook/changesets/${D_ID}.json`,
           commands: 4,
           created: true,
         },
@@ -125,7 +125,7 @@ describe('편집 도구', () => {
           title: '배송 엔터티 추가',
           createdAt: '2026-12-01T09:30:12Z',
           author: {
-            tool: 'erdmaker-mcp',
+            tool: 'erdbook-mcp',
             toolVersion: '0.0.0',
             client: 'claude-code',
             clientVersion: '2.1.333',
@@ -199,7 +199,7 @@ describe('편집 도구', () => {
       const done = structured(result);
       expect(done.changeset).toEqual({
         id: D_ID,
-        file: `.erdmaker/changesets/${D_ID}.json`,
+        file: `.erdbook/changesets/${D_ID}.json`,
         commands: 5,
         created: false,
       });
@@ -240,7 +240,7 @@ describe('편집 도구', () => {
         await c.call('create_relationship', D5);
         const text = await c.fs.readText(changesetFile(D_ID));
         expect(text).toBe(D6_TEXT);
-        expect(Buffer.byteLength(text)).toBe(1484);
+        expect(Buffer.byteLength(text)).toBe(1483);
       });
 
       test('its five commands, each with its id written in', async () => {
@@ -560,13 +560,13 @@ describe('편집 도구', () => {
       );
       expect(second.changeset).toEqual({
         id: '20261201t093012z-000001',
-        file: '.erdmaker/changesets/20261201t093012z-000001.json',
+        file: '.erdbook/changesets/20261201t093012z-000001.json',
         commands: 1,
         created: true,
       });
-      expect(Object.keys(await readAll(c.fs, '.erdmaker/changesets'))).toEqual([
-        '.erdmaker/changesets/20261201t093012z-000001.json',
-        `.erdmaker/changesets/${D_ID}.json`,
+      expect(Object.keys(await readAll(c.fs, '.erdbook/changesets'))).toEqual([
+        '.erdbook/changesets/20261201t093012z-000001.json',
+        `.erdbook/changesets/${D_ID}.json`,
       ]);
     });
 
@@ -641,7 +641,7 @@ describe('편집 도구', () => {
       const file = JSON.parse(await c.fs.readText(changesetFile(D_ID))) as Json;
       expect(JSON.stringify(file.author)).toBe(
         JSON.stringify({
-          tool: 'erdmaker-mcp',
+          tool: 'erdbook-mcp',
           toolVersion: '0.0.0',
           client: 'other-client',
           clientVersion: '9.8.7',
@@ -649,13 +649,11 @@ describe('편집 도구', () => {
       );
     });
 
-    test('opened one folder above the model: the file is shop/.erdmaker/changesets/<id>.json', async () => {
+    test('opened one folder above the model: the file is shop/.erdbook/changesets/<id>.json', async () => {
       const c = await start(over(exampleCopy('shop/')));
       const done = structured(await c.call('create_entity', D4));
       expect(done.model).toEqual({ ...HEAD, dir: 'shop' });
-      expect(done.changeset.file).toBe(
-        `shop/.erdmaker/changesets/${D_ID}.json`,
-      );
+      expect(done.changeset.file).toBe(`shop/.erdbook/changesets/${D_ID}.json`);
       expect(done.pending).toEqual([
         {
           change: 'added',
@@ -669,16 +667,16 @@ describe('편집 도구', () => {
       );
     });
 
-    test('two models: the changeset of model b is under b/.erdmaker/changesets', async () => {
+    test('two models: the changeset of model b is under b/.erdbook/changesets', async () => {
       const fs = over(twoCopiesFiles());
       const c = await start(fs);
       const done = structured(
         await c.call('create_entity', { name: '가', id: 'ga', model: 'b' }),
       );
-      expect(done.changeset.file).toBe(`b/.erdmaker/changesets/${D_ID}.json`);
+      expect(done.changeset.file).toBe(`b/.erdbook/changesets/${D_ID}.json`);
       expect(fs.calls.filter((call) => call.startsWith('writeText'))).toEqual([
-        'writeText b/.erdmaker/.gitignore',
-        `writeText b/.erdmaker/changesets/${D_ID}.json`,
+        'writeText b/.erdbook/.gitignore',
+        `writeText b/.erdbook/changesets/${D_ID}.json`,
       ]);
     });
 
@@ -686,23 +684,23 @@ describe('편집 도구', () => {
       const fs = over(exampleCopy());
       const c = await start(fs);
       await c.call('create_entity', { name: '가', id: 'ga' });
-      expect(await fs.readText('.erdmaker/.gitignore')).toBe('*\n');
+      expect(await fs.readText('.erdbook/.gitignore')).toBe('*\n');
       expect(fs.calls.filter((call) => call.startsWith('writeText'))).toEqual([
-        'writeText .erdmaker/.gitignore',
-        `writeText .erdmaker/changesets/${D_ID}.json`,
+        'writeText .erdbook/.gitignore',
+        `writeText .erdbook/changesets/${D_ID}.json`,
       ]);
     });
 
     test('a .gitignore that is there stays as it is, to the byte', async () => {
       const fs = over(
-        withFile(exampleCopy(), '.erdmaker/.gitignore', '# mine\r\n!x\n'),
+        withFile(exampleCopy(), '.erdbook/.gitignore', '# mine\r\n!x\n'),
       );
       const c = await start(fs);
       await c.call('create_entity', { name: '가', id: 'ga' });
-      expect(await fs.readText('.erdmaker/.gitignore')).toBe('# mine\r\n!x\n');
+      expect(await fs.readText('.erdbook/.gitignore')).toBe('# mine\r\n!x\n');
     });
 
-    test('with auto-apply off an edit writes nothing outside .erdmaker/ and removes nothing', async () => {
+    test('with auto-apply off an edit writes nothing outside .erdbook/ and removes nothing', async () => {
       const files = exampleCopy();
       const fs = over(files);
       const c = await start(fs);
@@ -717,7 +715,7 @@ describe('편집 도구', () => {
       expect(
         fs.calls
           .filter((call) => call.startsWith('writeText'))
-          .every((call) => call.startsWith('writeText .erdmaker/')),
+          .every((call) => call.startsWith('writeText .erdbook/')),
       ).toBe(true);
       expect(fs.counts.remove).toBe(0);
       const after = await readAll(fs);

@@ -3,7 +3,7 @@ import {
   loadModel,
   writeChanges,
   type FileSystemAdapter,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { recordingFileSystem } from '../../core/src/testing/recording-fs.js';
 import {
   exampleCopy,
@@ -29,7 +29,7 @@ export const changesetText = (value: unknown): string =>
 
 /** The path of a changeset file of the model in `modelDir`. */
 export const changesetFile = (id: string, modelDir = ''): string =>
-  `${modelDir === '' ? '' : `${modelDir}/`}.erdmaker/changesets/${id}.json`;
+  `${modelDir === '' ? '' : `${modelDir}/`}.erdbook/changesets/${id}.json`;
 
 /** A changeset of `commands` for the example model, written by hand (no record). */
 export const handChangeset = (
@@ -75,7 +75,7 @@ export const withPending = (): CountingFs => {
   return countingFs(reversedFs(memoryFs(files)));
 };
 
-/** The example with `.erdmaker/changesets/bad.json` being `{`. */
+/** The example with `.erdbook/changesets/bad.json` being `{`. */
 export const brokenChangeset = (): CountingFs =>
   countingFs(memoryFs(withFile(exampleCopy(), changesetFile('bad'), '{')));
 

@@ -3,7 +3,7 @@ import {
   loadModel,
   writeChanges,
   type FileSystemAdapter,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { memoryFs, readAll, type Files } from './files.js';
 
 /**

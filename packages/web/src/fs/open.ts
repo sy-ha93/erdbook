@@ -43,7 +43,7 @@ export async function pickFolder(
 ): Promise<FileSystemDirectoryHandle | null> {
   try {
     return await (win as Window).showDirectoryPicker({
-      id: 'erdmaker',
+      id: 'erdbook',
       mode,
     });
   } catch (error) {

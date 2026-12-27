@@ -4,7 +4,7 @@ import {
   type FileEntry,
   FileNotFoundError,
   type FileSystemAdapter,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 
 interface GitRun {
   code: number;

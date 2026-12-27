@@ -112,7 +112,7 @@ describe('ddlAlter', () => {
     const { text, warnings } = ddlAlter(before, after, 'postgresql');
     expect(body(text)).toHaveLength(3);
     expect(warnings).toEqual([]);
-    expect(text).toContain('erdmaker_tmp_');
+    expect(text).toContain('erdbook_tmp_');
   });
 
   test('a removed column whose name another takes is set aside, not lost', () => {

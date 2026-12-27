@@ -1,7 +1,7 @@
 import { COMMON_DEFS, type CommonName } from './common.js';
 
 /** How the command schemas name a common definition. */
-const COMMON_REF = 'urn:erdmaker:format:0.1:common#/$defs/';
+const COMMON_REF = 'urn:erdbook:format:0.1:common#/$defs/';
 
 /** How a common definition names another (`physicalTypes` names `dbms`). */
 const LOCAL_REF = '#/$defs/';

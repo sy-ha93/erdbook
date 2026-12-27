@@ -52,7 +52,7 @@ let native: Ajv2020 | undefined;
 /** The old tool's lines (`<instancePath or "/"> <message>`) for `data`. */
 function nativeMessages(name: SchemaName, data: unknown): string[] {
   native ??= nativeAjv();
-  const validate = native.getSchema(`urn:erdmaker:format:0.1:${name}`);
+  const validate = native.getSchema(`urn:erdbook:format:0.1:${name}`);
   if (!validate) throw new Error(name);
   validate(data);
   return (validate.errors ?? [])

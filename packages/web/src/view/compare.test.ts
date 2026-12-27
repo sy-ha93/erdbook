@@ -4,7 +4,7 @@ import {
   loadModel,
   type Command,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import { exampleJson } from '../../build/example';
 import { fileURLToPath } from 'node:url';

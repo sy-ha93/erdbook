@@ -1,4 +1,4 @@
-import { decomposeTerm, type ReadonlyModel } from '@erdmaker/core';
+import { decomposeTerm, type ReadonlyModel } from '@erdbook/core';
 import {
   dbmsNames,
   domainsOf,

@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import type { Level, Names } from '../state/memory';
 import { ALL_TAB } from '../state/tabs';
 import {

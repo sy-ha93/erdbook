@@ -1,4 +1,4 @@
-import type { ModelCounts, ReadonlyModel } from '@erdmaker/core';
+import type { ModelCounts, ReadonlyModel } from '@erdbook/core';
 
 // The counts of `validateProject` (`ModelCounts`), made again here because
 // the core does not export its `countModel` (plan chapter 2).

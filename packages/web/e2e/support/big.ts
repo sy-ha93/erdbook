@@ -1,4 +1,4 @@
-import { importDdl, serializeModel } from '@erdmaker/core';
+import { importDdl, serializeModel } from '@erdbook/core';
 import {
   SYNTHETIC_SEED,
   syntheticDdl,

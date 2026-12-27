@@ -1,4 +1,4 @@
-import { createMemoryFileSystem, type FileSystemAdapter } from '@erdmaker/core';
+import { createMemoryFileSystem, type FileSystemAdapter } from '@erdbook/core';
 import { expect, test } from 'vitest';
 import { fakeHandle, setUpController } from '../testing/controller';
 import { createDeferredFileSystem } from '../testing/deferred-fs';

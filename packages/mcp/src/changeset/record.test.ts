@@ -1,4 +1,4 @@
-import { createEditor, loadModel, type ReadonlyModel } from '@erdmaker/core';
+import { createEditor, loadModel, type ReadonlyModel } from '@erdbook/core';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { exampleCopy, memoryFs } from '../../testing/files.js';
 import {

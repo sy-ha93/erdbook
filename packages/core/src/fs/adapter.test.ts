@@ -214,7 +214,7 @@ let nodeTemp = '';
 let nodeCases = 0;
 
 beforeAll(async () => {
-  nodeTemp = await mkdtemp(join(tmpdir(), 'erdmaker-adapter-'));
+  nodeTemp = await mkdtemp(join(tmpdir(), 'erdbook-adapter-'));
 });
 
 afterAll(async () => {

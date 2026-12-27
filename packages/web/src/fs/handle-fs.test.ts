@@ -1,4 +1,4 @@
-import { FileNotFoundError } from '@erdmaker/core';
+import { FileNotFoundError } from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import { createHandleFileSystem } from './handle-fs';
 import { createFakeFolder, type FakeFolder } from './testing/fake-handle';

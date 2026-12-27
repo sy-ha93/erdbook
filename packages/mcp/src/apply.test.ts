@@ -1,4 +1,4 @@
-import { loadModel, validateModel } from '@erdmaker/core';
+import { loadModel, validateModel } from '@erdbook/core';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { serve, type Connected } from '../testing/connect.js';
 import {
@@ -28,10 +28,10 @@ const FILE = changesetFile(D_ID);
 const REMOVE_FAILED =
   'The model was written, but the changeset file could not be removed: ';
 
-/** The model files of `files`, without `.erdmaker/`. */
+/** The model files of `files`, without `.erdbook/`. */
 const modelFiles = (files: Files): Files =>
   Object.fromEntries(
-    Object.entries(files).filter(([path]) => !path.startsWith('.erdmaker/')),
+    Object.entries(files).filter(([path]) => !path.startsWith('.erdbook/')),
   );
 
 describe('apply_changeset', () => {
@@ -77,7 +77,7 @@ describe('apply_changeset', () => {
     ]);
     const files = await readAll(c.fs);
     expect(Object.hasOwn(files, FILE)).toBe(false);
-    expect(files['.erdmaker/.gitignore']).toBe('*\n');
+    expect(files['.erdbook/.gitignore']).toBe('*\n');
   });
 
   test('appendix D.12: a second apply_changeset {} finds no open changeset', async () => {
@@ -361,7 +361,7 @@ describe('apply_changeset', () => {
       expect(failed.isError).toBe(true);
       expect(
         Object.keys(await readAll(c.fs)).some((path) =>
-          path.startsWith('.erdmaker/'),
+          path.startsWith('.erdbook/'),
         ),
       ).toBe(false);
       await c.call('rename', { kind: 'entity', id: 'tag', name: 'x' });

@@ -241,7 +241,7 @@ describe('방언이 맡는 것', () => {
     });
     const { text } = exportDdl(await example(), dialect);
     expect(text).toBe(
-      '-- erdmaker DDL export\n-- model: shop\n-- dialect: postgresql\n' +
+      '-- erdbook DDL export\n-- model: shop\n-- dialect: postgresql\n' +
         '\nA;\nB;\n'.repeat(10) +
         '\nC;\n'.repeat(12),
     );

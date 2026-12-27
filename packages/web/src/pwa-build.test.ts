@@ -131,7 +131,7 @@ describe('`AC-30` 버전', () => {
     const dist = fakeDist(DIST);
     const result = writeServiceWorker(dist, TEMPLATE);
     const worker = readFileSync(join(dist, 'sw.js'), 'utf8');
-    expect(worker).not.toMatch(/__ERDMAKER_(VERSION|FILES)__/);
+    expect(worker).not.toMatch(/__ERDBOOK_(VERSION|FILES)__/);
     const { version, files } = constants(worker);
     expect(files).toEqual([
       './',
@@ -181,7 +181,7 @@ describe('`AC-30` 버전', () => {
   test('a template without a placeholder is refused', () => {
     const dist = fakeDist(DIST);
     expect(() =>
-      writeServiceWorker(dist, TEMPLATE.replace("'__ERDMAKER_FILES__'", '[]')),
-    ).toThrow(/__ERDMAKER_FILES__/);
+      writeServiceWorker(dist, TEMPLATE.replace("'__ERDBOOK_FILES__'", '[]')),
+    ).toThrow(/__ERDBOOK_FILES__/);
   });
 });

@@ -6,7 +6,7 @@ import {
   type Issue,
   type ReadonlyModel,
   type RejectionCode,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import type { WriteAccess } from '../fs/permission';
 import { refusalText } from '../view/refusal-text';
 import type { Clock } from './clock';

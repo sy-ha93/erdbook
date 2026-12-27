@@ -1,4 +1,4 @@
-import type { NamingViolation, ReadonlyModel } from '@erdmaker/core';
+import type { NamingViolation, ReadonlyModel } from '@erdbook/core';
 import { droppedBy } from '../../view/edit-commands';
 import {
   fixesOf,

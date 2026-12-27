@@ -285,7 +285,7 @@ const postgresqlAlter: AlterWords = {
     for (const { after: y } of widened) {
       // The database knows its name: the earlier DDL's own may have been taken.
       out.push(
-        `DO $erdmaker$ BEGIN EXECUTE 'ALTER SEQUENCE ' || pg_get_serial_sequence(${pg.literal(table)}, ${pg.literal(y.name)}) || ' AS ${pgBase(y.type)}'; END $erdmaker$`,
+        `DO $erdbook$ BEGIN EXECUTE 'ALTER SEQUENCE ' || pg_get_serial_sequence(${pg.literal(table)}, ${pg.literal(y.name)}) || ' AS ${pgBase(y.type)}'; END $erdbook$`,
       );
     }
     for (const { name, type } of identities) {

@@ -1,4 +1,4 @@
-import { createMemoryFileSystem, type FileSystemAdapter } from '@erdmaker/core';
+import { createMemoryFileSystem, type FileSystemAdapter } from '@erdbook/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import { tinyModel, under } from '../testing/example';
 import {

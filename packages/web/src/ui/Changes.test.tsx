@@ -1,5 +1,5 @@
-import type { FileSystemAdapter } from '@erdmaker/core';
-import { createMemoryFileSystem } from '@erdmaker/core';
+import type { FileSystemAdapter } from '@erdbook/core';
+import { createMemoryFileSystem } from '@erdbook/core';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { example, openApp, renderWith, tearDownApps } from '../testing/app';
@@ -14,7 +14,7 @@ afterEach(tearDownApps);
 const by = (id: string) => screen.getByTestId(id);
 const click = (id: string) => fireEvent.click(by(id));
 
-const PATH = '.erdmaker/changesets/c1.json';
+const PATH = '.erdbook/changesets/c1.json';
 const changeset = (commands: unknown[]) =>
   JSON.stringify({
     version: 1,
@@ -193,7 +193,7 @@ describe('변경안 (F14)', () => {
   });
 
   test('two accepted while nothing can be written: both files go once it can', async () => {
-    const second = '.erdmaker/changesets/c2.json';
+    const second = '.erdbook/changesets/c2.json';
     const { fs } = await opened();
     await fs.writeText(
       second,

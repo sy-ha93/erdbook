@@ -18,12 +18,12 @@ import { main } from './main.js';
 const SHOP = fileURLToPath(
   new URL('../../../format/v0/examples/shop', import.meta.url),
 );
-const USAGE = 'Usage: erdmaker report <a> [<b>] [--dialect <mysql|postgresql>]';
+const USAGE = 'Usage: erdbook report <a> [<b>] [--dialect <mysql|postgresql>]';
 
 let repo = '';
 let shop = '';
 beforeEach(async () => {
-  repo = await mkdtemp(join(tmpdir(), 'erdmaker-report-'));
+  repo = await mkdtemp(join(tmpdir(), 'erdbook-report-'));
   shop = join(repo, 'shop');
   await cp(SHOP, shop, { recursive: true });
 });
@@ -45,11 +45,11 @@ const edit = async (file: string, from: string | RegExp, to: string) => {
   await writeFile(path, text.replace(from, to));
 };
 
-describe('erdmaker report', () => {
+describe('erdbook report', () => {
   test('nothing changed: one line for the model', async () => {
     const { code, text, err } = await run(SHOP, shop);
     expect({ code, err }).toEqual({ code: 0, err: [] });
-    expect(text.split('\n')[0]).toBe('<!-- erdmaker-report -->');
+    expect(text.split('\n')[0]).toBe('<!-- erdbook-report -->');
     expect(text).toContain('✅ 1 model without changes.');
     expect(text).not.toContain('###');
   });
@@ -65,7 +65,7 @@ describe('erdmaker report', () => {
     expect(text).toMatch(/```mermaid\nerDiagram\n {2}"customer"/);
     expect(text).toContain('⚠️ 1 thing to check before running it.');
     expect(text).toContain('[length-reduced]');
-    expect(text).toMatch(/```sql\n-- erdmaker ALTER draft/);
+    expect(text).toMatch(/```sql\n-- erdbook ALTER draft/);
     expect(text).toContain('0 new violations');
   });
 

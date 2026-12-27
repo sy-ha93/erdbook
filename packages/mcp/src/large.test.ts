@@ -1,4 +1,4 @@
-import { checkNaming, ddlDialects, exportDdl } from '@erdmaker/core';
+import { checkNaming, ddlDialects, exportDdl } from '@erdbook/core';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { serve, type Served } from '../testing/connect.js';
 import {

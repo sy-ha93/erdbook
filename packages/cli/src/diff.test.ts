@@ -66,7 +66,7 @@ async function snapshot(): Promise<string[]> {
 }
 
 beforeAll(async () => {
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-diff-'));
+  base = await mkdtemp(join(tmpdir(), 'erdbook-diff-'));
   repo = join(base, 'repo');
   shop = join(repo, 'models', 'shop');
   await mkdir(repo);
@@ -109,7 +109,7 @@ const CHANGED = [
   '      type: string(320) -> string(100)',
 ];
 
-describe('erdmaker diff (F14)', () => {
+describe('erdbook diff (F14)', () => {
   test('a version of Git and the folder; nothing is written, Git included', async () => {
     const before = await snapshot();
     expect(await run('main', shop)).toEqual({ code: 0, out: CHANGED, err: [] });
@@ -162,7 +162,7 @@ describe('erdmaker diff (F14)', () => {
   });
 
   test('what cannot run: 2, one line, nothing on stdout', async () => {
-    const usage = 'Usage: erdmaker diff <a> [<b>]';
+    const usage = 'Usage: erdbook diff <a> [<b>]';
     const cases: [string[], string][] = [
       [[], usage],
       [['a', 'b', 'c'], usage],

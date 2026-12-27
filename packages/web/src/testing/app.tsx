@@ -1,4 +1,4 @@
-import { createMemoryFileSystem, type FileSystemAdapter } from '@erdmaker/core';
+import { createMemoryFileSystem, type FileSystemAdapter } from '@erdbook/core';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { act, render } from '@testing-library/react';

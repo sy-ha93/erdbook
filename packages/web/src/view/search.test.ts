@@ -2,7 +2,7 @@ import {
   createMemoryFileSystem,
   loadModel,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { example, lines, tinyModel } from '../testing/example';
 import { entityList, search, SEARCH_LIMIT, type Hit } from './search';

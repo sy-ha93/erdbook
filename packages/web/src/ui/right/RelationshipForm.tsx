@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { useMemo } from 'react';
 import { attributeNameCommand } from '../../view/edit-commands';
 import { issueTarget } from '../../view/issue-target';

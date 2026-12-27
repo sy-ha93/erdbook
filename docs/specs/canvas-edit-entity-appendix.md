@@ -13,11 +13,11 @@
   "required": ["type", "nodes"],
   "properties": {
     "type": { "const": "layout.placeNodes" },
-    "subjectArea": { "$ref": "urn:erdmaker:format:0.1:common#/$defs/id" }, // 없으면 모델 전체의 배치
+    "subjectArea": { "$ref": "urn:erdbook:format:0.1:common#/$defs/id" }, // 없으면 모델 전체의 배치
     "nodes": {
       "type": "object",
       "minProperties": 1,
-      "propertyNames": { "$ref": "urn:erdmaker:format:0.1:common#/$defs/id" },
+      "propertyNames": { "$ref": "urn:erdbook:format:0.1:common#/$defs/id" },
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
@@ -43,7 +43,7 @@
   "required": ["type"],
   "properties": {
     "type": { "const": "layout.update" },
-    "subjectArea": { "$ref": "urn:erdmaker:format:0.1:common#/$defs/id" },
+    "subjectArea": { "$ref": "urn:erdbook:format:0.1:common#/$defs/id" },
     "set": {
       "type": "object",
       "additionalProperties": false,
