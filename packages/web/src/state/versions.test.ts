@@ -47,6 +47,18 @@ test('a comparison dropped for a switch that is then dropped: another can be ask
   give(createMemoryFileSystem(files));
   await again;
   expect(state().compare).toMatchObject({ kind: 'version', name: 'main' });
+  state().endCompare();
+
+  // A preview begun while the version is read is the later wish.
+  const late = state().compareWith('refs/heads/main', 'main');
+  const { model } = state().loaded!;
+  state().showProposal({ before: model, after: model });
+  give(createMemoryFileSystem(files));
+  await late;
+  expect(state()).toMatchObject({
+    comparing: false,
+    compare: { kind: 'proposal' },
+  });
   fs.release('b/');
   await h.settle();
   h.tearDown();

@@ -211,6 +211,7 @@ const KINDS: Record<PendingChange['kind'], string> = {
 function ProposalCard() {
   const proposal = useChat((state) => state.proposal);
   const waiting = useChat((state) => state.busy || state.settling);
+  const settling = useChat((state) => state.settling);
   const apply = useChat((state) => state.apply);
   const discard = useChat((state) => state.discard);
   const canWrite = useApp(
@@ -227,6 +228,7 @@ function ProposalCard() {
     if (!proposal.ok || id === undefined) return undefined;
     if (kind !== 'entity' && kind !== 'relationship') return undefined;
     return () => {
+      if (settling) return;
       preview();
       const { revealEntity, revealRelationship } = store.getState();
       if (kind === 'entity') revealEntity(id);
@@ -297,7 +299,9 @@ function ProposalCard() {
             className="button small"
             data-testid="chat-preview"
             aria-pressed={previewed}
+            aria-disabled={settling ? true : undefined}
             onClick={() => {
+              if (settling) return;
               if (previewed) return endCompare();
               preview();
               const { before, after } = proposal;

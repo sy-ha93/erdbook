@@ -383,8 +383,9 @@ export function createChat({ app, kv, fetch }: ChatDeps): ChatStore {
       },
 
       preview() {
-        const { proposal } = get();
-        if (proposal?.ok) app.getState().showProposal(proposal);
+        const { proposal, settling } = get();
+        // While it is applied no comparison may stand in its way.
+        if (proposal?.ok && !settling) app.getState().showProposal(proposal);
       },
 
       stop: () => turn?.abort(),
@@ -401,7 +402,8 @@ export function createChat({ app, kv, fetch }: ChatDeps): ChatStore {
         deciding = true;
         set({ settling: true });
         // Edits are not taken while comparing.
-        app.getState().showProposal(null);
+        const chosen = app.getState().selection;
+        app.getState().endCompare();
         try {
           const result = await app
             .getState()
@@ -419,6 +421,15 @@ export function createChat({ app, kv, fetch }: ChatDeps): ChatStore {
           if (own !== workspace) return;
           events.push('applied');
           put(null);
+          // Chosen in the preview, it is there only now.
+          const { selection, relationship, loaded } = app.getState();
+          if (
+            chosen !== null &&
+            selection === null &&
+            relationship === null &&
+            loaded?.model.entities.some(({ data }) => data.id === chosen.entity)
+          )
+            app.getState().select(chosen);
           add({
             kind: 'note',
             tone: 'info',

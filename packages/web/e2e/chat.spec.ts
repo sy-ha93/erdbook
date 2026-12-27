@@ -175,6 +175,15 @@ test.describe('AI 대화', () => {
       .filter({ hasText: '메모' })
       .click();
     await expect(memo).toHaveAttribute('data-change', 'added');
+    // In a window too short for all of the chat, it scrolls to the button.
+    await page.setViewportSize({ width: 1024, height: 460 });
+    await page.getByTestId('chat-input').fill('더');
+    const send = page.getByTestId('chat-send');
+    await send.scrollIntoViewIfNeeded();
+    const { y, height } = (await send.boundingBox())!;
+    expect(y + height).toBeLessThanOrEqual(460);
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByTestId('chat-apply').click();
     await expect(page.getByTestId('chat-proposal')).toHaveCount(0);
     await expect(page.getByTestId('compare-band')).toHaveCount(0);
@@ -262,6 +271,7 @@ test.describe('AI 대화', () => {
     expect(await height('chat-apply')).toBe(24);
     expect(await height('panel-tab-chat')).toBeGreaterThanOrEqual(32);
     if (process.env.CHAT_SHOTS) {
+      await page.screenshot({ path: `${process.env.CHAT_SHOTS}/chat-320.png` });
     }
   });
 });

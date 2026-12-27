@@ -112,7 +112,7 @@ import {
   type MergeSession,
   type MergeWritten,
 } from './stopped-merge';
-import { evaluateChangeset } from '../view/compare';
+import { evaluateChangeset, shownModel } from '../view/compare';
 
 /** How long a failed read waits before its one more try (FR-07). */
 export const RETRY_DELAY = 300;
@@ -407,6 +407,12 @@ function keepView(
     activeTab,
     own(display, activeTab),
   );
+  // What a comparison shows may be in none of the folder's files.
+  const drawn =
+    shownModel({
+      ...state,
+      loaded: { model, issues: state.loaded?.issues ?? [] },
+    }) ?? model;
   return {
     tabs,
     activeTab,
@@ -415,13 +421,13 @@ function keepView(
     level,
     schemaFilter,
     // An entity gone, or no longer drawn in the open tab, is let go (FR-07, FR-12).
-    selection: keptSelection(model, {
+    selection: keptSelection(drawn, {
       activeTab,
       names,
       schemaFilter,
       selection: state.selection,
     }),
-    relationship: keptRelationship(model, {
+    relationship: keptRelationship(drawn, {
       activeTab,
       names,
       schemaFilter,
@@ -1614,6 +1620,7 @@ export function createController(deps: ControllerDeps): Controller {
     const held = gens.current();
     comparisonsAsked += 1;
     const asked = comparisonsAsked;
+    const shown = store.getState().compare;
     const finish = (change: Partial<AppState>) => {
       if (disposed || asked !== comparisonsAsked) return;
       const current = commit(held, () =>
@@ -1627,6 +1634,8 @@ export function createController(deps: ControllerDeps): Controller {
       const before = await track(held, async () =>
         modelAt(await files.gitVersion(s.root, ref), name, s.fs, dir),
       );
+      // A preview begun, or a comparison ended, meanwhile is the later wish.
+      if (store.getState().compare !== shown) return finish({});
       finish({
         compare: { kind: 'version', name, before },
         newEntity: null,

@@ -2254,10 +2254,11 @@ textarea.input {
 }
 
 /* The AI chat tab: a head, the log that scrolls, the proposal, the composer. */
+/* It scrolls itself only when the window is too short for all four. */
 .panel-content:has(> .chat) {
   display: flex;
   min-height: 0;
-  overflow: hidden;
+  overflow: hidden auto;
 }
 
 .chat {
