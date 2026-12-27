@@ -51,7 +51,7 @@ export interface KeyDef {
   where: boolean;
   /** MySQL's `COMMENT`, or the last `COMMENT ON INDEX`. */
   comment?: string;
-  fulltext?: 'FULLTEXT' | 'SPATIAL';
+  fulltext?: 'FULLTEXT' | 'SPATIAL' | 'domain';
 }
 
 /** A foreign key as written (FR-08). */
@@ -232,7 +232,9 @@ export function isTableConstraint(c: Cursor): boolean {
     case 'spatial':
       return c.reading.mysql;
     case 'period':
-      return c.reading.sqlserver && c.word(1) === 'for';
+      return !c.reading.postgresql && !c.reading.mysql && c.word(1) === 'for';
+    case 'scope':
+      return c.reading.oracle && c.word(1) === 'for';
     case 'exclude':
       return (
         c.reading.postgresql &&
@@ -637,10 +639,15 @@ function keyTail(c: Cursor, key: KeyDef, createIndex: boolean): void {
         if (c.word() === 'deferrable') c.i += 1;
         break;
       case 'deferrable':
-        if (!c.reading.mysql) key.options.push('DEFERRABLE');
+        if (c.reading.postgresql || c.reading.oracle) {
+          key.options.push('DEFERRABLE');
+        }
         break;
       case 'initially':
-        if (!c.reading.mysql && c.word() === 'deferred') {
+        if (
+          (c.reading.postgresql || c.reading.oracle) &&
+          c.word() === 'deferred'
+        ) {
           c.i += 1;
           key.options.push('INITIALLY DEFERRED');
         }
@@ -649,7 +656,8 @@ function keyTail(c: Cursor, key: KeyDef, createIndex: boolean): void {
         if (c.reading.oracle && !createIndex) key.options.push('DISABLE');
         break;
       case 'indextype':
-        if (c.reading.oracle) key.options.push('INDEXTYPE');
+        // An index of Oracle Text and the like: on a CLOB, a plain one is refused.
+        if (c.reading.oracle) key.fulltext = 'domain';
         break;
       case 'where':
         if (createIndex) {
@@ -747,7 +755,15 @@ export function tableConstraint(c: Cursor, out: Definitions): void {
       }
       throw unexpected(token);
     case 'period':
-      out.notes.push(optionNote(first, 'PERIOD FOR SYSTEM_TIME'));
+      out.notes.push(
+        optionNote(
+          first,
+          reading.oracle ? 'PERIOD FOR' : 'PERIOD FOR SYSTEM_TIME',
+        ),
+      );
+      return;
+    case 'scope':
+      out.notes.push(optionNote(first, 'SCOPE FOR'));
       return;
     case 'key':
     case 'index':
@@ -863,6 +879,8 @@ export function columnDefinition(c: Cursor): ColumnDef {
   let last: KeyDef | ForeignKeyDef | 'other' | undefined;
   let constraintName: string | undefined;
   let saysNull = false;
+  /** `NOT NULL` was read last: its state follows. */
+  let notNullLast = false;
   /** The columns of `FOREIGN KEY (…)` after a column with no comma between. */
   let foreignColumns: NameRef[] | undefined;
   const typeToken = (token: Token) => {
@@ -991,6 +1009,8 @@ export function columnDefinition(c: Cursor): ColumnDef {
     fragment = false;
     c.i += 1;
     const pending = constraintName;
+    const afterNotNull: boolean = notNullLast;
+    notNullLast = STATES.has(clause) && afterNotNull;
     constraintName = undefined;
     switch (clause) {
       case 'not': {
@@ -998,6 +1018,7 @@ export function columnDefinition(c: Cursor): ColumnDef {
         if (what === 'null') {
           column.notNull = true;
           saysNull = true;
+          notNullLast = true;
         }
         break;
       }
@@ -1031,8 +1052,18 @@ export function columnDefinition(c: Cursor): ColumnDef {
         column.default = columnDefault(c);
         break;
       case 'disable':
-        if (last !== undefined && last !== 'other')
+        if (afterNotNull) {
+          // NULL is taken all the same.
+          column.notNull = false;
+          column.notes.push({
+            code: 'constraint-ignored',
+            at: token.start,
+            message: (table, col) =>
+              `column ${quote(table)}.${quote(col!)}: a disabled NOT NULL is not imported`,
+          });
+        } else if (last !== undefined && last !== 'other') {
           last.options.push('DISABLE');
+        }
         break;
       case 'comment':
         column.comment = commentValue(c);

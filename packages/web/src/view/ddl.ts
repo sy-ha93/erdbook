@@ -56,10 +56,13 @@ const SQLSERVER_MARKS =
 const ORACLE_MARKS =
   /\bn?varchar2\s*\(|\bnumber\s*\(\s*[\d*]|"\s+number\b|\bsegment\s+creation\b/i;
 
+/** Texts and comments, where `number (10` may be said of anything. */
+const TEXTS = /'[^']*'|--[^\n]*|\/\*[\s\S]*?\*\//g;
+
 /** The DBMS whose own marks a DDL text has: MySQL's are a quoting backtick and a table's engine. */
 export function guessDialect(text: string): ExportDialect {
   if (/`|\bengine\s*=/i.test(text)) return 'mysql';
-  if (ORACLE_MARKS.test(text)) return 'oracle';
+  if (ORACLE_MARKS.test(text.replace(TEXTS, ' '))) return 'oracle';
   return SQLSERVER_MARKS.test(text) ? 'sqlserver' : 'postgresql';
 }
 

@@ -29,7 +29,7 @@ import {
 import { asciiLower } from '../ddl/dialects/raw-type.js';
 import { quote } from './issues.js';
 import type { Token } from './lexer.js';
-import { asciiUpper, type ReadKind } from './statements.js';
+import { asciiUpper, tellsOfTable, type ReadKind } from './statements.js';
 import type { DdlImportDialect } from './types.js';
 
 /** One element of `CREATE TABLE`: definitions, or PostgreSQL's `LIKE` (dropped with a note). */
@@ -216,7 +216,13 @@ function createTable(c: Cursor): CreateTable {
       continue;
     }
     // Oracle's logging of columns.
-    if (reading.oracle && inner.word() === 'supplemental') continue;
+    if (
+      reading.oracle &&
+      inner.word() === 'supplemental' &&
+      inner.word(1) === 'log'
+    ) {
+      continue;
+    }
     statement.elements.push(definitions(inner));
   }
   if (close < 0) throw c.missing();
@@ -427,6 +433,12 @@ function oracleActions(c: Cursor): AlterAction[] {
     const action = reading.cursor(from, to, reading.tokens[to]);
     const word = action.word();
     if (word !== 'add' && word !== 'modify') {
+      const next = action.word(1);
+      if (tellsOfTable(word, next)) {
+        return [
+          unsupported(action, `${asciiUpper(word!)} ${asciiUpper(next!)}`),
+        ];
+      }
       return [
         word !== undefined && !ORACLE_ACTIONS.has(word)
           ? { kind: 'silent' }
@@ -438,7 +450,9 @@ function oracleActions(c: Cursor): AlterAction[] {
       return [unsupported(action, 'ADD PARTITION')];
     }
     if (
-      word === 'add' ? what === 'supplemental' : NOT_COLUMNS.has(what ?? '')
+      word === 'add'
+        ? what === 'supplemental' && action.word(2) === 'log'
+        : NOT_COLUMNS.has(what ?? '')
     ) {
       return [{ kind: 'silent' }];
     }

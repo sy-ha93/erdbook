@@ -5,7 +5,7 @@ import { ddlDialects } from '../ddl/dialects/index.js';
 import { exportDdl } from '../ddl/export.js';
 import { importDdl } from '../ddl-import/import.js';
 import type { DdlImportDialect } from '../ddl-import/types.js';
-import type { Model, ReadonlyModel } from '../model/types.js';
+import type { DataType, Model, ReadonlyModel } from '../model/types.js';
 import { changeAtRandom, random } from '../testing/random-changes.js';
 import { cachedExampleFiles, loadFiles } from '../testing/editing.js';
 import {
@@ -534,6 +534,14 @@ test('oracle: a type is the same as the server writes it', () => {
         'char',
         'number(10) generated as identity',
         'timestamp with time zone',
+        'numeric',
+        'xmltype',
+        'interval day to second',
+        'interval year to month',
+        'urowid',
+        'nchar varying(9)',
+        'long varchar',
+        'number generated as identity (nocache increment by 10)',
       ],
       [
         'TIMESTAMP (6)',
@@ -543,13 +551,63 @@ test('oracle: a type is the same as the server writes it', () => {
         'CHAR(1)',
         'NUMBER(10,0) GENERATED ALWAYS AS IDENTITY MINVALUE 1 START WITH 41 CACHE 20',
         'TIMESTAMP (6) WITH TIME ZONE',
+        'NUMBER(*,0)',
+        '"XMLTYPE"',
+        'INTERVAL DAY (2) TO SECOND (6)',
+        'INTERVAL YEAR (2) TO MONTH',
+        'UROWID (4000)',
+        'NVARCHAR2(9)',
+        'LONG',
+        'NUMBER GENERATED ALWAYS AS IDENTITY INCREMENT BY 10 START WITH 31 NOCACHE',
       ],
     ),
   ).toEqual([]);
   expect(
     plan(
-      ['varchar2(3)', 'number(5)', 'number generated as identity'],
-      ['varchar2(3 char)', 'number(6)', 'number'],
+      ['varchar2(3)', 'number(5)', 'number generated as identity', 'numeric'],
+      ['varchar2(3 char)', 'number(6)', 'number', 'number'],
     ),
-  ).toHaveLength(3);
+  ).toHaveLength(4);
+});
+
+test('oracle: a default is the same however the model writes it', async () => {
+  const model = await example();
+  const [entity] = model.entities;
+  const given: [DataType, string | boolean][] = [
+    [{ base: 'datetime' }, '2024-01-05T10:20:30Z'],
+    [{ base: 'datetime' }, '2024-01-05 10:20'],
+    [{ base: 'date' }, '2024-01-05T10:20:30'],
+    [{ base: 'time' }, '09:00'],
+    [{ base: 'uuid' }, '00000000-0000-0000-0000-00000000000a'],
+    [{ base: 'binary', length: 9 }, '가'],
+    [{ base: 'boolean' }, true],
+  ];
+  const own = {
+    ...model,
+    subtypes: [],
+    relationships: [],
+    subjectAreas: [],
+    layouts: [],
+    entities: [
+      {
+        ...entity!,
+        data: {
+          id: 't',
+          name: 't',
+          physical: { name: 'T' },
+          attributes: given.map(([type, value], k) => ({
+            id: `c${k}`,
+            name: `c${k}`,
+            physical: { name: `C${k}` },
+            type,
+            default: value,
+          })),
+        },
+      },
+    ],
+  };
+  const { text, issues } = exportDdl(own, ddlDialects.oracle);
+  expect(issues.filter(({ severity }) => severity === 'error')).toEqual([]);
+  const { model: next } = importDdl(text, 'oracle', { subjectAreas: false });
+  expect(lines(planDdlMerge(own, next!, 'oracle'))).toEqual([]);
 });

@@ -169,7 +169,9 @@ const SQLSERVER_OTHERS: ReadonlySet<string> = new Set([
 ]);
 
 const ORACLE = new Map<string, Row>([
-  ...rows(['number', 'decimal', 'dec', 'numeric'], row('decimal', 'ps')),
+  ...rows(['number'], row('decimal', 'ps')),
+  // With no precision these are whole numbers.
+  ...rows(['decimal', 'dec', 'numeric'], row('integer', 'none')),
   ...rows(
     ['number(*,0)', 'integer', 'int', 'smallint'],
     row('integer', 'none'),

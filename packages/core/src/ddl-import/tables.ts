@@ -13,7 +13,7 @@ import {
   type NameRef,
   type QualifiedRef,
 } from './cursor.js';
-import { oracleIdentityOf } from './identity.js';
+import { hasIdentity, modifiedType } from './identity.js';
 import { quote } from './issues.js';
 import type { Token } from './lexer.js';
 import type { AlterAction, ParsedStatement } from './parser.js';
@@ -589,21 +589,18 @@ export class Catalog {
           const def = action.column;
           const column = this.columnOf(table, def.name, 'ALTER TABLE');
           if (!column) break;
-          const before = column.definition.typeTokens;
-          const identity = oracleIdentityOf(before);
-          const next = def.typeTokens;
-          if (next.length > 0) {
-            const onlyIdentity = keyword(next[0]) === 'generated';
+          const { definition } = column;
+          const type = modifiedType(definition.typeTokens, def.typeTokens);
+          if (typeof type === 'string') {
+            this.warn(
+              'unsupported-alter',
+              def.name.token.start,
+              `ALTER TABLE ${quote(labelOf(table))}: MODIFY … ${type} is not imported`,
+            );
+          } else {
+            column.definition = { ...definition, typeTokens: type };
             // An identity has no default beside it.
-            if (oracleIdentityOf(next).length > 0) delete column.default;
-            column.definition = {
-              ...column.definition,
-              typeTokens: onlyIdentity
-                ? [...before.slice(0, before.length - identity.length), ...next]
-                : oracleIdentityOf(next).length > 0
-                  ? next
-                  : [...next, ...identity],
-            };
+            if (hasIdentity(def.typeTokens)) delete column.default;
           }
           if (def.saysNull) column.notNull = def.notNull;
           if (def.default) column.default = def.default;

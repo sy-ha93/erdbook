@@ -146,3 +146,7 @@
 ## Oracle 내보내기의 리뷰 (2026-12-27, PR #52, Opus 5.6 high)
 
 12건(심각 0, 중요 4): 같은 컬럼의 둘째 외래 키, 읽지 못하는 꼴의 날짜 기본값, SQL\*Plus가 바꾸는 글, `NOT NULL`로 끝나는 날것 타입의 기본값을 서버가 거부하는데 알리지 않음. 작은 것 8건은 여러 컬럼 UNIQUE의 NULL, PK의 빈 기본값, `time(9)`의 자릿수, `GENERATED AS IDENTITY`, 타입 칸의 틀린 타입, 컬럼보다 긴 기본값 등이다. 두 가지는 알려진 한계로 적었고(SQL\*Plus에서 주석의 특별한 줄, 날것 타입의 키) 나머지는 시험을 더해 고쳤다. 고친 것은 다시 리뷰하지 않았다.
+
+## Oracle 가져오기의 리뷰 (2026-12-27, PR #53, Opus 5.6 high)
+
+13건: 타입 없는 `MODIFY`(`INVISIBLE`, `DROP IDENTITY` 등)가 타입을 지움, `PERIOD FOR`와 `SCOPE FOR`를 컬럼으로 읽음, 중첩 테이블이 있는 테이블을 `CREATE TABLE … AS`로 보고 잃음, 가상 컬럼의 식을 바꾸면 `GENERATED`가 두 번 적힘, Oracle Text 인덱스나 키와 같은 이름의 인덱스 때문에 내보낼 수 없음, 합칠 때 자릿수 없는 `NUMERIC`과 다른 타입 이름 여섯, 날짜 기본값을 잘못 견줌, 키 컬럼의 `DESC` 인덱스가 말없이 사라짐, `SET UNUSED`·`DISABLE CONSTRAINT`·`NOT NULL DISABLE`을 알리지 않음, `supplemental`이라는 컬럼을 잃음, 주석의 `number (10`을 보고 화면이 Oracle로 고름. 모두 고치고 시험을 더했다. 따옴표 없는 `primary`·`foreign` 컬럼(경고와 함께 테이블을 잃음)만 알려진 한계로 적었다. 고친 뒤 무작위로 망가뜨린 글 93,660개에서 예외가 없었다. 고친 것은 다시 리뷰하지 않았다.

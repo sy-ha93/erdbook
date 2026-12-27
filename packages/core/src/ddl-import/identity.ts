@@ -90,11 +90,61 @@ export function identityOptions(c: Cursor): Token[] {
     : [made('symbol', '('), ...kept, made('symbol', ')')];
 }
 
-/** `GENERATED … AS IDENTITY …` of a type text, which `MODIFY` keeps without writing it. */
-export function oracleIdentityOf(tokens: readonly Token[]): Token[] {
-  const at = tokens.findIndex((token) => keyword(token) === 'identity');
-  if (at < 0) return [];
-  let from = at;
-  while (from > 0 && keyword(tokens[from]) !== 'generated') from -= 1;
-  return tokens.slice(from);
+/** The parts of an Oracle column's type text, which `MODIFY` changes apart. */
+interface TypeParts {
+  type: Token[];
+  /** `INVISIBLE`; `null` for `VISIBLE`. */
+  hidden?: Token | null;
+  /** `GENERATED …` or `AS (…)`: an identity or the expression of a virtual column. */
+  made: Token[];
 }
+
+function partsOf(tokens: readonly Token[]): TypeParts {
+  const parts: TypeParts = { type: [], made: [] };
+  let depth = 0;
+  for (let k = 0; k < tokens.length; k += 1) {
+    const token = tokens[k]!;
+    const word = depth === 0 ? keyword(token) : undefined;
+    if (word === 'generated' || word === 'as') {
+      parts.made = tokens.slice(k);
+      break;
+    }
+    if (word === 'invisible') parts.hidden = token;
+    else if (word === 'visible') parts.hidden = null;
+    else {
+      if (isSymbol(token, '(')) depth += 1;
+      else if (isSymbol(token, ')')) depth -= 1;
+      parts.type.push(token);
+    }
+  }
+  return parts;
+}
+
+/** Words of a column that are not its type. */
+const NO_TYPE: ReadonlySet<string> = new Set([
+  'collate',
+  'decrypt',
+  'encrypt',
+  'sort',
+]);
+
+/** The type text `before` after `MODIFY` with `next`, or the word of it that is not read. */
+export function modifiedType(
+  before: readonly Token[],
+  next: readonly Token[],
+): Token[] | string {
+  const old = partsOf(before);
+  const now = partsOf(next);
+  const [first, second] = now.type;
+  const word = keyword(first);
+  if (word !== undefined && NO_TYPE.has(word)) return asciiUpper(word);
+  const drops = word === 'drop' && keyword(second) === 'identity';
+  const type = drops || now.type.length === 0 ? old.type : now.type;
+  const hidden = now.hidden === undefined ? old.hidden : now.hidden;
+  const generated = drops ? [] : now.made.length > 0 ? now.made : old.made;
+  return [...type, ...(hidden ? [hidden] : []), ...generated];
+}
+
+/** Whether a type text counts by itself. */
+export const hasIdentity = (tokens: readonly Token[]): boolean =>
+  tokens.some((token) => keyword(token) === 'identity');

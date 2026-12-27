@@ -239,6 +239,13 @@ const ORACLE_SILENT_ACTIONS: ReadonlySet<string> = new Set([
   'upgrade',
 ]);
 
+/** Oracle's `SET UNUSED`, and `DISABLE` of a constraint: the table is not as the model has it. */
+export const tellsOfTable = (first?: string, second?: string): boolean =>
+  first === 'set'
+    ? second === 'unused'
+    : first === 'disable' &&
+      ['constraint', 'primary', 'unique'].includes(second ?? '');
+
 const UNKNOWN = 'not a statement the import reads';
 
 /** The keyword of a word token (ASCII case folded), or `undefined`. */
@@ -621,8 +628,10 @@ class Classifier {
           if (step === 'below' || step === 'mismatch') break;
           if (step === 'other' && brackets.depth === 0) {
             const word = keyword(token);
-            // Oracle's `LOB (…) STORE AS`.
-            const stored = this.oracle && keyword(all[k - 1]) === 'store';
+            // Oracle's `LOB (…) STORE AS` and `RETURN AS VALUE`.
+            const stored =
+              this.oracle &&
+              ['store', 'return'].includes(keyword(all[k - 1]) ?? '');
             if (
               (word === 'as' && !stored) ||
               (!this.postgresql && word === 'select')
@@ -702,7 +711,12 @@ class Classifier {
       if (this.word(at) === 'with') at += 2;
       return SQLSERVER_SILENT_ACTIONS.has(this.word(at) ?? '');
     }
-    if (this.oracle) return ORACLE_SILENT_ACTIONS.has(this.word(at) ?? '');
+    if (this.oracle) {
+      return (
+        ORACLE_SILENT_ACTIONS.has(this.word(at) ?? '') &&
+        !tellsOfTable(this.word(at), this.word(at + 1))
+      );
+    }
     const brackets = new Brackets();
     let depth = 0;
     let start = at;

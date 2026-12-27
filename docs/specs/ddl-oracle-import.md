@@ -26,27 +26,29 @@ Oracle을 더하는 일의 둘째 단계다([전체와 내보내기](./ddl-oracl
 ### 컬럼
 
 - 논리 타입의 표는 `type-table.ts`의 `ORACLE`과 `oracleTypeOf`다. 논리 타입만으로 같은 타입이 나오지 않으면 적힌 글이 `physical.types.oracle`에 남는다.
-  - `NUMBER(10,0)`은 정수, 그 밖의 `NUMBER(p)`는 소수점 없는 십진수다. `NUMBER(*,0)`과 `INTEGER`는 정수이고 적힌 글이 남는다.
+  - `NUMBER(10,0)`은 정수, 그 밖의 `NUMBER(p)`는 소수점 없는 십진수다. `NUMBER(*,0)`, `INTEGER`, 자릿수 없는 `NUMERIC`·`DECIMAL`은 정수이고 적힌 글이 남는다.
   - `VARCHAR2(20)`은 바이트 길이라 적힌 글이 남는다. `VARCHAR2(20 CHAR)`는 남지 않는다.
   - `NUMBER(1)`은 불리언이 아니라 십진수다. 한 자리 코드와 구분할 수 없다.
 - 자동 증가(`GENERATED … AS IDENTITY`)는 서버의 기본과 다른 선택만 남긴다. 가상 컬럼은 식까지 타입의 글이다.
 - `DATE '…'`, `TIMESTAMP '…'`, `TO_DATE('…', 'YYYY-MM-DD HH24:MI:SS')`, 시각의 `INTERVAL`, `TO_CLOB(…) || …`은 내보내기가 쓰는 꼴이라 글로 읽는다. 날짜 컬럼의 맨 글(`'01-JAN-24'`)은 세션의 형식에 따라 뜻이 달라 식으로 남긴다.
 - `DEFAULT ON NULL`은 NOT NULL로 읽고 알린다.
 - 시퀀스를 쓰는 기본값은 시퀀스가 먼저 있어야 한다고 알린다(`sequence-not-imported`).
-- `ALTER TABLE`의 `ADD`, `MODIFY`는 괄호가 있어도 없어도 읽는다. `MODIFY`는 적은 것만 바꾼다. `DROP`과 `RENAME`은 따르지 않고 알린다.
+- `ALTER TABLE`의 `ADD`, `MODIFY`는 괄호가 있어도 없어도 읽는다. `MODIFY`는 적은 것만 바꾼다(`INVISIBLE`, `DROP IDENTITY`, 가상 컬럼의 식도). `DROP`, `RENAME`, `SET UNUSED`, `DISABLE CONSTRAINT`, `MODIFY … ENCRYPT`는 따르지 않고 알린다.
 
 ### 키와 관계
 
 - `ENABLE`, `VALIDATE`, `RELY`, `USING INDEX …`와 저장 절은 알리지 않고 버린다. `DISABLE`, `DEFERRABLE`, `INITIALLY DEFERRED`는 알린다.
 - **기본 키나 유일 키와 같은 컬럼의 인덱스**는 그 키가 쓰는 인덱스라 알리지 않고 버린다. Oracle은 같은 컬럼의 인덱스를 둘 두지 못한다. LOB의 시스템 인덱스(`SYS_IL…$$`)도 버린다.
-- 식 인덱스는 가져오지 않고 알린다. `BITMAP`, `DESC`, `INDEXTYPE`은 떼고 알린다.
+- 식 인덱스와 `INDEXTYPE`이 있는 인덱스(Oracle Text 등)는 가져오지 않고 알린다. `BITMAP`과 `DESC`는 떼고 알린다. `DESC`인 인덱스는 키와 같은 컬럼이어도 따로 있는 것이다.
+- 키의 이름과 같은 인덱스 이름은 버리고 알린다. 내보내면 키가 그 이름의 인덱스를 만들어 겹친다.
+- `NOT NULL DISABLE`은 NULL을 받는 것으로 읽고 알린다. `PERIOD FOR`와 `SCOPE FOR`는 알리고 뺀다.
 - 임시 테이블, `CREATE TABLE … AS`, 뷰, 머티리얼라이즈드 뷰는 가져오지 않고 알린다.
 
 ### 합치기
 
 - 서버가 쓰는 꼴과 같은 타입으로 본다: `timestamp`와 `TIMESTAMP (6)`, `integer`와 `NUMBER(*,0)`, `varchar`와 `VARCHAR2`.
 - 자동 증가의 `START WITH`는 견주지 않는다. `DBMS_METADATA`는 처음 정한 값이 아니라 지금까지 센 값을 쓴다.
-- 불리언의 기본값 `true`와 DB의 `1`은 같다.
+- 기본값은 DDL에 쓰는 글로 견준다. 불리언의 `true`와 DB의 `1`, 시각의 `09:00`과 `09:00:00`이 같다.
 
 ### 화면
 
@@ -68,5 +70,5 @@ Oracle을 더하는 일의 둘째 단계다([전체와 내보내기](./ddl-oracl
 
 - SQL Developer와 Data Pump(`impdp … SQLFILE`)가 만든 파일로는 해 보지 못했다. 19c의 출력도 보지 못했다.
 - 객체 테이블(`CREATE TABLE … OF`)은 가져오지 않고 알린다.
-- `uuid`와 `binary` 속성의 글 기본값은 `HEXTORAW(…)`라, 합칠 때 다르다고 나온다.
+- 따옴표 없이 `primary`나 `foreign`이라는 컬럼이 있으면 그 테이블을 읽지 못했다고 알린다.
 - 물리명이 소문자인 모델은 따옴표 없이 만든 DB와 짝지어지지 않는다.

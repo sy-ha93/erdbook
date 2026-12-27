@@ -296,6 +296,7 @@ describe('컬럼', () => {
   CONSTRAINT fk FOREIGN KEY (b) REFERENCES p ON DELETE SET NULL DISABLE
 ) ORGANIZATION INDEX`);
     expect(lines).toEqual([
+      '3:43 column "P"."A": a disabled NOT NULL is not imported [constraint-ignored]',
       '3:51 a unique key of table "P": DISABLE is not imported [option-ignored]',
       '4:16 table "P": a CHECK constraint is not imported [constraint-ignored]',
       '5:12 column "P"."C": ON NULL of its DEFAULT is not imported [option-ignored]',
@@ -304,7 +305,7 @@ describe('컬럼', () => {
     const { data } = model!.entities[0]!;
     expect(data.attributes.map(({ nullable }) => nullable)).toEqual([
       false,
-      false,
+      undefined,
       undefined,
       false,
     ]);
@@ -393,6 +394,89 @@ ALTER TABLE a.t ADD CONSTRAINT pk PRIMARY KEY (id) USING INDEX a.pk_ix;`);
       ['alternate', 'UX'],
       ['inversion', 'IX'],
       ['inversion', 'BX'],
+    ]);
+  });
+});
+
+describe('리뷰에서 나온 것', () => {
+  const types = (text: string) => {
+    const { model, lines } = run(text);
+    return [
+      lines,
+      model!.entities[0]!.data.attributes.map(
+        ({ physical, type }) => physical!.types?.oracle ?? type,
+      ),
+    ];
+  };
+
+  test('MODIFY without a type keeps the type', () => {
+    expect(
+      types(`CREATE TABLE t (a varchar2(5 char), b number(5) INVISIBLE, c number(6) generated always as identity,
+  d number generated always as (b * 2) virtual, e varchar2(5 char));
+ALTER TABLE t MODIFY (a INVISIBLE, b VISIBLE, c DROP IDENTITY, d GENERATED ALWAYS AS (b * 3) VIRTUAL);
+ALTER TABLE t MODIFY (e ENCRYPT USING 'AES192');
+ALTER TABLE t MODIFY a varchar2(7 char);`),
+    ).toEqual([
+      [
+        '4:23 ALTER TABLE "T": MODIFY … ENCRYPT is not imported [unsupported-alter]',
+      ],
+      [
+        'varchar2(7 char) INVISIBLE',
+        { base: 'decimal', precision: 5 },
+        { base: 'decimal', precision: 6 },
+        'number GENERATED ALWAYS AS (b * 3) VIRTUAL',
+        { base: 'string', length: 5 },
+      ],
+    ]);
+  });
+
+  test('PERIOD FOR and SCOPE FOR are no columns, SUPPLEMENTAL may be one', () => {
+    expect(
+      types(`CREATE TABLE t (s date, supplemental number(5), PERIOD FOR vt (s, e), SCOPE FOR (r) IS hr.x, SUPPLEMENTAL LOG DATA (ALL) COLUMNS);
+ALTER TABLE t ADD PERIOD FOR "V2"("S","E");`),
+    ).toEqual([
+      [
+        '1:49 table "T": PERIOD FOR is not imported [option-ignored]',
+        '1:71 table "T": SCOPE FOR is not imported [option-ignored]',
+        '2:19 table "T": PERIOD FOR is not imported [option-ignored]',
+      ],
+      [{ base: 'date' }, { base: 'decimal', precision: 5 }],
+    ]);
+  });
+
+  test('a nested table is not CREATE TABLE … AS', () => {
+    expect(
+      types(
+        'CREATE TABLE t (n "A"."NT") NESTED TABLE "N" STORE AS "NN" ((PRIMARY KEY (x))) RETURN AS VALUE',
+      ),
+    ).toEqual([[], ['"A"."NT"']]);
+  });
+
+  test('indexes that a plain one or its name cannot stand for', () => {
+    const { model, lines } =
+      run(`CREATE TABLE t (a number, b clob, c number, CONSTRAINT pk_a PRIMARY KEY (a) USING INDEX (CREATE UNIQUE INDEX ix1 ON t (a)));
+CREATE INDEX ctx ON t (b) INDEXTYPE IS CTXSYS.CONTEXT;
+CREATE INDEX pk_a ON t (c);
+CREATE INDEX d ON t (a DESC);`);
+    expect(lines).toEqual([
+      '2:1 key "CTX" of table "T": not imported: it is a domain index [index-skipped]',
+      '3:1 key "PK_A" of table "T": its name is not imported: a key of the schema is exported with an index of that name [option-ignored]',
+      '4:1 key "D" of table "T": DESC is not imported [option-ignored]',
+    ]);
+    const { text, issues } = exportDdl(model!, oracle);
+    expect(issues.filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(text).not.toBe('');
+  });
+
+  test('SET UNUSED and a disabled constraint are told', () => {
+    expect(
+      run(`CREATE TABLE t (a number, b number);
+ALTER TABLE t SET UNUSED (a);
+ALTER TABLE t DISABLE CONSTRAINT pk;
+ALTER TABLE t DISABLE ROW MOVEMENT;`).lines,
+    ).toEqual([
+      '2:15 ALTER TABLE "T": SET UNUSED is not imported [unsupported-alter]',
+      '3:15 ALTER TABLE "T": DISABLE CONSTRAINT is not imported [unsupported-alter]',
     ]);
   });
 });

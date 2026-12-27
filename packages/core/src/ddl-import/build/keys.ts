@@ -138,7 +138,8 @@ const isIndex = ({ written }: ImportedKey): boolean =>
 /**
  * Oracle: a table has one index on a list of columns at most, so the index on
  * those of a primary or unique key is the one the key uses, which
- * `DBMS_METADATA` lists too. It is dropped silently.
+ * `DBMS_METADATA` lists too. It is dropped silently. One with `DESC` is an
+ * index of its own.
  */
 export function dropKeyIndexes(keys: ImportedKey[]): ImportedKey[] {
   const ids = new Map<Column, number>();
@@ -152,7 +153,11 @@ export function dropKeyIndexes(keys: ImportedKey[]): ImportedKey[] {
   const held = new Set(
     keys.filter((key) => key.kind !== 'inversion' && !isIndex(key)).map(listOf),
   );
-  return keys.filter((key) => !isIndex(key) || !held.has(listOf(key)));
+  const own = ({ written }: ImportedKey) =>
+    written!.elements.some(({ options }) => options.includes('DESC'));
+  return keys.filter(
+    (key) => !isIndex(key) || own(key) || !held.has(listOf(key)),
+  );
 }
 
 /**
@@ -169,6 +174,8 @@ export function dropClashingNames(
   withTables: boolean,
 ): void {
   const taken = new Set<string>();
+  /** Oracle: a key makes an index of its name, and those are one group in a schema. */
+  const indexes = new Set<string>();
   const place = (table: Table, name: string) =>
     JSON.stringify([fold(table.schema ?? ''), fold(name)]);
   for (const table of tables) {
@@ -178,7 +185,9 @@ export function dropClashingNames(
     }
     for (const key of keyed.get(table)!) {
       if (key.kind === 'inversion' || isIndex(key)) continue;
-      if (key.name !== undefined) taken.add(place(table, key.name));
+      if (key.name === undefined) continue;
+      taken.add(place(table, key.name));
+      indexes.add(place(table, key.name));
     }
   }
   for (const table of tables) {
@@ -194,6 +203,19 @@ export function dropClashingNames(
         'option-ignored',
         key.written!.first.start,
         `${keyLabel(key.written!, table)}: its name is not imported: the unique key is exported as a constraint, and the schema already has that name`,
+      );
+      delete key.name;
+    }
+  }
+  if (withTables) return;
+  for (const table of tables) {
+    for (const key of keyed.get(table)!) {
+      if (key.kind !== 'inversion' || key.name === undefined) continue;
+      if (!indexes.has(place(table, key.name))) continue;
+      warn(
+        'option-ignored',
+        key.written!.first.start,
+        `${keyLabel(key.written!, table)}: its name is not imported: a key of the schema is exported with an index of that name`,
       );
       delete key.name;
     }
