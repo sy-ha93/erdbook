@@ -127,6 +127,7 @@ function oracleType(
         ? { type: { base: 'integer' }, text: 'number(19)' }
         : undefined;
     case 'number': {
+      if (n !== undefined && n > 38) return undefined;
       if (b?.startsWith('-')) return { type: { base: 'decimal' }, text };
       return {
         type: {
@@ -136,9 +137,13 @@ function oracleType(
         },
       };
     }
+    case 'timestamptz':
+      return n === undefined
+        ? { type: { base: 'datetime' }, text: 'timestamp with time zone' }
+        : undefined;
     case 'varchar2':
       // In bytes, when it says so.
-      return n === undefined
+      return n === undefined || n > 4000
         ? undefined
         : {
             type: { base: 'string', ...sized },
@@ -159,7 +164,7 @@ function oracleType(
     case 'blob':
       return { type: { base: 'binary' } };
     case 'raw':
-      return n === undefined
+      return n === undefined || n > 2000
         ? undefined
         : { type: { base: 'binary', ...sized } };
     case 'binary_double':
@@ -209,8 +214,15 @@ function sqlType(
   if (oracle === undefined) return read;
   // Another DBMS of the model has its own reading of a name both have.
   const type = read && targets.length > 1 ? read.type : oracle.type;
+  // Only PostgreSQL has a zone in these words, and `local` is Oracle's alone.
+  const zoned = /time zone/i.test(text);
+  const others = Object.fromEntries(
+    Object.entries(read?.types ?? {}).filter(
+      ([dbms]) => !zoned || (dbms === 'postgresql' && !/\blocal\b/i.test(text)),
+    ),
+  );
   const types = {
-    ...(targets.length > 1 ? read?.types : undefined),
+    ...(targets.length > 1 ? others : undefined),
     ...(oracle.text !== undefined && { oracle: oracle.text }),
   };
   return Object.keys(types).length === 0 ? { type } : { type, types };

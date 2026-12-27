@@ -1,5 +1,6 @@
 import type { DataType, ReferentialAction } from '../model/types.js';
 import type {
+  DdlColumn,
   DdlDialect,
   DdlForeignKey,
   DdlNameKind,
@@ -28,10 +29,12 @@ const MEMBERS = [
   'setDefaultNeedsDefault',
   'oneIndexPerColumns',
   'noKeyComment',
-  'emptyTextIsNull',
+  'oneForeignKeyPerColumns',
+  'partialNullInUnique',
   'nameKey',
   'identifierProblem',
   'mapType',
+  'defaultProblem',
   'foreignKeyType',
   'comparableType',
   'referentialAction',
@@ -120,7 +123,12 @@ const SHAPES: Partial<Record<Member, Check>> = {
   setDefaultNeedsDefault: flag,
   oneIndexPerColumns: flag,
   noKeyComment: flag,
-  emptyTextIsNull: flag,
+  oneForeignKeyPerColumns: flag,
+  partialNullInUnique: flag,
+  defaultProblem: (value) =>
+    value === undefined || typeof value === 'function'
+      ? kept(value)
+      : undefined,
 };
 
 /** What each function must return (FR-02), as a copy; `undefined` when it does not. */
@@ -128,6 +136,8 @@ const RESULTS = {
   nameKey: (value: unknown) =>
     typeof value === 'string' ? kept(value) : undefined,
   identifierProblem: (value: unknown) =>
+    value === undefined || typeof value === 'string' ? kept(value) : undefined,
+  defaultProblem: (value: unknown) =>
     value === undefined || typeof value === 'string' ? kept(value) : undefined,
   mapType: (value: unknown) => {
     if (!isObject(value)) return undefined;
@@ -298,7 +308,16 @@ export function checkDialect(
         oneIndexPerColumns: true,
       }),
       ...(values.get('noKeyComment') === true && { noKeyComment: true }),
-      ...(values.get('emptyTextIsNull') === true && { emptyTextIsNull: true }),
+      ...(values.get('oneForeignKeyPerColumns') === true && {
+        oneForeignKeyPerColumns: true,
+      }),
+      ...(values.get('partialNullInUnique') === true && {
+        partialNullInUnique: true,
+      }),
+      ...(values.get('defaultProblem') !== undefined && {
+        defaultProblem: (column: DdlColumn) =>
+          call('defaultProblem', [column]) as string | undefined,
+      }),
       ...(defaultSchema !== undefined && { defaultSchema }),
     },
   };

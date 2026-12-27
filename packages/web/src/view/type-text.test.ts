@@ -312,6 +312,10 @@ describe('타입 칸의 문법 (FR-13, AC-08, 부록 C.3)', () => {
         'interval day(2) to second(6)',
         of({ base: 'time' }, 'interval day(2) to second(6)'),
       ],
+      ['timestamptz', of({ base: 'datetime' }, 'timestamp with time zone')],
+      ['varchar2(5000)', { kind: 'invalid' }],
+      ['raw(3000)', { kind: 'invalid' }],
+      ['number(50)', { kind: 'invalid' }],
       ['varchar2', { kind: 'invalid' }],
       ['number with time zone', { kind: 'invalid' }],
     ] as const) {
@@ -325,6 +329,11 @@ describe('타입 칸의 문법 (FR-13, AC-08, 부록 C.3)', () => {
       type: { base: 'integer' },
       types: { postgresql: 'bigint', oracle: 'number(19)' },
     });
+    const mysql = await model('targets:\n  - dbms: mysql\n  - dbms: oracle\n');
+    const zoned = 'timestamp with time zone';
+    expect(parseTypeText(mysql, zoned)).toEqual(
+      of({ base: 'datetime' }, zoned),
+    );
   });
 
   test('the datalist offers the domain names in dictionary order, once each', async () => {

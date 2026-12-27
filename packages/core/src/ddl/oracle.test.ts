@@ -23,6 +23,31 @@ const run = (model: Parameters<typeof exportDdl>[0]) => {
 };
 const int = { base: 'integer' } as const;
 
+/** Two relationships to the same parent key, in one column. */
+const twoLinks = () =>
+  ddlModel({
+    entities: [
+      table('p', [typed('id', int, { nullable: false })], {
+        keys: primaryKey('id'),
+      }),
+      table('c', [
+        typed('x', int, {
+          rolenamed: true,
+          migratedFrom: [
+            { relationship: 'r1', attribute: 'id' },
+            { relationship: 'r2', attribute: 'id' },
+          ],
+        }),
+      ]),
+    ],
+    relationships: [
+      relationship('r1', 'p', 'c'),
+      relationship('r2', 'p', 'c', {
+        referentialIntegrity: { parentDelete: 'cascade' },
+      }),
+    ],
+  });
+
 describe('Oracle 내보내기', () => {
   test('the example is the golden file, with no error', async () => {
     const result = exportDdl(await exampleModel(), oracle);
@@ -155,6 +180,101 @@ describe('Oracle 내보내기', () => {
     expect(text).not.toContain('ON UPDATE');
   });
 
+  test.each<[DataType | string, string, string | undefined]>([
+    [
+      { base: 'datetime' },
+      '2024-01-01T00:00:00Z',
+      "TIMESTAMP '2024-01-01 00:00:00 +00:00'",
+    ],
+    [
+      'timestamp with time zone',
+      '2024-01-01 00:00+0900',
+      "TIMESTAMP '2024-01-01 00:00:00 +09:00'",
+    ],
+    [{ base: 'time' }, '9:30', "INTERVAL '0 09:30:00' DAY TO SECOND(9)"],
+    [{ base: 'time' }, '24:00', undefined],
+    [{ base: 'date' }, '20240105', undefined],
+    [{ base: 'date' }, '2024-02-30', undefined],
+    [{ base: 'uuid' }, 'x', undefined],
+    [{ base: 'string', length: 3 }, 'abcd', undefined],
+    ['varchar2(4 byte)', '가나', undefined],
+    [{ base: 'binary', length: 2 }, '가', undefined],
+    [{ base: 'binary' }, 'a'.repeat(2001), undefined],
+  ])('%j, the default %s: %s', (type, value, literal) => {
+    const column =
+      typeof type === 'string'
+        ? typed(
+            'a',
+            { base: 'string' },
+            {
+              default: value,
+              physical: { name: 'a', types: { oracle: type } },
+            },
+          )
+        : typed('a', type, { default: value });
+    const { text, codes } = run(ddlModel({ entities: [table('t', [column])] }));
+    expect(codes.some(([code]) => code === 'default-refused')).toBe(
+      literal === undefined,
+    );
+    if (literal !== undefined) expect(text).toContain(`DEFAULT ${literal}`);
+  });
+
+  test('the default goes before the NOT NULL of a raw type', () => {
+    const { text } = run(
+      ddlModel({
+        entities: [
+          table('t', [
+            typed('a', int, {
+              default: 5,
+              physical: { name: 'a', types: { oracle: 'number(10) NOT NULL' } },
+            }),
+          ]),
+        ],
+      }),
+    );
+    expect(text).toContain('"a" number(10) DEFAULT 5 NOT NULL');
+  });
+
+  test('an empty default in a primary key, and a nullable column in a unique key of two', () => {
+    const { codes } = run(
+      ddlModel({
+        entities: [
+          table(
+            't',
+            [
+              typed('a', { base: 'string', length: 3 }, { default: '' }),
+              typed('b', int),
+            ],
+            {
+              keys: [
+                ...primaryKey('a')!,
+                { id: 'u', kind: 'alternate', attributes: ['a', 'b'] },
+                { id: 'v', kind: 'alternate', attributes: ['b'] },
+              ],
+            },
+          ),
+        ],
+      }),
+    );
+    expect(codes).toEqual(
+      expect.arrayContaining([
+        ['default-refused', 'warning', '/attributes/0/default'],
+        ['nullable-unique-key', 'warning', '/keys/1'],
+      ]),
+    );
+    expect(codes.filter(([c]) => c === 'nullable-unique-key')).toHaveLength(1);
+  });
+
+  test('a second foreign key over the same columns is left out; mysql keeps both', () => {
+    const model = twoLinks();
+    const { text, codes } = run(model);
+    expect(text.match(/FOREIGN KEY/g)).toHaveLength(1);
+    expect(codes).toContainEqual(['foreign-key-not-written', 'warning', '']);
+    expect(
+      exportDdl(model, ddlDialects.mysql).text.match(/FOREIGN KEY/g),
+    ).toHaveLength(2);
+  });
+
   test('a key comment, an empty NOT NULL default and a comment over 4000 bytes are told', () => {
     const { codes } = run(
       ddlModel({
@@ -195,7 +315,7 @@ describe('Oracle 내보내기', () => {
     );
     expect(codes).toEqual(
       expect.arrayContaining([
-        ['empty-default', 'warning', '/attributes/0/default'],
+        ['default-refused', 'warning', '/attributes/0/default'],
         ['key-comment-not-written', 'warning', '/keys/0/physical/comment'],
         ['comment-too-long', 'error', '/attributes/1/physical/comment'],
       ]),
@@ -206,6 +326,7 @@ describe('Oracle 내보내기', () => {
   test.each([
     ['a"b', true],
     ['ROWID', true],
+    ['LEVEL', false],
     ['rowid', false],
     ['가'.repeat(42), false],
     ['가'.repeat(43), true],

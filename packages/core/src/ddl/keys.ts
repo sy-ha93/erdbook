@@ -154,7 +154,11 @@ export function tableKeys(
         });
       }
     }
-    if (kind === 'uniqueKey' && dialect.singleNullInUnique) {
+    if (
+      kind === 'uniqueKey' &&
+      (dialect.singleNullInUnique ||
+        (dialect.partialNullInUnique && held.length > 1))
+    ) {
       unique.push({ path: `/keys/${i}`, object, columns: held });
     }
     const built: DdlKey = { name, columns };
@@ -223,7 +227,11 @@ export function tableKeys(
       severity: 'warning',
       file: place.file,
       path,
-      message: `${object}: ${dialect.id} takes one row with NULL in a unique key, and ${open.map(({ name }) => `"${cite(name)}"`).join(', ')} allows NULL`,
+      message: `${object}: ${
+        dialect.singleNullInUnique
+          ? `${dialect.id} takes one row with NULL in a unique key`
+          : `${dialect.id} takes one row with the same values and NULL in a unique key of several columns`
+      }, and ${open.map(({ name }) => `"${cite(name)}"`).join(', ')} allows NULL`,
     });
   }
   // FR-06 3: in the order of the text, whatever the order of the key list.

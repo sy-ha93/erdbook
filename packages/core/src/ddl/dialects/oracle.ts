@@ -6,10 +6,11 @@ import type {
   DdlTable,
   DdlTypeMapping,
 } from '../types.js';
+import { utf8Length } from '../names.js';
 import { asWritten, trimSpaces, untouchable } from './raw-type.js';
 import { utf8Hex } from './utf8-hex.js';
 
-/** Oracle of 12.2 on: what 19c has too, not the types new in 23 (`docs/specs/ddl-oracle.md`). */
+/** Oracle: what 19c has too, not the types new in 23 (`docs/specs/ddl-oracle.md`). */
 
 const quote = (name: string): string => `"${name}"`;
 const qualified = (table: { schema?: string; name: string }): string =>
@@ -91,7 +92,7 @@ function mapType(type: DataType): DdlTypeMapping {
 }
 
 const IDENTITY =
-  /\s*\bgenerated\s+(?:always|by\s+default(?:\s+on\s+null)?)\s+as\s+identity\b(?:\s*\([^()]*\))?/i;
+  /\s*\bgenerated\s+(?:always\s+|by\s+default\s+(?:on\s+null\s+)?)?as\s+identity\b(?:\s*\([^()]*\))?/i;
 
 /** The type of a column that takes the values of one of the type `text`. */
 function foreignKeyType(text: string): { text: string; identity?: true } {
@@ -102,12 +103,43 @@ function foreignKeyType(text: string): { text: string; identity?: true } {
     : asWritten(text, ['identity']);
 }
 
-const DAY = String.raw`\d{4}-\d\d-\d\d`;
-const CLOCK = String.raw`\d\d:\d\d(?::\d\d(?:\.\d{1,9})?)?`;
-const MOMENT = new RegExp(`^(${DAY})(?:[ T](${CLOCK}))?$`);
-const TIME = new RegExp(`^${CLOCK}$`);
-const seconds = (clock: string): string =>
-  clock.length === 5 ? `${clock}:00` : clock;
+const MOMENT = /^(\d{4})-(\d\d)-(\d\d)(?:[ T](.+))?$/;
+const CLOCK =
+  /^(\d{1,2}):(\d\d)(?::(\d\d)(?:\.(\d{1,9}))?)?(?: ?(Z|[+-]\d\d:?\d\d))?$/;
+
+/** `HH:MM:SS`, the fraction with its dot and the zone; `undefined` for a text that is no time. */
+function clockOf(
+  text: string,
+): { time: string; fraction: string; zone: string } | undefined {
+  const [whole, hour = '', minute = '', second = '00', digits, zone = ''] =
+    CLOCK.exec(text) ?? [];
+  if (whole === undefined) return undefined;
+  if (Number(hour) > 23 || Number(minute) > 59 || Number(second) > 59) {
+    return undefined;
+  }
+  return {
+    time: `${hour.padStart(2, '0')}:${minute}:${second}`,
+    fraction: digits === undefined ? '' : `.${digits}`,
+    zone:
+      zone === '' || zone === 'Z'
+        ? zone.replace('Z', '+00:00')
+        : `${zone.slice(0, 3)}:${zone.slice(-2)}`,
+  };
+}
+
+/** The day and the time of a text; `undefined` for one the calendar has not. */
+function momentOf(text: string) {
+  const [, year, month, day, rest] = MOMENT.exec(text) ?? [];
+  if (year === undefined || year === '0000') return undefined;
+  const date = `${year}-${month!}-${day!}`;
+  const at = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(at.getTime()) || !at.toISOString().startsWith(date)) {
+    return undefined;
+  }
+  const clock = rest === undefined ? undefined : clockOf(rest);
+  if (rest !== undefined && clock === undefined) return undefined;
+  return { date, clock };
+}
 
 type Kind = 'date' | 'datetime' | 'time' | 'binary' | 'uuid' | 'clob' | 'other';
 
@@ -132,52 +164,100 @@ function kindOf({ type, mapped }: DdlColumn): Kind {
   }
 }
 
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /**
- * A text default. A date is written as one: a plain text is read in the
- * format of the session, which differs from one client to another.
+ * A text default as its type takes it; `undefined` when it cannot be told to
+ * be one. A date is written as one: a plain text is read in the format of the
+ * session, which differs from one client to another.
  */
-function textDefault(column: DdlColumn, text: string): string {
-  const [whole, day, clock] = MOMENT.exec(text) ?? [];
+function typedDefault(column: DdlColumn, text: string): string | undefined {
   switch (kindOf(column)) {
-    case 'date':
-      if (whole === undefined) break;
-      return clock === undefined
-        ? `DATE '${day!}'`
-        : `TO_DATE('${day!} ${seconds(clock).slice(0, 8)}', 'YYYY-MM-DD HH24:MI:SS')`;
-    case 'datetime':
-      if (whole === undefined) break;
-      return `TIMESTAMP '${day!} ${seconds(clock ?? '00:00')}'`;
-    case 'time':
-      if (!TIME.test(text)) break;
-      return `INTERVAL '0 ${seconds(text)}' DAY TO SECOND`;
+    case 'date': {
+      const moment = momentOf(text);
+      if (moment === undefined || moment.clock?.zone) return undefined;
+      return moment.clock === undefined
+        ? `DATE '${moment.date}'`
+        : `TO_DATE('${moment.date} ${moment.clock.time}', 'YYYY-MM-DD HH24:MI:SS')`;
+    }
+    case 'datetime': {
+      const moment = momentOf(text);
+      if (moment === undefined) return undefined;
+      const { time, fraction, zone } = moment.clock ?? {
+        time: '00:00:00',
+        fraction: '',
+        zone: '',
+      };
+      return `TIMESTAMP '${moment.date} ${time}${fraction}${zone && ` ${zone}`}'`;
+    }
+    case 'time': {
+      const clock = clockOf(text);
+      if (clock === undefined || clock.zone !== '') return undefined;
+      return `INTERVAL '0 ${clock.time}${clock.fraction}' DAY TO SECOND(9)`;
+    }
     case 'uuid':
-      if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(text)) break;
-      return `HEXTORAW('${text.replaceAll('-', '').toUpperCase()}')`;
+      return UUID.test(text)
+        ? `HEXTORAW('${text.replaceAll('-', '').toUpperCase()}')`
+        : undefined;
     case 'binary': {
       const bytes = `HEXTORAW('${utf8Hex(text)}')`;
       return /^\s*blob\b/i.test(column.type) ? `TO_BLOB(${bytes})` : bytes;
     }
     case 'clob': {
-      // One literal holds 4000 bytes.
+      // One literal holds 4000 bytes, and a line of SQL*Plus 4999 characters.
       const letters = [...text];
-      if (letters.length <= 1000) break;
+      if (letters.length <= 1000) return literal(text);
       const parts: string[] = [];
       for (let at = 0; at < letters.length; at += 1000) {
         parts.push(
           `TO_CLOB(${literal(letters.slice(at, at + 1000).join(''))})`,
         );
       }
-      return parts.join(' || ');
+      return parts.join(' ||\n    ');
     }
+    case 'other':
+      return literal(text);
   }
-  return literal(text);
+}
+
+const TEXT_TYPE = /^\s*n?(?:var)?char2?\s*\(\s*(\d+)\s*(byte)?/i;
+
+function defaultProblem(column: DdlColumn): string | undefined {
+  const value = column.default;
+  if (value?.kind !== 'string') return undefined;
+  const text = value.value;
+  if (text === '') {
+    return column.notNull
+      ? 'an empty text is NULL there, so a row that leaves this NOT NULL column to its default is refused'
+      : undefined;
+  }
+  if (typedDefault(column, text) === undefined) {
+    return 'the text is not one its type takes, so the table may be refused';
+  }
+  const bytes = utf8Length(text);
+  const kind = kindOf(column);
+  if (kind === 'binary') {
+    const max = /^\s*raw\s*\(\s*(\d+)/i.exec(column.type)?.[1];
+    return bytes > Number(max ?? 2000)
+      ? 'the text is longer than the column or a literal takes, so the table is refused'
+      : undefined;
+  }
+  if (kind !== 'other') return undefined;
+  const [, max, unit] = TEXT_TYPE.exec(column.type) ?? [];
+  const long =
+    max !== undefined &&
+    (bytes > 4000 ||
+      (unit === undefined ? [...text].length : bytes) > Number(max));
+  return long
+    ? 'the text is longer than the column, so the table is refused'
+    : undefined;
 }
 
 function defaultText(column: DdlColumn): string {
   const value = column.default!;
   switch (value.kind) {
     case 'string':
-      return textDefault(column, value.value);
+      return typedDefault(column, value.value) ?? literal(value.value);
     case 'boolean':
       return value.value ? '1' : '0';
     case 'number':
@@ -187,11 +267,18 @@ function defaultText(column: DdlColumn): string {
   }
 }
 
-/** The default comes before `NOT NULL`. */
-const columnLine = (column: DdlColumn): string =>
-  `${quote(column.name)} ${column.type}` +
-  (column.default === undefined ? '' : ` DEFAULT ${defaultText(column)}`) +
-  (column.notNull && !/\bnot\s+null\s*$/i.test(column.type) ? ' NOT NULL' : '');
+const NOT_NULL = /\s+not\s+null\s*$/i;
+
+/** The default comes before `NOT NULL`, one at the end of a raw type too. */
+function columnLine(column: DdlColumn): string {
+  const type = column.type.replace(NOT_NULL, '');
+  const notNull = column.notNull || type !== column.type;
+  return (
+    `${quote(column.name)} ${type}` +
+    (column.default === undefined ? '' : ` DEFAULT ${defaultText(column)}`) +
+    (notNull ? ' NOT NULL' : '')
+  );
+}
 
 function createTable(table: DdlTable): string[] {
   const name = qualified(table);
@@ -257,14 +344,18 @@ export const oracle: DdlDialect = {
   ],
   oneIndexPerColumns: true,
   noKeyComment: true,
-  emptyTextIsNull: true,
+  oneForeignKeyPerColumns: true,
+  partialNullInUnique: true,
   // Quoted names differ by case.
   nameKey: (name) => name,
-  identifierProblem: (name) => {
+  identifierProblem: (name, kind) => {
     if (name.includes('"')) return 'holds a double quote';
-    return name === 'ROWID' ? 'is a reserved word, quoted too' : undefined;
+    return name === 'ROWID' && kind === 'column'
+      ? 'is a reserved word, quoted too'
+      : undefined;
   },
   mapType,
+  defaultProblem,
   foreignKeyType,
   comparableType: (text) => foreignKeyType(text).text,
   referentialAction: (action, on) => {

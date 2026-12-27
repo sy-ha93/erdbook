@@ -309,7 +309,19 @@ describe('실제 DB: Oracle의 까다로운 것', () => {
           of('day', { base: 'date' }, '2026-01-02'),
           of('at', { base: 'datetime' }, '2026-01-02T03:04:05.25'),
           of('early', { base: 'datetime' }, '2026-01-02'),
-          of('clock', { base: 'time' }, '09:08'),
+          of('clock', { base: 'time', precision: 9 }, '9:08:01.123456789'),
+          of('zoned', { base: 'datetime' }, '2026-01-02T03:04:05Z'),
+          typed(
+            'raw_not_null',
+            { base: 'integer' },
+            {
+              default: 5,
+              physical: {
+                name: 'raw_not_null',
+                types: { oracle: 'number(10) NOT NULL' },
+              },
+            },
+          ),
           of('raw', { base: 'binary', length: 9 }, '가a'),
           of('lob', { base: 'binary' }, '가a'),
           of('u', { base: 'uuid' }, '00112233-4455-6677-8899-aabbccddeeff'),
@@ -331,6 +343,7 @@ describe('실제 DB: Oracle의 까다로운 것', () => {
     const [row] = await rows<Record<string, unknown>>(
       `SELECT TO_CHAR("day", 'YYYY-MM-DD HH24:MI') AS "day", TO_CHAR("at", 'YYYY-MM-DD HH24:MI:SS.FF2') AS "at",
          TO_CHAR("early", 'YYYY-MM-DD HH24:MI:SS') AS "early", TO_CHAR("clock") AS "clock",
+         TO_CHAR("zoned", 'YYYY-MM-DD HH24:MI:SS') AS "zoned", "raw_not_null",
          RAWTOHEX("raw") AS "raw", RAWTOHEX(DBMS_LOB.SUBSTR("lob", 9)) AS "lob", RAWTOHEX("u") AS "u",
          "long", TO_CHAR("raw_day", 'YYYY-MM-DD HH24:MI') AS "raw_day" FROM "d"`,
     );
@@ -338,7 +351,9 @@ describe('실제 DB: Oracle의 까다로운 것', () => {
       day: '2026-01-02 00:00',
       at: '2026-01-02 03:04:05.25',
       early: '2026-01-02 00:00:00',
-      clock: '+0 09:08:00.000000',
+      clock: '+0 09:08:01.123456789',
+      zoned: '2026-01-02 03:04:05',
+      raw_not_null: 5,
       raw: 'EAB08061',
       lob: 'EAB08061',
       u: '00112233445566778899AABBCCDDEEFF',
@@ -374,6 +389,47 @@ describe('실제 DB: Oracle의 까다로운 것', () => {
     await expect(
       rows('ALTER TABLE "k" ADD CONSTRAINT "x" UNIQUE ("a")'),
     ).rejects.toThrow(/ORA-02261/);
+  });
+
+  test('a second foreign key over the same columns is left out: the server refuses it', async () => {
+    const id = (name: string) =>
+      typed(name, { base: 'integer' }, { nullable: false });
+    const model = ddlModel({
+      entities: [
+        table('fp', [id('a'), id('b')], {
+          keys: [
+            ...primaryKey('a', 'b')!,
+            { id: 'u', kind: 'alternate', attributes: ['b', 'a'] },
+          ],
+        }),
+        table(
+          'fc',
+          ['a', 'b'].map((name) =>
+            typed(
+              name,
+              { base: 'integer' },
+              {
+                migratedFrom: ['r1', 'r2'].map((relationship) => ({
+                  relationship,
+                  attribute: name,
+                })),
+              },
+            ),
+          ),
+        ),
+      ],
+      relationships: [
+        relationship('r1', 'fp', 'fc'),
+        relationship('r2', 'fp', 'fc', { parentKey: 'u' }),
+      ],
+    });
+    await session.script(ddlOf(model));
+    expect((await foreignKeys()).map(({ name }) => name)).toEqual(['fc_r1']);
+    await expect(
+      rows(
+        'ALTER TABLE "fc" ADD FOREIGN KEY ("b", "a") REFERENCES "fp" ("b", "a")',
+      ),
+    ).rejects.toThrow(/ORA-02275/);
   });
 
   test('tables of several schemas, with foreign keys between them', async () => {

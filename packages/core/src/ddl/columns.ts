@@ -335,15 +335,6 @@ export function buildColumn(
     }
   }
   if (value !== undefined) column.default = ddlDefault(value);
-  if (value === '' && column.notNull && dialect.emptyTextIsNull) {
-    issues.push({
-      code: 'empty-default',
-      severity: 'warning',
-      file: place.file,
-      path: own === undefined ? at : `${at}/default`,
-      message: `${object}: an empty text is NULL in ${dialect.id}, so a row that leaves this NOT NULL column to its default is refused`,
-    });
-  }
   const built: BuiltColumn = { column, keyable: type?.keyable ?? true };
   if (type !== undefined) {
     built.compared =
