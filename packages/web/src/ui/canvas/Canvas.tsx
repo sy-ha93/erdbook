@@ -348,11 +348,13 @@ function Flow({
   useEffect(() => {
     if (wasAlone.current === alone) return;
     wasAlone.current = alone;
+    // Read now: the end of a pan just let go is told of late, and would be
+    // kept as this side's.
+    const viewport = viewports.saved(tabKey);
     const end = begin();
     let second = 0;
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
-        const viewport = viewports.saved(tabKey);
         applyNow.current(
           viewport === undefined
             ? { kind: 'open' }

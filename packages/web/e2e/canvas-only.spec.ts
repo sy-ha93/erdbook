@@ -129,8 +129,18 @@ test.describe('보기 옵션과 ERD만 보기', () => {
     await page.mouse.move(box.width / 2 + 50, box.height - 80, { steps: 3 });
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('top-bar')).toBeHidden();
+    // Let go and Escape in one breath: React Flow tells of a pan's end a
+    // moment later, when the view before is what is to be kept.
+    await page.evaluate(() => {
+      const released = { bubbles: true, view: window, buttons: 0 };
+      const target = document.querySelector('.react-flow__pane')!;
+      target.dispatchEvent(new PointerEvent('pointerup', released));
+      target.dispatchEvent(new MouseEvent('mouseup', released));
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
     await page.mouse.up();
-    await page.keyboard.press('Escape');
     await expect(page.getByTestId('top-bar')).toBeVisible();
     expect(await place(page)).toBe(before);
   });
