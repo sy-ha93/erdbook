@@ -31,10 +31,11 @@ const pathOf = ({ schema, name }: Place): string[] => [
   name,
 ];
 
-const renameKey = (table: Place, key: AlterKey, to: string): string =>
+const renameKey = (table: Place, key: AlterKey, to: string): string[] => [
   key.kind === 'index'
     ? rename([...pathOf(table), key.name], to, 'INDEX')
-    : rename([pathOf(table)[0]!, key.name], to, 'OBJECT');
+    : rename([pathOf(table)[0]!, key.name], to, 'OBJECT'),
+];
 
 /** The server names a default itself, so its name is asked for. */
 const dropDefault = (table: Place, name: string): string =>
@@ -330,6 +331,12 @@ export const sqlserverAlter: AlterWords = {
       ? ''
       : schema,
   movesApart: true,
+  countsOnce: { counts: isIdentity, stops: false },
+  // The two must have one type.
+  linkType: (type) =>
+    wholeType(
+      bareType(type.replace(/\s+masked\s+with\s*\(.*\)/i, '')),
+    ).toLowerCase(),
   keepsCounting: true,
   impliedSize: new Map(),
   nameKey: sqlserver.nameKey,

@@ -35,7 +35,7 @@ import {
 import { openSides } from './sides.js';
 
 export const REPORT_USAGE =
-  'Usage: erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver>]';
+  'Usage: erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver|oracle>]';
 
 /** The first line, by which a CI job finds the comment it wrote before. */
 const MARKER = '<!-- erdbook-report -->';
@@ -349,14 +349,17 @@ function modelParts(
   } else {
     const named = (model.manifest?.data.targets ?? []).map(({ dbms }) => dbms);
     const targets = named.flatMap((dbms): ExportDialect[] =>
-      dbms === 'mysql' || dbms === 'postgresql' || dbms === 'sqlserver'
+      dbms === 'mysql' ||
+      dbms === 'postgresql' ||
+      dbms === 'sqlserver' ||
+      dbms === 'oracle'
         ? [dbms]
         : [],
     );
     if (named.length === 0) targets.push('postgresql');
     if (targets.length === 0 && given === undefined) {
       parts.push(
-        `**ALTER**: no draft, as it is written for MySQL, PostgreSQL and SQL Server only.`,
+        `**ALTER**: no draft, as it is written for MySQL, PostgreSQL, SQL Server and Oracle only.`,
       );
     }
     for (const dialect of new Set(given ? [given] : targets)) {

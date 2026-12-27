@@ -146,7 +146,7 @@ macOS는 Ctrl 대신 Cmd다.
   - PNG: 문서와 메신저에 붙이기 좋다. 아주 큰 모델은 줄어들어 글자가 작다.
   - PDF: "PDF로 인쇄"를 누르고 인쇄 창의 대상에서 "PDF로 저장"을 고른다. 한 장에 모두 담긴다.
 - **HTML 뷰어**: 볼 수만 있는 파일 하나를 만든다. 받은 사람은 설치 없이 아무 브라우저에서 연다. 모든 엔터티와 속성, 정의가 들어 있으니 보낼 곳을 확인한다. 받은 사람에게는 [뷰어 매뉴얼](./viewer.md)을 함께 알려 준다.
-  - SQL Server와 Oracle은 DBML이 아직 안 된다. Oracle은 `ALTER` 초안도 아직이다. Oracle의 DDL은 `DBMS_METADATA.GET_DDL`의 결과를 그대로 넣으면 된다.
+  - SQL Server와 Oracle은 DBML이 아직 안 된다. Oracle의 DDL은 `DBMS_METADATA.GET_DDL`의 결과를 그대로 넣으면 된다.
 - **가져오기**: 시작 화면의 "DDL·DBML에서 만들기"나, "내보내기" 안의 "가져오기".
   1. DDL이나 DBML을 붙여넣거나 파일을 고른다. SQL Server는 SSMS의 "스크립트 생성"으로 받은 파일이면 된다.
   2. "내용 확인"을 눌러 만들 테이블의 수와 읽지 못한 문장을 본다.

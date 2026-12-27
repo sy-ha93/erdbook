@@ -12,7 +12,7 @@ const SHOP = fileURLToPath(
   new URL('../../../format/v0/examples/shop', import.meta.url),
 );
 const USAGE =
-  'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver>';
+  'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle>';
 
 let repo = '';
 let shop = '';
@@ -81,6 +81,12 @@ describe('erdbook export alter', () => {
     expect(out.join('\n')).toContain('ALTER COLUMN [EMAIL] nvarchar(100) ');
   });
 
+  test('oracle', async () => {
+    const { code, out } = await run('main', shop, '--dialect', 'oracle');
+    expect(code).toBe(0);
+    expect(out.join('\n')).toContain('MODIFY ("EMAIL" varchar2(100 char))');
+  });
+
   test('two folders, and nothing to change', async () => {
     const { code, out, err } = await run(SHOP, SHOP, '--dialect=mysql');
     expect({ code, err }).toEqual({ code: 0, err: [] });
@@ -106,7 +112,7 @@ describe('erdbook export alter', () => {
     [['main'], USAGE],
     [['a', 'b', 'c', '--dialect', 'mysql'], USAGE],
     [['--dialect', 'mysql'], USAGE],
-    [['main', '--dialect', 'oracle'], `Unknown dialect: oracle. ${USAGE}`],
+    [['main', '--dialect', 'sqlite'], `Unknown dialect: sqlite. ${USAGE}`],
   ])('%j is a usage error', async (args, line) => {
     expect(await run(...args)).toEqual({ code: 2, out: [], err: [line] });
   });

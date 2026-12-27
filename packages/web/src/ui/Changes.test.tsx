@@ -79,6 +79,8 @@ describe('변경안 (F14)', () => {
     );
     click('alter-dialect-mysql');
     expect(text()).toContain('MODIFY COLUMN `EMAIL` varchar(100)');
+    click('alter-dialect-oracle');
+    expect(text()).toContain('MODIFY ("EMAIL" varchar2(100 char))');
     click('alter-dialect-sqlserver');
     expect(text()).toContain('ALTER COLUMN [EMAIL] nvarchar(100)');
     click('alter-close');

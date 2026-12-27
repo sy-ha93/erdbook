@@ -1,14 +1,10 @@
 import { ddlAlter, type ReadonlyModel } from '@erdbook/core';
 import { useMemo, useState } from 'react';
 import { alterWarningText } from '../../view/alter';
-import {
-  exportDialectOf,
-  alterDialectFor,
-  type AlterDialect,
-} from '../../view/ddl';
+import { exportDialectOf, type ExportDialect } from '../../view/ddl';
 import { problemText } from '../../view/issue-text';
 import { Segment } from '../Segment';
-import { download, ALTER_DIALECTS, useCopy } from './Ddl';
+import { download, ALL_DIALECTS, useCopy } from './Ddl';
 import { Modal } from './Modal';
 
 /** The most warnings and errors listed; the rest are counted. */
@@ -24,16 +20,16 @@ export function AlterDialog({
   after: ReadonlyModel;
   onClose: () => void;
 }) {
-  const [dialect, setDialect] = useState<AlterDialect>(() =>
-    alterDialectFor(exportDialectOf(after)),
+  const [dialect, setDialect] = useState<ExportDialect>(() =>
+    exportDialectOf(after),
   );
   return (
     <Modal testId="dialog-alter" wide title="ALTER 초안" onEscape={onClose}>
       <div className="ddl-bar">
-        <Segment<AlterDialect>
+        <Segment<ExportDialect>
           label="DBMS"
           prefix="alter-dialect"
-          choices={ALTER_DIALECTS}
+          choices={ALL_DIALECTS}
           value={dialect}
           onChoose={setDialect}
         />
@@ -57,7 +53,7 @@ function Draft({
 }: {
   before: ReadonlyModel;
   after: ReadonlyModel;
-  dialect: AlterDialect;
+  dialect: ExportDialect;
   onClose: () => void;
 }) {
   const { text, statements, commented, warnings, issues } = useMemo(

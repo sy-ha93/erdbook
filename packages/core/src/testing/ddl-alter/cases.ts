@@ -9,7 +9,7 @@ import type { ReadonlyModel } from '../../model/types.js';
 import { syntheticDdl, syntheticSchema } from '../ddl-import/synthetic.js';
 import { changeAtRandom } from '../random-changes.js';
 
-type Dialect = 'mysql' | 'postgresql' | 'sqlserver';
+type Dialect = 'mysql' | 'postgresql' | 'sqlserver' | 'oracle';
 
 /** Whether the model has DDL, and MySQL takes it: one counting column at most, which starts a key, and no text is in one. */
 function loads(model: ReadonlyModel, dialect: Dialect): boolean {
@@ -17,7 +17,7 @@ function loads(model: ReadonlyModel, dialect: Dialect): boolean {
   exportPhysical(model, ddlDialects[dialect], ({ tables }) => {
     fits = true;
     if (dialect === 'postgresql') return '';
-    if (dialect === 'sqlserver') {
+    if (dialect === 'sqlserver' || dialect === 'oracle') {
       // One counting column in a table, and no key over 900 bytes or (max).
       fits = tables.every(
         (table) =>
@@ -50,24 +50,28 @@ export function versions(
   dialect: Dialect,
   seed: number,
 ): { before: ReadonlyModel; after: ReadonlyModel } {
-  const written = dialect === 'sqlserver' ? 'mysql' : dialect;
+  const apart = dialect === 'sqlserver' || dialect === 'oracle';
+  const written = apart ? 'mysql' : dialect;
   let { model } = importDdl(
     syntheticDdl(syntheticSchema(seed, 12), written),
     written,
     { subjectAreas: false },
   );
-  if (dialect === 'sqlserver') {
+  if (apart) {
     ({ model } = importDdl(ddlOf(model!, dialect), dialect, {
       subjectAreas: false,
     }));
   }
   const before = model!;
   const editor = createEditor(before);
-  /** What SQL Server cannot alter is left as it is, so the two would differ. */
+  /** What the DBMS cannot alter is left as it is, so the two would differ. */
   const alters = (model: ReadonlyModel) =>
-    dialect !== 'sqlserver' ||
+    !apart ||
     [ddlAlter(before, model, dialect), ddlAlter(model, before, dialect)].every(
-      ({ warnings }) => !warnings.some(({ code }) => code === 'not-altered'),
+      ({ warnings }) =>
+        !warnings.some(
+          ({ code }) => code === 'not-altered' || code === 'table-not-moved',
+        ),
     );
   expect(
     changeAtRandom(

@@ -25,6 +25,8 @@ export function alterWarningText(warning: AlterWarning): string {
       return `${at}: ${from}에서 ${to}(으)로 길어집니다. 있는 값의 오른쪽에 0이 붙습니다`;
     case 'converted':
       return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 오류 없이 모양이 바뀌거나 일부가 사라지는 값이 있고, 바꿀 수 없는 값이 있으면 실패합니다`;
+    case 'needs-empty':
+      return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 이 DBMS는 컬럼에 값이 하나라도 있으면 거부합니다. 값이 있으면 새 컬럼을 만들어 옮기세요`;
     case 'type-changed':
       return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 바꿀 수 없는 값이 있으면 실패합니다`;
     case 'add-unique':
@@ -38,9 +40,11 @@ export function alterWarningText(warning: AlterWarning): string {
     case 'not-altered':
       return from === ''
         ? `${at}: IDENTITY 없이 더합니다. 없어질 IDENTITY 컬럼이 아직 테이블에 있습니다`
-        : `${at}: ${from}에서 ${to}(으)로 바꾸지 못해 그대로 두었습니다. SQL Server가 그렇게 고치지 않거나, 외래 키로 이어진 컬럼이 그대로 남기 때문입니다. 컬럼이나 테이블을 새로 만들어 옮기세요`;
+        : `${at}: ${from}에서 ${to}(으)로 바꾸지 못해 그대로 두었습니다. DBMS가 그렇게 고치지 않거나, 외래 키로 이어진 컬럼이 그대로 남기 때문입니다. 컬럼이나 테이블을 새로 만들어 옮기세요`;
     case 'key-not-made':
       return `${at}: 만들지 않았습니다. 이 키의 컬럼을 바꾸지 못했습니다`;
+    case 'table-not-moved':
+      return `${from}: 스키마가 바뀌어 ${to}(으)로 옮겨야 하지만, 이 DBMS는 테이블을 다른 스키마로 옮기지 못합니다. 빈 테이블을 새로 만듭니다. 외래 키를 달기 전에 행을 옮기세요`;
     case 'name-in-use':
       return `${at}: 다른 것이 이 이름을 씁니다. 없어질 것의 이름을 ${to}(으)로 바꿔 두었습니다`;
     case 'prerequisite':

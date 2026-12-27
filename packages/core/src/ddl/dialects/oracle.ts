@@ -337,6 +337,16 @@ function addForeignKey(foreignKey: DdlForeignKey): string[] {
       ];
 }
 
+/** What the `ALTER` draft writes the same way (`ddl-alter/oracle.ts`). */
+export const oracleWords = {
+  quote,
+  qualified,
+  list,
+  literal,
+  defaultText,
+  columnLine,
+} as const;
+
 /** The built-in Oracle dialect (`docs/specs/ddl-oracle.md`). */
 export const oracle: DdlDialect = {
   id: 'oracle',

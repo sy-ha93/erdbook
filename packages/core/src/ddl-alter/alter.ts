@@ -1,5 +1,4 @@
 import { ddlDialects } from '../ddl/dialects/index.js';
-import { isIdentity } from '../ddl/dialects/sqlserver-type.js';
 import { exportPhysical } from '../ddl/export.js';
 import { CascadePaths } from '../ddl/cascades.js';
 import { utf8Length } from '../ddl/names.js';
@@ -58,7 +57,7 @@ const sameList = (a: readonly string[], b: readonly string[]) =>
 export function ddlAlter(
   before: ReadonlyModel,
   after: ReadonlyModel,
-  dialect: 'mysql' | 'postgresql' | 'sqlserver',
+  dialect: 'mysql' | 'postgresql' | 'sqlserver' | 'oracle',
 ): DdlAlter {
   const of = (model: ReadonlyModel) => {
     let side: AlterSide = { tables: [], foreignKeys: [] };
@@ -110,7 +109,7 @@ class Draft {
 
   constructor(
     private readonly words: AlterWords,
-    private readonly dialect: 'mysql' | 'postgresql' | 'sqlserver',
+    private readonly dialect: 'mysql' | 'postgresql' | 'sqlserver' | 'oracle',
   ) {}
 
   warn(
@@ -170,6 +169,7 @@ class Draft {
       ({ id }) => id,
       ({ table }) => this.#key(table),
     );
+    if (words.staysInSchema) this.#apart(tables, before, after);
     const pairs = pairsOf(tables.pairs, after.foreignKeys, words);
     keepKeyNames(before, after, pairs, words);
     const laterOf = new Map(pairs.map((pair) => [pair.before.key, pair]));
@@ -217,7 +217,7 @@ class Draft {
       for (const { from, to } of aside) {
         there.push(to);
         const key = keys.find(({ name }) => name === from.name)!;
-        this.#run(words.renameKey(table, key, to.name));
+        this.#run(...words.renameKey(table, key, to.name));
       }
     }
     const tablesAside = this.#aside(
@@ -268,7 +268,7 @@ class Draft {
       for (const [x, y] of renameKeys) {
         // A constraint's goes with the foreign keys' below: one group.
         if (words.renamesForeignKey && x.kind !== 'index') continue;
-        this.#run(words.renameKey(table, x, y.name));
+        this.#run(...words.renameKey(table, x, y.name));
       }
     }
     for (const { table, key } of after.tables) {
@@ -316,7 +316,7 @@ class Draft {
     const old = new Set(pairs.map(({ after: { key } }) => key));
     for (const { key, again } of links.add) {
       const label = labelOf(key.table);
-      if (!joins(key, pairs)) {
+      if (!joins(key, pairs, words)) {
         this.warn(
           'key-not-made',
           label,
@@ -335,6 +335,38 @@ class Draft {
       }
       this.#run(...ddlDialects[this.dialect].addForeignKey(key));
     }
+  }
+
+  /** A table whose schema changes is a removed one and a new one. */
+  #apart(
+    tables: {
+      pairs: [AlterTable, AlterTable][];
+      removed: AlterTable[];
+      added: AlterTable[];
+    },
+    before: AlterSide,
+    after: AlterSide,
+  ): void {
+    const { schemaOf } = this.words;
+    const stays = ([x, y]: [AlterTable, AlterTable]) =>
+      schemaOf(x.table.schema) === schemaOf(y.table.schema);
+    const apart = tables.pairs.filter((pair) => !stays(pair));
+    if (apart.length === 0) return;
+    for (const [x, y] of apart) {
+      this.warn(
+        'table-not-moved',
+        y.label,
+        `${x.label} should become ${y.label}; ${this.dialect} moves no table to another schema, so a new one without rows is made: copy the rows before its foreign keys`,
+        { from: x.label, to: y.label },
+      );
+    }
+    const pairs = tables.pairs.filter(stays);
+    const [had, has] = [0, 1].map(
+      (side) => new Set(pairs.map((pair) => pair[side as 0 | 1])),
+    );
+    tables.pairs = pairs;
+    tables.removed = before.tables.filter((one) => !had!.has(one));
+    tables.added = after.tables.filter((one) => !has!.has(one));
   }
 
   /** Which name it is for the DBMS. */
@@ -443,13 +475,15 @@ class Draft {
     }
   }
 
-  /** SQL Server: a table counts in one column, and a column goes on counting until it is dropped. */
+  /** Where a table counts in one column, one that goes on counting until it is dropped is in the way. */
   #countsOnce({ before, after, changes, added, removed }: TablePair) {
-    if (this.dialect !== 'sqlserver') return added;
-    const counts = ({ type }: DdlColumn) => isIdentity(type);
+    const { countsOnce } = this.words;
+    if (countsOnce === undefined) return added;
+    const counts = ({ type }: DdlColumn) => countsOnce.counts(type);
     const stays =
       removed.some(counts) ||
-      changes.some(({ before: x, after: y }) => counts(x) && !counts(y));
+      (!countsOnce.stops &&
+        changes.some(({ before: x, after: y }) => counts(x) && !counts(y)));
     if (!stays || !before.table.columns.some(counts)) return added;
     return added.map((column) => {
       if (!counts(column)) return column;
@@ -514,7 +548,8 @@ class Draft {
           );
         }
       }
-      if (notNull && required(table, y) && !limit?.whole) {
+      const newly = notNull && !required(before.table, x);
+      if (newly && required(table, y) && !limit?.whole) {
         this.warn(
           'set-not-null',
           label,
@@ -588,7 +623,8 @@ class Draft {
   #dropColumns(pair: TablePair, aside: readonly Aside[]): void {
     const { label, table } = pair.after;
     // A computed column holds the columns it reads.
-    const computed = ({ type }: DdlColumn) => Number(/^\s*as\b/i.test(type));
+    const computed = ({ type }: DdlColumn) =>
+      Number(/^\s*as\b|\bas\s*\(/i.test(type));
     const removed = [...pair.removed].sort((x, y) => computed(y) - computed(x));
     for (const column of removed) {
       const name = laterName(column, aside);
@@ -862,7 +898,10 @@ function pairOf(
     unmade: [],
     changes: columns.flatMap(([x, y]) => {
       const type = words.typeKey(x.type) !== words.typeKey(y.type);
-      const notNull = required(before.table, x) !== required(after.table, y);
+      const { ownNotNull } = words;
+      const notNull =
+        required(before.table, x) !== required(after.table, y) ||
+        (ownNotNull !== undefined && ownNotNull(x) !== ownNotNull(y));
       const limit =
         type || notNull ? (words.limit(x, y) ?? stays.get(y.name)) : undefined;
       const change: ColumnChange = {
@@ -966,7 +1005,7 @@ function pairsOf(
           const left = columnNow(pairs, one.table, one.name);
           const goes = columnNow(pairs, other.table, other.name);
           if (!left?.limit?.whole || !goes?.type || goes.limit?.whole) continue;
-          const bare = (column: DdlColumn) => bareOf(column.type);
+          const bare = (column: DdlColumn) => bareOf(words, column.type);
           if (bare(goes.before) === bare(goes.after)) continue;
           if (bare(left.before) !== bare(goes.before)) continue;
           const pair = pairs.findIndex(({ changes }) => changes.includes(goes));
@@ -983,7 +1022,11 @@ function pairsOf(
 }
 
 /** Whether the foreign key can be made, with the columns that were left as they are. */
-function joins(key: DdlForeignKey, pairs: readonly TablePair[]): boolean {
+function joins(
+  key: DdlForeignKey,
+  pairs: readonly TablePair[],
+  words: AlterWords,
+): boolean {
   const parent = pairs.find(
     ({ after }) => after.key === placeKey(key.references),
   );
@@ -1006,15 +1049,16 @@ function joins(key: DdlForeignKey, pairs: readonly TablePair[]): boolean {
     const [x, y] = [typeOf(child), typeOf(other)];
     const left = child?.limit?.whole ? child : other!;
     // The one that does not change has the type the other should have got.
-    return bareOf(x ?? left.after.type) === bareOf(y ?? left.after.type);
+    return (
+      bareOf(words, x ?? left.after.type) ===
+      bareOf(words, y ?? left.after.type)
+    );
   });
 }
 
-/** What two columns of a foreign key must have the same (SQL Server). */
-const bareOf = (type: string): string =>
-  alterWords.sqlserver
-    .bareType(type.replace(/\s+masked\s+with\s*\(.*\)/i, ''))
-    .toLowerCase();
+/** What two columns of a foreign key must have the same. */
+const bareOf = (words: AlterWords, type: string): string =>
+  words.linkType?.(type) ?? words.bareType(type);
 
 /** A key's new name another key has now, or whose own a table takes: dropped and made again instead of renamed. */
 function keepKeyNames(
@@ -1160,6 +1204,7 @@ const CHANGE = {
   'values-cut': 'values are rounded or lose a part, with no error',
   'time-zone': "values are read or written in the session's time zone",
   'zeros-added': 'values get zeros on the right, with no error',
+  'needs-empty': 'it fails if a row has a value in the column',
   converted:
     'values are converted, some change or lose a part with no error, and one that does not convert fails',
   'type-changed': 'a value that does not convert fails',

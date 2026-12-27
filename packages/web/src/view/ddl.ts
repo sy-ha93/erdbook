@@ -15,12 +15,10 @@ import {
   type ReadonlyModel,
 } from '@erdbook/core';
 
-/** The dialects altered and written as DBML (ddl-screen FR-01). */
+/** The dialects written as DBML (ddl-screen FR-01). */
 export type Dialect = 'postgresql' | 'mysql';
-/** The dialects whose DDL is written and read. */
+/** The dialects whose DDL is written, read and altered. */
 export type ExportDialect = keyof typeof ddlDialects;
-/** Those the `ALTER` draft is written in. */
-export type AlterDialect = Exclude<ExportDialect, 'oracle'>;
 
 const isDialect = (name: string): name is Dialect =>
   name === 'postgresql' || name === 'mysql';
@@ -39,10 +37,6 @@ export function exportDialectOf(
   }
   return 'postgresql';
 }
-
-/** The dialect of the `ALTER` draft when the model's is `dialect`. */
-export const alterDialectFor = (dialect: ExportDialect): AlterDialect =>
-  dialect === 'oracle' ? 'postgresql' : dialect;
 
 /** The dialect DBML is written in when the DDL's is `dialect`. */
 export const dbmlDialectFor = (dialect: ExportDialect): Dialect =>

@@ -6,7 +6,7 @@ Oracle을 더하는 일의 둘째 단계다([전체와 내보내기](./ddl-oracl
 
 - `importDdl(글, 'oracle')`, `erdbook import ddl <file> --dialect oracle`, 화면의 "DDL·DBML에서 만들기"와 "DB와 합치기"(`planDdlMerge`, `ddlMergeCommand`).
 - `DBMS_METADATA.GET_DDL`의 결과, SQL Developer의 내보내기, 손으로 쓴 SQL*Plus 스크립트를 읽는다. DB에 접속하지 않는다.
-- `ALTER` 초안과 DBML은 아직이다.
+- DBML은 아직이다.
 
 ## 2. 규칙
 
