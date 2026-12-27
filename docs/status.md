@@ -21,7 +21,7 @@
    - 가져오기: erwin XML, ERDCloud·DA#·eXERD, Prisma, Mermaid
    - 내보내기: ORM 스키마, JSON Schema, Flyway·Liquibase
    - 모델링: IDEF1X 표기, 화면에서 서브타입 만들기와 물리 변환, N항 관계, 끄고 켜는 린트 규칙
-   - DBMS: SQLite의 `ALTER` 초안(SQL Server와 Oracle은 DBML만 남았다)
+   - DBMS: SQL Server, Oracle, SQLite의 DBML
    - DB 읽기: 조회문을 사용자가 DB에서 실행하고 그 결과를 붙여 넣어 가져오기(기획 3.4)
    - AI: 정의 초안·정규화 검토 같은 전용 기능
    - Git: GitLab용 PR 보고서 틀(명령은 지금도 된다)
@@ -103,7 +103,16 @@
   - GitHub 저장소가 `sy-ha93/erdbook`이 됐다. 옛 주소는 새 주소로 넘어가지만, PR 보고서의 워크플로는 새 이름으로 고쳐야 한다.
 - **확인할 것**: 없다.
 
-### SQLite 가져오기 (12-28)
+### SQLite `ALTER` 초안 (12-28)
+
+- **알아둘 것**
+  - 비교 화면의 "ALTER 초안"과 `erdbook export alter`, `erdbook report`에서 SQLite를 고를 수 있다.
+  - 타입, NOT NULL, 기본값, 키가 바뀌면 테이블을 새로 만들어 행을 옮긴다. 모델에 없는 트리거, CHECK, COLLATE는 사라지므로 있으면 따로 챙긴다.
+  - 도중에 실패하면 모두 되돌아간다. 큰 테이블은 오래 걸리고 그동안 쓸 수 없다.
+  - 주석(논리명)만 바뀌면 DB를 고치지 않고 알린다.
+- **확인할 것**: 쓰는 SQLite 파일의 사본에 초안을 실행해 본다.
+
+### SQLite 가져오기 (12-28, PR #58)
 
 - **알아야 할 것**
   - `sqlite3 <파일> .schema`의 결과를 "DDL·DBML에서 만들기"나 "DB와 합치기"에 넣는다. DB 파일은 읽지 않는다.
@@ -114,7 +123,7 @@
 ### SQLite 내보내기 (12-27, PR #57)
 
 - **알아야 할 것**
-  - DDL, 엑셀 정의서, Mermaid에서 SQLite를 고를 수 있다. `ALTER` 초안은 아직이다.
+  - DDL, 엑셀 정의서, Mermaid에서 SQLite를 고를 수 있다.
   - 외래 키는 연결할 때마다 `PRAGMA foreign_keys = ON`을 실행해야 검사된다.
   - `varchar(20)`이라고 써도 SQLite는 길이를 검사하지 않는다.
   - 주석은 `CREATE TABLE` 안에 `/* 주문번호 */`로 쓴다. DB에도 남는다.

@@ -59,8 +59,8 @@ erdbook validate ./mydb
 erdbook export ddl ./mydb --dialect mysql > schema.sql
 ```
 
-- 전체 DDL이다. 있는 DB를 고칠 때는 `erdbook export alter <앞 버전> [<폴더>] --dialect <mysql|postgresql|sqlserver|oracle>`로 `ALTER` 초안을 만든다. 버전은 `main`, `HEAD~1` 같은 Git 버전이나 폴더다. 테이블과 컬럼의 `DROP`은 주석이고, 주의는 stderr에 나온다([규칙](../specs/ddl-alter.md)).
-- `--dialect`는 `mysql`, `postgresql`, `sqlserver`, `oracle`이다. `sqlite`는 `export alter`와 `report`에서 아직 안 된다. SQL Server에서 달라지는 것(NULL이 하나뿐인 UNIQUE, `NO ACTION`으로 바뀌는 연쇄)은 경고로 알린다([규칙](../specs/ddl-sqlserver.md)). Oracle과 SQLite에서 달라지는 것은 [Oracle](../specs/ddl-oracle.md)과 [SQLite](../specs/ddl-sqlite.md)에 있다.
+- 전체 DDL이다. 있는 DB를 고칠 때는 `erdbook export alter <앞 버전> [<폴더>] --dialect <mysql|postgresql|sqlserver|oracle|sqlite>`로 `ALTER` 초안을 만든다. 버전은 `main`, `HEAD~1` 같은 Git 버전이나 폴더다. 테이블과 컬럼의 `DROP`은 주석이고, 주의는 stderr에 나온다([규칙](../specs/ddl-alter.md)).
+- `--dialect`는 `mysql`, `postgresql`, `sqlserver`, `oracle`, `sqlite`다. SQL Server에서 달라지는 것(NULL이 하나뿐인 UNIQUE, `NO ACTION`으로 바뀌는 연쇄)은 경고로 알린다([규칙](../specs/ddl-sqlserver.md)). Oracle과 SQLite에서 달라지는 것은 [Oracle](../specs/ddl-oracle.md)과 [SQLite](../specs/ddl-sqlite.md)에 있다.
 - `note:`로 시작하는 줄은 DDL이 만들지 않는 스키마나 타입이다. DB에 먼저 만든다.
 - 경고는 표준 오류로 나온다. 타입을 비슷한 것으로 바꾼 자리를 확인한다.
 - 같은 모델이면 결과가 바이트까지 같다. 저장소에 함께 두고 차이를 볼 수 있다.

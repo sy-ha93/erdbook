@@ -12,7 +12,7 @@ const SHOP = fileURLToPath(
   new URL('../../../format/v0/examples/shop', import.meta.url),
 );
 const USAGE =
-  'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle>';
+  'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle|sqlite>';
 
 let repo = '';
 let shop = '';
@@ -112,7 +112,7 @@ describe('erdbook export alter', () => {
     [['main'], USAGE],
     [['a', 'b', 'c', '--dialect', 'mysql'], USAGE],
     [['--dialect', 'mysql'], USAGE],
-    [['main', '--dialect', 'sqlite'], `Unknown dialect: sqlite. ${USAGE}`],
+    [['main', '--dialect', 'db2'], `Unknown dialect: db2. ${USAGE}`],
   ])('%j is a usage error', async (args, line) => {
     expect(await run(...args)).toEqual({ code: 2, out: [], err: [line] });
   });

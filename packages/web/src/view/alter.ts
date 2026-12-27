@@ -53,6 +53,10 @@ export function alterWarningText(warning: AlterWarning): string {
       return `${at}: 만들지 않았습니다. 이 키의 컬럼을 바꾸지 못했습니다`;
     case 'table-not-moved':
       return `${from}: 스키마가 바뀌어 ${to}(으)로 옮겨야 하지만, 이 DBMS는 테이블을 다른 스키마로 옮기지 못합니다. 빈 테이블을 새로 만듭니다. 외래 키를 달기 전에 행을 옮기세요`;
+    case 'table-remade':
+      return `${table}: 테이블을 새로 만들어 행을 옮깁니다. 모델에 없는 트리거, CHECK, COLLATE, 인덱스는 다시 만들지 않으니, 있으면 따로 챙기세요`;
+    case 'text-only':
+      return `${table}: 주석이나 제약의 이름만 바뀝니다. SQLite는 이것을 테이블의 글에 두어 테이블을 새로 만들어야 하므로 그대로 두었습니다`;
     case 'name-in-use':
       return `${at}: 다른 것이 이 이름을 씁니다. 없어질 것의 이름을 ${to}(으)로 바꿔 두었습니다`;
     case 'prerequisite':

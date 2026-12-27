@@ -1,4 +1,8 @@
+import type { ddlDialects } from '../ddl/dialects/index.js';
 import type { DdlIssue } from '../ddl/types.js';
+
+/** The dialects an `ALTER` is drafted for. */
+export type DdlAlterDialect = keyof typeof ddlDialects;
 
 /** What a person must look at before running the draft. */
 export type AlterWarningCode =
@@ -39,6 +43,10 @@ export type AlterWarningCode =
   | 'key-not-made'
   /** The DBMS moves no table to another schema: a new, empty one is made there. */
   | 'table-not-moved'
+  /** SQLite alters no column or key: a new table takes the rows, and what the model does not know of the earlier goes. */
+  | 'table-remade'
+  /** Only comments or names of constraints change, which SQLite keeps in the table's text: they stay as they are. */
+  | 'text-only'
   /** What makes the values is not written in full. */
   | 'auto-increment'
   /** Another table or column takes a removed one's name: that one is `to` until it is dropped. */
