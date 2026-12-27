@@ -2,6 +2,7 @@ import { mysql, mysqlWords } from '../ddl/dialects/mysql.js';
 import { postgresql, postgresqlWords } from '../ddl/dialects/postgresql.js';
 import type { DdlColumn, DdlForeignKey, DdlTable } from '../ddl/types.js';
 import type { AlterWarningCode } from './types.js';
+import { oracleAlter } from './oracle.js';
 import { sqlserverAlter } from './sqlserver.js';
 import {
   type AlterKey,
@@ -41,6 +42,8 @@ export interface TableChange {
   changes: readonly ColumnChange[];
   added: readonly DdlColumn[];
   addKeys: readonly AlterKey[];
+  /** Keys that stay, under their later names. */
+  keptKeys: readonly AlterKey[];
 }
 
 /** What `ALTER` needs of a DBMS. Statements come without the ending `;`. */
@@ -61,6 +64,10 @@ export interface AlterWords {
   limit(before: DdlColumn, after: DdlColumn): AlterLimit | undefined;
   /** Whether a column left as it is can be in a new key of the kind. */
   keyable?(column: DdlColumn, kind: AlterKey['kind']): boolean;
+  /** The types of the two sides of a foreign key must share this; where it matters. */
+  linkType?(type: string): string;
+  /** NOT NULL by itself where dropping the primary key takes away what it gave. */
+  ownNotNull?(column: DdlColumn): boolean;
   /** Whether the names of these keys are one group in a schema, with the tables', not in a table. */
   keyNamesInSchema(kind: AlterKey['kind']): boolean;
   /** The names of foreign keys are in that group too. */
@@ -73,6 +80,18 @@ export interface AlterWords {
   schemaOf(schema: string | undefined): string;
   /** A table moves to another schema and to another name in two statements. */
   movesApart: boolean;
+  /** No table moves to another schema. */
+  staysInSchema?: true;
+  /** A table counts in one column; `stops`: one there can stop. */
+  countsOnce?: { counts(type: string): boolean; stops: boolean };
+  /** Whether what counts already may be stopped by its new options. */
+  countingAtRisk?(from: string, to: string): boolean;
+  /** A type a table has one column of. */
+  oneInTable?(type: string): boolean;
+  /** Whether the values come from the row's other columns: one can be NULL. */
+  computes?(type: string): boolean;
+  /** A default that gives no value. */
+  emptyDefault?(column: DdlColumn): boolean;
   /** A removed column goes on counting until its `DROP` runs. */
   keepsCounting: boolean;
   /** Length and scale of a type that says none, where the DBMS has some. */
@@ -94,7 +113,7 @@ export interface AlterWords {
   dropKeys(table: DdlTable, keys: readonly AlterKey[]): string[];
   renameTable(from: Place, to: Place): string[];
   renameColumn(table: Place, from: string, to: string): string;
-  renameKey(table: Place, key: AlterKey, to: string): string;
+  renameKey(table: Place, key: AlterKey, to: string): string[];
   renameConstraint(table: Place, from: string, to: string): string;
   dropColumn(table: Place, column: DdlColumn): string;
   /** The comment of a key that stays; `apart`: it costs making the index anew. */
@@ -232,10 +251,11 @@ const postgresqlAlter: AlterWords = {
   ],
   renameColumn: (table, from, to) =>
     `ALTER TABLE ${pg.qualified(table)} RENAME COLUMN ${pg.quote(from)} TO ${pg.quote(to)}`,
-  renameKey: (table, key, to) =>
+  renameKey: (table, key, to) => [
     key.kind === 'index'
       ? `ALTER INDEX ${pg.qualified({ ...place(table), name: key.name })} RENAME TO ${pg.quote(to)}`
       : `ALTER TABLE ${pg.qualified(table)} RENAME CONSTRAINT ${pg.quote(key.name)} TO ${pg.quote(to)}`,
+  ],
   renameConstraint: (table, from, to) =>
     `ALTER TABLE ${pg.qualified(table)} RENAME CONSTRAINT ${pg.quote(from)} TO ${pg.quote(to)}`,
   dropColumn: (table, { name }) =>
@@ -439,8 +459,9 @@ const mysqlAlter: AlterWords = {
   ],
   renameColumn: (table, from, to) =>
     `ALTER TABLE ${my.qualified(table)} RENAME COLUMN ${my.quote(from)} TO ${my.quote(to)}`,
-  renameKey: (table, key, to) =>
+  renameKey: (table, key, to) => [
     `ALTER TABLE ${my.qualified(table)} RENAME INDEX ${my.quote(key.name)} TO ${my.quote(to)}`,
+  ],
   // Never asked: MySQL makes a foreign key anew (`renamesForeignKey`).
   renameConstraint: (table, from) => mysqlAlter.dropForeignKey(table, from),
   dropColumn: (table, { name }) =>
@@ -514,9 +535,10 @@ const mysqlAlter: AlterWords = {
 };
 
 export const alterWords: Readonly<
-  Record<'mysql' | 'postgresql' | 'sqlserver', AlterWords>
+  Record<'mysql' | 'postgresql' | 'sqlserver' | 'oracle', AlterWords>
 > = {
   postgresql: postgresqlAlter,
   mysql: mysqlAlter,
   sqlserver: sqlserverAlter,
+  oracle: oracleAlter,
 };

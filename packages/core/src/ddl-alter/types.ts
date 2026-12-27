@@ -21,6 +21,10 @@ export type AlterWarningCode =
   | 'zeros-added'
   /** Values are converted, some with a loss and no error, or it fails. */
   | 'converted'
+  /** A virtual column computes other values, or into a smaller type: one that does not fit fails when read. */
+  | 'computed-anew'
+  /** Fails when the column has any value. */
+  | 'needs-empty'
   /** Values are converted, or it fails. */
   | 'type-changed'
   /** Fails when rows have the same values. */
@@ -33,6 +37,8 @@ export type AlterWarningCode =
   | 'not-altered'
   /** A key or foreign key is not made: a column of it was left as it is. */
   | 'key-not-made'
+  /** The DBMS moves no table to another schema: a new, empty one is made there. */
+  | 'table-not-moved'
   /** What makes the values is not written in full. */
   | 'auto-increment'
   /** Another table or column takes a removed one's name: that one is `to` until it is dropped. */

@@ -12,7 +12,7 @@ inputs:
     description: Tells the comments of several uses on one pull request apart. By default the path.
     default: ''
   dialect:
-    description: mysql, postgresql or sqlserver. By default the DBMS the model names.
+    description: mysql, postgresql, sqlserver or oracle. By default the DBMS the model names.
     default: ''
   comment:
     description: "'false' writes the job's summary only."

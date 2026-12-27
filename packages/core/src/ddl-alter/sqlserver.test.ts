@@ -189,3 +189,14 @@ test('a type of one’s own that says NULL itself says it once', () => {
     'ALTER COLUMN [a] bigint NULL;',
   );
 });
+
+test('a column that stays for a foreign key’s sake has a partial limit of its own', () => {
+  const { warnings } = draft(
+    `CREATE TABLE p (id smallint CONSTRAINT p_pk PRIMARY KEY); CREATE TABLE c (p_id smallint MASKED WITH (FUNCTION = 'default()') CONSTRAINT c_fk REFERENCES p (id));`,
+    `CREATE TABLE p (id int IDENTITY CONSTRAINT p_pk PRIMARY KEY); CREATE TABLE c (p_id int CONSTRAINT c_fk REFERENCES p (id));`,
+  );
+  expect(warnings.map(({ code }) => code)).toEqual([
+    'not-altered',
+    'not-altered',
+  ]);
+});

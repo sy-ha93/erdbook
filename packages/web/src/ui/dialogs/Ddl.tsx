@@ -24,7 +24,6 @@ import {
   readText,
   type Dialect,
   type ExportDialect,
-  type AlterDialect,
   type Format,
   type ReadText,
   type TextFormat,
@@ -52,17 +51,13 @@ const DIALECTS: readonly { value: Dialect; label: string }[] = [
   { value: 'mysql', label: 'MySQL' },
 ];
 
-/** Those of the `ALTER` draft. */
-export const ALTER_DIALECTS: readonly {
-  value: AlterDialect;
-  label: string;
-}[] = [...DIALECTS, { value: 'sqlserver', label: 'SQL Server' }];
-
-/** Those a DDL is read and the DDL and the workbook are exported in. */
-const ALL_DIALECTS: readonly { value: ExportDialect; label: string }[] = [
-  ...ALTER_DIALECTS,
-  { value: 'oracle', label: 'Oracle' },
-];
+/** Those a DDL is read and altered, and the DDL and the workbook are exported in. */
+export const ALL_DIALECTS: readonly { value: ExportDialect; label: string }[] =
+  [
+    ...DIALECTS,
+    { value: 'sqlserver', label: 'SQL Server' },
+    { value: 'oracle', label: 'Oracle' },
+  ];
 
 export const TEXT_FORMATS = [
   { value: 'ddl', label: 'DDL' },
