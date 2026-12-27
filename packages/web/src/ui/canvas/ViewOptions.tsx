@@ -44,6 +44,14 @@ export function ViewOptions() {
     <div
       className="view-options"
       ref={place}
+      // The focus gone on (Tab, the search) closes it as a press elsewhere does.
+      onBlur={(event) => {
+        if (
+          event.relatedTarget !== null &&
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          setOpen(false);
+      }}
       onKeyDown={(event) => {
         if (!open || event.key !== 'Escape') return;
         event.stopPropagation();
@@ -69,6 +77,8 @@ export function ViewOptions() {
           className="view-options-items"
           id="view-options-items"
           role="group"
+          // A press on its edge keeps the focus, and so Escape, in it.
+          tabIndex={-1}
           aria-label="보기 옵션"
         >
           {options.map(({ id, label, on, set }) => (

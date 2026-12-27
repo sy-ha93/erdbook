@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import { tabMembers } from '../../view/filter';
 import { canvasAlone } from '../canvas-only';
 import { useApp } from '../store-context';
@@ -43,7 +44,15 @@ export function EmptyTab() {
             type="button"
             className="button"
             data-testid="canvas-only-end"
-            onClick={() => setCanvasOnly(false)}
+            onClick={() => {
+              flushSync(() => setCanvasOnly(false));
+              // This button is gone: the focus goes to the tab it is about.
+              document
+                .querySelector<HTMLElement>(
+                  '[data-testid="tab-bar"] [aria-selected="true"]',
+                )
+                ?.focus();
+            }}
           >
             메뉴 다시 보기
           </button>

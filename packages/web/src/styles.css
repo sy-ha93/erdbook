@@ -500,6 +500,7 @@ button {
 .app-shell[data-canvas-only] .top-bar,
 .app-shell[data-canvas-only] .left-panel,
 .app-shell[data-canvas-only] .tab-row,
+.app-shell[data-canvas-only] .legend,
 .app-shell[data-canvas-only] .right-panel > :not(.dialog-backdrop) {
   display: none;
 }
@@ -1461,6 +1462,10 @@ a:focus-visible {
   background: var(--white);
   font-size: 12px;
   line-height: 16px;
+}
+
+.view-options-items:focus {
+  outline: none;
 }
 
 .view-options-items label {
@@ -2760,7 +2765,9 @@ textarea.input {
 .left-panel-content {
   flex: 1;
   min-height: 0;
-  padding: 0 4px 4px;
+  /* The room over it is inside, where a focus ring is not cut off. */
+  margin-top: -4px;
+  padding: 4px;
   overflow-y: auto;
 }
 
