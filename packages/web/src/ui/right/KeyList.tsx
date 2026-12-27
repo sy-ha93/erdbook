@@ -212,8 +212,9 @@ function KeyForm({
       </label>
       <label className="form-field">
         <span className="field-label">DB 주석</span>
-        <input
+        <textarea
           className="input"
+          rows={2}
           data-testid="key-comment"
           value={comment}
           onChange={(event) => setComment(event.target.value)}
