@@ -72,17 +72,20 @@ const RIGHT_PANEL_BORDER = 1;
 
 /**
  * The widest the right panel is drawn in a window `windowWidth` wide: 720,
- * or less so the canvas keeps `CANVAS_MIN_WIDTH` beside the left panel and
- * the right one's border, but never under 320. The
+ * or less so the canvas keeps `CANVAS_MIN_WIDTH` beside the left panel (as
+ * wide as `leftWidth`) and the right one's border, but never under 320. The
  * remembered width is not changed by it; it is cut when drawn (P-44).
  */
-export const rightPanelMaxFor = (windowWidth: number): number =>
+export const rightPanelMaxFor = (
+  windowWidth: number,
+  leftWidth = LEFT_PANEL_WIDTH,
+): number =>
   Math.max(
     RIGHT_PANEL_MIN,
     Math.min(
       RIGHT_PANEL_MAX,
       Math.floor(windowWidth) -
-        LEFT_PANEL_WIDTH -
+        leftWidth -
         CANVAS_MIN_WIDTH -
         RIGHT_PANEL_BORDER,
     ),
@@ -290,6 +293,8 @@ export interface AppState extends AppActions {
   rightPanelWidth: number;
   /** Closed, the right panel is a strip with the button that opens it. */
   rightPanelOpen: boolean;
+  /** The same for the left panel. */
+  leftPanelOpen: boolean;
   remembered: RememberedPicked | null;
   /** The opened folder was lost: watching stopped until it is opened again (FR-07). */
   folderLost: boolean;
@@ -351,9 +356,13 @@ export interface AppState extends AppActions {
   /** Turns the right panel to `tab`, opening it. */
   setRightTab(tab: RightTab): void;
   setRightPanelOpen(open: boolean): void;
-  /** Turns the left panel; the dictionary turns the right one to the checks (F13). */
+  setLeftPanelOpen(open: boolean): void;
+  /** Turns the left panel, opening it; the dictionary turns the right one to the checks (F13). */
   setLeftTab(tab: LeftTab): void;
-  /** Shows a kind of the dictionary, and an item of it over the canvas. */
+  /**
+   * Shows a kind of the dictionary, and an item of it over the canvas (`null`
+   * puts it away). A closed left panel stays closed: the item needs no list.
+   */
   openDictionary(kind: DictionaryKind, item: DictionaryView['item']): void;
   setNames(names: Names): void;
   setLevel(level: Level): void;
@@ -532,6 +541,7 @@ export function createAppStore(deps: AppStoreDeps): AppStore {
       notices: [],
       rightPanelWidth: RIGHT_PANEL_WIDTH,
       rightPanelOpen: true,
+      leftPanelOpen: true,
       remembered: null,
       folderLost: false,
       dropRefused: false,
@@ -767,12 +777,16 @@ export function createAppStore(deps: AppStoreDeps): AppStore {
         set({ rightPanelOpen });
       },
 
+      setLeftPanelOpen(leftPanelOpen) {
+        set({ leftPanelOpen });
+      },
+
       setLeftTab(leftTab) {
-        set(
-          leftTab === 'dictionary'
-            ? { leftTab, rightTab: 'issues' }
-            : { leftTab },
-        );
+        set({
+          leftTab,
+          leftPanelOpen: true,
+          ...(leftTab === 'dictionary' ? { rightTab: 'issues' } : {}),
+        });
       },
 
       openDictionary(kind, item) {

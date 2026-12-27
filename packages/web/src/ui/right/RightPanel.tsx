@@ -1,8 +1,8 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { type KeyboardEvent } from 'react';
 import type { RightTab } from '../../state/store';
 import { DeleteHost } from '../dialogs/Delete';
 import { RolenameHost } from '../dialogs/Rolenames';
-import { ChevronsIcon } from '../icons';
+import { CLOSED_WIDTH, PanelToggle, usePanelToggle } from '../PanelToggle';
 import { useApp } from '../store-context';
 import { useRightPanelWidth } from '../window-width';
 import { AttributesTab } from './AttributesTab';
@@ -10,9 +10,6 @@ import { ChatTab } from './ChatTab';
 import { IssuesTab } from './IssuesTab';
 import { NewEntityForm } from './NewEntityForm';
 import { Resizer } from './Resizer';
-
-/** The closed panel's width: a 24px button with 4px around it. */
-const CLOSED_WIDTH = 32;
 
 const TABS: { tab: RightTab; label: string }[] = [
   { tab: 'attributes', label: '속성' },
@@ -41,17 +38,10 @@ export function RightPanel() {
   const model = useApp((state) => state.loaded?.model);
   const formOpen = newEntity !== null && model !== undefined;
 
-  // The pressed button leaves the page: the focus goes to the other one.
-  const toggle = useRef<HTMLButtonElement>(null);
-  const toggled = useRef(false);
-  useEffect(() => {
-    if (toggled.current) toggle.current?.focus();
-    toggled.current = false;
-  }, [open]);
-  const turn = (next: boolean) => {
-    toggled.current = true;
-    setOpen(next);
-  };
+  const { button, turn } = usePanelToggle(open, setOpen);
+  const toggle = (
+    <PanelToggle side="right" open={open} button={button} onTurn={turn} />
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -72,22 +62,7 @@ export function RightPanel() {
       data-open={open}
       style={{ width: open ? width : CLOSED_WIDTH }}
     >
-      {open ? (
-        <Resizer />
-      ) : (
-        <button
-          ref={toggle}
-          type="button"
-          className="icon-button panel-toggle"
-          data-testid="right-panel-open"
-          aria-label="오른쪽 패널 열기"
-          aria-expanded={false}
-          title="오른쪽 패널 열기"
-          onClick={() => turn(true)}
-        >
-          <ChevronsIcon mirrored />
-        </button>
-      )}
+      {open ? <Resizer /> : toggle}
       <div className="right-panel-body" hidden={!open}>
         <div className="panel-head">
           <div
@@ -113,20 +88,7 @@ export function RightPanel() {
               </button>
             ))}
           </div>
-          {open && (
-            <button
-              ref={toggle}
-              type="button"
-              className="icon-button panel-toggle"
-              data-testid="right-panel-close"
-              aria-label="오른쪽 패널 닫기"
-              aria-expanded
-              title="오른쪽 패널 닫기"
-              onClick={() => turn(false)}
-            >
-              <ChevronsIcon />
-            </button>
-          )}
+          {open && toggle}
         </div>
         <div
           className="panel-content"

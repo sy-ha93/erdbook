@@ -22,6 +22,47 @@ test.describe('사용자 관점 검수 (docs/specs/user-review.md)', () => {
     await expect.poll(ghosts).toBe(before);
   });
 
+  test('both side panels close to a strip, the canvas takes their room, and they stay closed over a reload', async ({
+    page,
+  }) => {
+    await openExample(page);
+    await whenIdle(page);
+    const width = async () =>
+      (await page.getByTestId('canvas').boundingBox())!.width;
+    const before = await width();
+    // Scrolled to its end, the panel keeps its tabs and button in sight, and
+    // its place over a close.
+    await page.setViewportSize({ width: 1280, height: 500 });
+    const content = page.locator('#left-panel-content');
+    const end = await content.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      return element.scrollTop;
+    });
+    expect(end).toBeGreaterThan(0);
+    const button = (await page.getByTestId('left-panel-close').boundingBox())!;
+    const bar = (await page.getByTestId('top-bar').boundingBox())!;
+    expect(button.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+    await page.getByTestId('left-panel-close').click();
+    await page.getByTestId('left-panel-open').click();
+    expect(await content.evaluate((element) => element.scrollTop)).toBe(end);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByTestId('left-panel-close').click();
+    expect(await width()).toBe(before + 300 - 32);
+    await expect(page.getByTestId('tree-all')).toBeHidden();
+    await page.getByTestId('right-panel-close').click();
+    // The right panel's 1px border is inside its strip.
+    expect(await width()).toBe(before + 300 - 32 + 420 + 1 - 32);
+    await whenIdle(page);
+    await page.reload();
+    await expect.poll(async () => (await idleState(page)).status).toBe('ready');
+    await expect(page.getByTestId('left-panel-open')).toBeVisible();
+    await expect(page.getByTestId('right-panel-open')).toBeVisible();
+    // The search opens the left one.
+    await page.keyboard.press('Control+k');
+    await expect(page.getByTestId('search-input')).toBeFocused();
+    await expect(page.getByTestId('tree-all')).toBeVisible();
+  });
+
   test('FR-08: the example opens readable, every box of its first tab in sight where the window allows (U-23)', async ({
     page,
   }) => {

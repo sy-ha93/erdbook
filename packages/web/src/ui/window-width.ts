@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { rightPanelMaxFor } from '../state/store';
+import { LEFT_PANEL_WIDTH, rightPanelMaxFor } from '../state/store';
+import { CLOSED_WIDTH } from './PanelToggle';
+import { useApp } from './store-context';
 
 const subscribe = (changed: () => void) => {
   window.addEventListener('resize', changed);
@@ -18,6 +20,10 @@ export function useRightPanelWidth(stored: number): {
   width: number;
   max: number;
 } {
-  const max = rightPanelMaxFor(useWindowWidth());
+  const left = useApp((state) => state.leftPanelOpen);
+  const max = rightPanelMaxFor(
+    useWindowWidth(),
+    left ? LEFT_PANEL_WIDTH : CLOSED_WIDTH,
+  );
   return { width: Math.min(stored, max), max };
 }

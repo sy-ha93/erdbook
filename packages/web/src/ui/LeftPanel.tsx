@@ -1,10 +1,11 @@
 import { useMemo, type KeyboardEvent } from 'react';
-import type { LeftTab } from '../state/store';
+import { LEFT_PANEL_WIDTH, type LeftTab } from '../state/store';
 import { ChangesPane } from './changes/ChangesPane';
 import { useChangesets } from './changes/use-changesets';
 import { entityList, search, type Hit } from '../view/search';
 import { DictionaryList } from './dictionary/DictionaryList';
 import { EntityList, EntityRow } from './EntityList';
+import { CLOSED_WIDTH, PanelToggle, usePanelToggle } from './PanelToggle';
 import { SchemaFilter } from './SchemaFilter';
 import { SearchBox } from './SearchBox';
 import { useApp } from './store-context';
@@ -19,11 +20,20 @@ const TABS: { tab: LeftTab; label: string }[] = [
 /**
  * The left panel (FR-11, F13): the model's tab with the schema filter, tree,
  * search box, then the list or the results; and the dictionary's.
+ *
+ * Closed, it is a strip with the button that opens it again and how many
+ * changesets wait; what it holds is hidden, not dropped.
  */
 export function LeftPanel() {
   const leftTab = useApp((state) => state.leftTab);
   const setLeftTab = useApp((state) => state.setLeftTab);
+  const open = useApp((state) => state.leftPanelOpen);
+  const setOpen = useApp((state) => state.setLeftPanelOpen);
+  const { button, turn } = usePanelToggle(open, setOpen);
   const waiting = useChangesets();
+  const toggle = (
+    <PanelToggle side="left" open={open} button={button} onTurn={turn} />
+  );
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
@@ -36,43 +46,64 @@ export function LeftPanel() {
       ?.focus();
   };
   return (
-    <aside className="left-panel" data-testid="left-panel">
-      <div
-        className="panel-tabs left-tabs"
-        role="tablist"
-        aria-label="왼쪽 패널"
-        onKeyDown={onKeyDown}
-      >
-        {TABS.map(({ tab, label }) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            id={`left-tab-${tab}`}
-            className="tab-button"
-            data-testid={`left-tab-${tab}`}
-            aria-selected={leftTab === tab}
-            aria-controls="left-panel-content"
-            tabIndex={leftTab === tab ? 0 : -1}
-            onClick={() => setLeftTab(tab)}
-          >
-            {label}
-            {tab === 'changes' && waiting > 0 && (
-              <span
-                className="tab-count"
-                data-testid="changesets-count"
-                aria-label={`기다리는 변경안 ${waiting}개`}
-              >
-                {waiting}
-              </span>
-            )}
-          </button>
-        ))}
+    <aside
+      className="left-panel"
+      data-testid="left-panel"
+      data-open={open}
+      style={{ width: open ? LEFT_PANEL_WIDTH : CLOSED_WIDTH }}
+    >
+      {!open && toggle}
+      {!open && waiting > 0 && (
+        <span
+          className="tab-count"
+          data-testid="left-panel-count"
+          role="img"
+          aria-label={`기다리는 변경안 ${waiting}개`}
+          title={`기다리는 변경안 ${waiting}개`}
+        >
+          {waiting}
+        </span>
+      )}
+      <div className="left-tabs" hidden={!open}>
+        <div
+          className="panel-tabs"
+          role="tablist"
+          aria-label="왼쪽 패널"
+          onKeyDown={onKeyDown}
+        >
+          {TABS.map(({ tab, label }) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              id={`left-tab-${tab}`}
+              className="tab-button"
+              data-testid={`left-tab-${tab}`}
+              aria-selected={leftTab === tab}
+              aria-controls="left-panel-content"
+              tabIndex={leftTab === tab ? 0 : -1}
+              onClick={() => setLeftTab(tab)}
+            >
+              {label}
+              {tab === 'changes' && waiting > 0 && (
+                <span
+                  className="tab-count"
+                  data-testid="changesets-count"
+                  aria-label={`기다리는 변경안 ${waiting}개`}
+                >
+                  {waiting}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        {open && toggle}
       </div>
       <div
         className="left-panel-content"
         id="left-panel-content"
         role="tabpanel"
+        hidden={!open}
         aria-labelledby={`left-tab-${leftTab}`}
       >
         {leftTab === 'model' ? (

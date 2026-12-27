@@ -42,7 +42,7 @@ export function CloseIcon() {
   );
 }
 
-/** Feather's chevrons-right (`mirrored`: chevrons-left): the right panel's close and open. */
+/** Feather's chevrons-right (`mirrored`: chevrons-left): a side panel's close and open. */
 export function ChevronsIcon({ mirrored = false }: { mirrored?: boolean }) {
   return (
     <Icon transform={mirrored ? 'scale(-1 1)' : undefined}>
