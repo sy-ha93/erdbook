@@ -200,7 +200,7 @@ describe('AC-02 기억', () => {
     expect(second.store.getState().rightPanelWidth).toBe(512);
   });
 
-  test('the closed panels are remembered with the folder; open, nothing is written', async () => {
+  test('the closed panels, legend and minimap are remembered with the folder, ERD만 보기 is not; open, nothing is written', async () => {
     const kv = createMemoryKeyValueStore();
     const first = setUpController({ kv });
     harnesses.push(first);
@@ -208,15 +208,26 @@ describe('AC-02 기억', () => {
     await first.openPicked(root);
     first.store.getState().setRightPanelOpen(false);
     first.store.getState().setLeftPanelOpen(false);
+    first.store.getState().setLegendShown(false);
+    first.store.getState().setMinimapShown(false);
+    first.store.getState().setCanvasOnly(true);
     await first.settle();
     const second = await startApp(kv);
     expect(second.store.getState().rightPanelOpen).toBe(false);
-    expect(second.store.getState().leftPanelOpen).toBe(false);
+    expect(second.store.getState()).toMatchObject({
+      leftPanelOpen: false,
+      legendShown: false,
+      minimapShown: false,
+      canvasOnly: false,
+    });
     second.store.getState().setRightPanelOpen(true);
     second.store.getState().setLeftPanelOpen(true);
+    second.store.getState().setLegendShown(true);
+    second.store.getState().setMinimapShown(true);
     await second.settle();
     expect(await kv.get(STATE_KEY)).not.toHaveProperty('rightPanelOpen');
-    expect(await kv.get(STATE_KEY)).not.toHaveProperty('leftPanelOpen');
+    for (const key of ['leftPanelOpen', 'legendShown', 'minimapShown'])
+      expect(await kv.get(STATE_KEY)).not.toHaveProperty(key);
   });
 
   test('AC-02: the names of models read are remembered for the model list', async () => {
@@ -274,6 +285,8 @@ describe('기억의 모양', () => {
       { version: 1, rightPanelWidth: 'wide', models: {} },
       { version: 1, rightPanelOpen: 'no', models: {} },
       { version: 1, leftPanelOpen: 'no', models: {} },
+      { version: 1, legendShown: 0, models: {} },
+      { version: 1, minimapShown: 'no', models: {} },
       { version: 1, models: { a: { tabs: [1] } } },
       { version: 1, models: { a: { tabs: [], schemaFilter: 3 } } },
       {

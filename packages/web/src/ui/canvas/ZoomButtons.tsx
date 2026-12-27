@@ -1,7 +1,13 @@
 import { Panel } from '@xyflow/react';
-import { MinusIcon, PlusIcon } from '../icons';
+import { canvasAlone } from '../canvas-only';
+import { AloneIcon, MinusIcon, PlusIcon } from '../icons';
+import { useApp } from '../store-context';
+import { ViewOptions } from './ViewOptions';
 
-/** The two zoom buttons in the canvas's upper right, so the keyboard can zoom too (FR-14). */
+/**
+ * The buttons in the canvas's upper right: zoom, so the keyboard can too
+ * (FR-14), "ERD만 보기" and, with the bars in sight, "보기 옵션".
+ */
 export function ZoomButtons({
   onZoomIn,
   onZoomOut,
@@ -9,6 +15,8 @@ export function ZoomButtons({
   onZoomIn: () => void;
   onZoomOut: () => void;
 }) {
+  const alone = useApp(canvasAlone);
+  const setCanvasOnly = useApp((state) => state.setCanvasOnly);
   return (
     <Panel position="top-right" className="zoom-buttons">
       <button
@@ -31,6 +39,17 @@ export function ZoomButtons({
       >
         <MinusIcon />
       </button>
+      <button
+        type="button"
+        className="zoom-button"
+        data-testid="canvas-only"
+        aria-label={alone ? '메뉴 다시 보기' : 'ERD만 보기'}
+        title={alone ? '메뉴 다시 보기 (Esc)' : 'ERD만 보기'}
+        onClick={() => setCanvasOnly(!alone)}
+      >
+        <AloneIcon back={alone} />
+      </button>
+      {!alone && <ViewOptions />}
     </Panel>
   );
 }

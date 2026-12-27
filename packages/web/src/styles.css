@@ -495,6 +495,20 @@ button {
   min-height: 0;
 }
 
+/* "ERD만 보기": hidden, not dropped (a form's text stays). The right panel
+   holds the delete and role name dialogs, which must still show. */
+.app-shell[data-canvas-only] .top-bar,
+.app-shell[data-canvas-only] .left-panel,
+.app-shell[data-canvas-only] .tab-row,
+.app-shell[data-canvas-only] .right-panel > :not(.dialog-backdrop) {
+  display: none;
+}
+
+.app-shell[data-canvas-only] .right-panel {
+  width: 0 !important;
+  border-left: none;
+}
+
 .left-panel {
   display: flex;
   flex: none;
@@ -1425,6 +1439,36 @@ a:focus-visible {
   background: var(--white);
   font-size: 12px;
   line-height: 16px;
+}
+
+/* "보기 옵션": its card opens to the left of the button. */
+.view-options {
+  position: relative;
+}
+
+.view-options-items {
+  position: absolute;
+  top: 0;
+  right: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  background: var(--white);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.view-options-items label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+  cursor: pointer;
 }
 
 /* Folded, the card is the toggle's height. */

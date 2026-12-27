@@ -295,6 +295,11 @@ export interface AppState extends AppActions {
   rightPanelOpen: boolean;
   /** The same for the left panel. */
   leftPanelOpen: boolean;
+  /** The canvas's legend and minimap are shown ("보기 옵션"). */
+  legendShown: boolean;
+  minimapShown: boolean;
+  /** "ERD만 보기": the bars and the panels are out of sight. Not remembered. */
+  canvasOnly: boolean;
   remembered: RememberedPicked | null;
   /** The opened folder was lost: watching stopped until it is opened again (FR-07). */
   folderLost: boolean;
@@ -357,6 +362,10 @@ export interface AppState extends AppActions {
   setRightTab(tab: RightTab): void;
   setRightPanelOpen(open: boolean): void;
   setLeftPanelOpen(open: boolean): void;
+  setLegendShown(shown: boolean): void;
+  setMinimapShown(shown: boolean): void;
+  /** What needs a bar or a panel (the search, a tab of theirs) ends it too. */
+  setCanvasOnly(on: boolean): void;
   /** Turns the left panel, opening it; the dictionary turns the right one to the checks (F13). */
   setLeftTab(tab: LeftTab): void;
   /**
@@ -542,6 +551,9 @@ export function createAppStore(deps: AppStoreDeps): AppStore {
       rightPanelWidth: RIGHT_PANEL_WIDTH,
       rightPanelOpen: true,
       leftPanelOpen: true,
+      legendShown: true,
+      minimapShown: true,
+      canvasOnly: false,
       remembered: null,
       folderLost: false,
       dropRefused: false,
@@ -770,7 +782,7 @@ export function createAppStore(deps: AppStoreDeps): AppStore {
       },
 
       setRightTab(rightTab) {
-        set({ rightTab, rightPanelOpen: true });
+        set({ rightTab, rightPanelOpen: true, canvasOnly: false });
       },
 
       setRightPanelOpen(rightPanelOpen) {
@@ -781,10 +793,23 @@ export function createAppStore(deps: AppStoreDeps): AppStore {
         set({ leftPanelOpen });
       },
 
+      setLegendShown(legendShown) {
+        set({ legendShown });
+      },
+
+      setMinimapShown(minimapShown) {
+        set({ minimapShown });
+      },
+
+      setCanvasOnly(canvasOnly) {
+        set({ canvasOnly });
+      },
+
       setLeftTab(leftTab) {
         set({
           leftTab,
           leftPanelOpen: true,
+          canvasOnly: false,
           ...(leftTab === 'dictionary' ? { rightTab: 'issues' } : {}),
         });
       },
@@ -862,6 +887,7 @@ export function createAppStore(deps: AppStoreDeps): AppStore {
           newEntity: { make },
           rightTab: 'attributes',
           rightPanelOpen: true,
+          canvasOnly: false,
         });
       },
 

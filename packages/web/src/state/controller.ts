@@ -902,10 +902,16 @@ export function createController(deps: ControllerDeps): Controller {
       }
     }
     memory.rightPanelWidth = state.rightPanelWidth;
-    if (state.rightPanelOpen) delete memory.rightPanelOpen;
-    else memory.rightPanelOpen = false;
-    if (state.leftPanelOpen) delete memory.leftPanelOpen;
-    else memory.leftPanelOpen = false;
+    // Shown is the default: only what was put away is written.
+    for (const key of [
+      'rightPanelOpen',
+      'leftPanelOpen',
+      'legendShown',
+      'minimapShown',
+    ] as const) {
+      if (state[key]) delete memory[key];
+      else memory[key] = false;
+    }
     const key = JSON.stringify([s.folder.kind, s.folder.name, memory]);
     if (key === lastMemoryKey) return;
     lastMemoryKey = key;
@@ -1321,6 +1327,9 @@ export function createController(deps: ControllerDeps): Controller {
           ),
           rightPanelOpen: s.memory.rightPanelOpen ?? true,
           leftPanelOpen: s.memory.leftPanelOpen ?? true,
+          legendShown: s.memory.legendShown ?? true,
+          minimapShown: s.memory.minimapShown ?? true,
+          canvasOnly: false,
         });
       });
       if (!begun) return;

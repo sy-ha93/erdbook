@@ -38,6 +38,7 @@ import { comparisonOf, shownModel } from '../../view/compare';
 import { lineEnds, neighbors } from '../../view/focus';
 import { boxAt, LINE_REACH, lineAt } from '../../view/hit';
 import { buildView, type CanvasView } from '../../view/view';
+import { canvasAlone } from '../canvas-only';
 import { canEdit } from '../right/editable';
 import { relate } from '../relate';
 import { useApp, useAppStore } from '../store-context';
@@ -162,6 +163,9 @@ function Flow({
   const editable = useApp(canEdit);
   const setZoom = useApp((state) => state.setZoom);
   const tier = useTier();
+  const legendShown = useApp((state) => state.legendShown);
+  const minimapShown = useApp((state) => state.minimapShown);
+  const alone = useApp(canvasAlone);
   const rf = useReactFlow<CanvasNode>();
   const initialized = useNodesInitialized();
   const frame = useRef<HTMLDivElement>(null);
@@ -329,6 +333,35 @@ function Flow({
     fitsSeen.current = fitRequest;
     apply({ kind: 'fit' });
   }, [apply, fitRequest]);
+
+  // "ERD만 보기" opens the drawing anew in the room it gets, and ending it
+  // goes back to where it was. React Flow learns the new size in the first
+  // frame; the move is made in the second.
+  const applyNow = useRef(apply);
+  useEffect(() => {
+    applyNow.current = apply;
+  });
+  const wasAlone = useRef(alone);
+  const beforeAlone = useRef<Viewport | null>(null);
+  useEffect(() => {
+    if (wasAlone.current === alone) return;
+    wasAlone.current = alone;
+    const back = beforeAlone.current;
+    beforeAlone.current = alone ? rf.getViewport() : null;
+    if (!alone && back === null) return;
+    const end = begin();
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (frame.current !== null)
+          applyNow.current(
+            alone || back === null
+              ? { kind: 'open' }
+              : { kind: 'restore', viewport: back },
+          );
+        end();
+      }),
+    );
+  }, [alone, begin, rf]);
 
   // The first screen is drawn two frames after the nodes are known (P-02);
   // again after each read of the model, which may be the one marked loaded.
@@ -520,20 +553,22 @@ function Flow({
             onZoomIn={() => zoomBy(rf.zoomIn)}
             onZoomOut={() => zoomBy(rf.zoomOut)}
           />
-          <Legend />
+          {legendShown && !alone && <Legend />}
           {/* React Flow sets the minimap's own data-testid; ours is around it. */}
-          <div className="minimap-place" data-testid="minimap">
-            <MiniMap
-              pannable
-              position="bottom-right"
-              ariaLabel="미니맵"
-              nodeColor={(node) =>
-                node.type === 'subtype'
-                  ? 'transparent'
-                  : 'var(--erd-ghost-line)'
-              }
-            />
-          </div>
+          {minimapShown && !alone && (
+            <div className="minimap-place" data-testid="minimap">
+              <MiniMap
+                pannable
+                position="bottom-right"
+                ariaLabel="미니맵"
+                nodeColor={(node) =>
+                  node.type === 'subtype'
+                    ? 'transparent'
+                    : 'var(--erd-ghost-line)'
+                }
+              />
+            </div>
+          )}
         </ReactFlow>
       </ConnectContext>
     </div>
