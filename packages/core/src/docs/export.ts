@@ -27,6 +27,7 @@ const DBMS_NAMES: Readonly<Record<DocsDialect, string>> = {
   mysql: 'MySQL',
   postgresql: 'PostgreSQL',
   sqlserver: 'SQL Server',
+  oracle: 'Oracle',
 };
 
 export interface DocsOptions {

@@ -17,8 +17,10 @@ import {
 
 /** The dialects altered and written as DBML (ddl-screen FR-01). */
 export type Dialect = 'postgresql' | 'mysql';
-/** The dialects whose DDL is written and read. */
+/** The dialects whose DDL is written. */
 export type ExportDialect = keyof typeof ddlDialects;
+/** Those whose DDL is read, and altered. */
+export type ReadDialect = Exclude<ExportDialect, 'oracle'>;
 
 const isDialect = (name: string): name is Dialect =>
   name === 'postgresql' || name === 'mysql';
@@ -38,6 +40,10 @@ export function exportDialectOf(
   return 'postgresql';
 }
 
+/** The dialect a DDL is read or altered in when the model's is `dialect`. */
+export const readDialectFor = (dialect: ExportDialect): ReadDialect =>
+  dialect === 'oracle' ? 'postgresql' : dialect;
+
 /** The dialect DBML is written in when the DDL's is `dialect`. */
 export const dbmlDialectFor = (dialect: ExportDialect): Dialect =>
   isDialect(dialect) ? dialect : 'postgresql';
@@ -47,7 +53,7 @@ const SQLSERVER_MARKS =
   /^[ \t]*go[ \t]*\r?$|\bcreate\s+table\s+\[|\]\.\[|\bn(?:var)?char\s*\(|(?<!\bas\s)\bidentity\s*\(\s*-?\d|\buniqueidentifier\b|\bdatetime2\b|\bsp_addextendedproperty\b/im;
 
 /** The DBMS whose own marks a DDL text has: MySQL's are a quoting backtick and a table's engine. */
-export function guessDialect(text: string): ExportDialect {
+export function guessDialect(text: string): ReadDialect {
   if (/`|\bengine\s*=/i.test(text)) return 'mysql';
   return SQLSERVER_MARKS.test(text) ? 'sqlserver' : 'postgresql';
 }
@@ -120,7 +126,7 @@ export interface ReadText {
 export function readText(
   text: string,
   format: 'ddl' | 'dbml',
-  dialect: ExportDialect,
+  dialect: ReadDialect,
   name: string,
 ): ReadText {
   const modelName = name.trim() || 'model';

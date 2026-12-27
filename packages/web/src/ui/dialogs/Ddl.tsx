@@ -24,6 +24,7 @@ import {
   readText,
   type Dialect,
   type ExportDialect,
+  type ReadDialect,
   type Format,
   type ReadText,
   type TextFormat,
@@ -51,11 +52,17 @@ const DIALECTS: readonly { value: Dialect; label: string }[] = [
   { value: 'mysql', label: 'MySQL' },
 ];
 
+/** Those a DDL is read and altered in. */
+export const READ_DIALECTS: readonly { value: ReadDialect; label: string }[] = [
+  ...DIALECTS,
+  { value: 'sqlserver', label: 'SQL Server' },
+];
+
 /** Those the DDL and the workbook are exported in. */
-export const EXPORT_DIALECTS: readonly {
-  value: ExportDialect;
-  label: string;
-}[] = [...DIALECTS, { value: 'sqlserver', label: 'SQL Server' }];
+const EXPORT_DIALECTS: readonly { value: ExportDialect; label: string }[] = [
+  ...READ_DIALECTS,
+  { value: 'oracle', label: 'Oracle' },
+];
 
 export const TEXT_FORMATS = [
   { value: 'ddl', label: 'DDL' },
@@ -847,14 +854,14 @@ function ViewerExport({ bar }: { bar: ReactNode }) {
 
 /** A DDL or DBML given as a text or a file, and what it is taken for. */
 export function useSource(
-  start: ExportDialect,
+  start: ReadDialect,
   /** Anything given anew makes what was read stale. */
   again: () => void,
   onFile?: (name: string) => void,
 ) {
   const [text, setText] = useState('');
   const [format, setFormat] = useState<'ddl' | 'dbml'>('ddl');
-  const [dialect, setDialect] = useState<ExportDialect>(start);
+  const [dialect, setDialect] = useState<ReadDialect>(start);
   const [problem, setProblem] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   /** Counts the files chosen: only the last one is taken. */
@@ -906,7 +913,7 @@ export function useSource(
       setFormat(value);
       anew();
     },
-    setDialect: (value: ExportDialect) => {
+    setDialect: (value: ReadDialect) => {
       setDialect(value);
       anew();
     },
@@ -939,7 +946,7 @@ export function SourceInput({
         <Segment
           label="DBMS"
           prefix="ddl-dialect"
-          choices={source.format === 'dbml' ? DIALECTS : EXPORT_DIALECTS}
+          choices={source.format === 'dbml' ? DIALECTS : READ_DIALECTS}
           value={
             source.format === 'dbml'
               ? dbmlDialectFor(source.dialect)

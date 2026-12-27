@@ -217,6 +217,7 @@ describe('명령 직렬화: 공개 이름', () => {
       'mysql',
       'postgresql',
       'sqlserver',
+      'oracle',
     ]);
     expect(deeplyFrozen(ddlDialects)).toBe(true);
     const dialect: DdlDialect = ddlDialects.postgresql;

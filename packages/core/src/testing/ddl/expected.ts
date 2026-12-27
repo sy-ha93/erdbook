@@ -7,7 +7,7 @@ import type { EntityData, Model } from '../../model/types.js';
  * no dialect function.
  */
 
-export type DbDialect = 'postgresql' | 'mysql' | 'sqlserver';
+export type DbDialect = 'postgresql' | 'mysql' | 'sqlserver' | 'oracle';
 
 /** A column as the catalog shows it. */
 export interface CatalogColumn {
@@ -46,33 +46,44 @@ const BIGINT: Types = {
   postgresql: 'bigint',
   mysql: 'bigint',
   sqlserver: 'int',
+  oracle: 'NUMBER(10,0)',
 };
 const INTEGER: Types = {
   postgresql: 'integer',
   mysql: 'int',
   sqlserver: 'int',
+  oracle: 'NUMBER(10,0)',
 };
 const varchar = (n: number): Types => ({
   postgresql: `character varying(${n})`,
   mysql: `varchar(${n})`,
   sqlserver: `nvarchar(${n})`,
+  oracle: `VARCHAR2(${n} CHAR)`,
 });
 const AMOUNT: Types = {
   postgresql: 'numeric(15,2)',
   mysql: 'decimal(15,2)',
   sqlserver: 'decimal(15,2)',
+  oracle: 'NUMBER(15,2)',
 };
-const DATE: Types = { postgresql: 'date', mysql: 'date', sqlserver: 'date' };
+const DATE: Types = {
+  postgresql: 'date',
+  mysql: 'date',
+  sqlserver: 'date',
+  oracle: 'DATE',
+};
 const DATETIME: Types = {
   postgresql: 'timestamp without time zone',
   mysql: 'datetime',
   sqlserver: 'datetime2(7)',
+  oracle: 'TIMESTAMP(6)',
 };
 // `SPEC`: the raw type `jsonb` in PostgreSQL, the logical `json` in MySQL.
 const SPEC: Types = {
   postgresql: 'jsonb',
   mysql: 'json',
   sqlserver: 'nvarchar(max)',
+  oracle: 'CLOB',
 };
 
 type ExampleColumn = readonly [name: string, types: Types, nullable: boolean];
@@ -336,7 +347,7 @@ export function tableModelForeignKeys(
   linked: string,
 ): CatalogForeignKey[] {
   const actions =
-    dialect !== 'mysql'
+    dialect !== 'mysql' && dialect !== 'oracle'
       ? ['cascade', 'restrict', 'set-null', 'set-default', 'none']
       : ['cascade', 'restrict', 'set-null', 'none'];
   const out: CatalogForeignKey[] = [];
@@ -346,6 +357,9 @@ export function tableModelForeignKeys(
       dialect === 'sqlserver' && action === 'restrict'
         ? NO_ACTION
         : RULES[action]!;
+    // Oracle has no ON UPDATE, and one word for refusing.
+    const oracle = dialect === 'oracle';
+    const onDelete = oracle ? rule.replace('RESTRICT', 'NO ACTION') : rule;
     out.push(
       fk(
         table,
@@ -353,8 +367,8 @@ export function tableModelForeignKeys(
         ['pid'],
         'act_parent',
         ['id'],
-        rule,
-        rule,
+        onDelete,
+        oracle ? 'NO ACTION' : rule,
       ),
     );
   }
@@ -444,6 +458,28 @@ export const TABLE_MODEL_TYPES: Readonly<
     bin_none: 'varbinary(max)',
     j: 'nvarchar(max)',
     u: 'uniqueidentifier',
+  },
+  oracle: {
+    id: 'NUMBER(10,0)',
+    s10: 'VARCHAR2(10 CHAR)',
+    s_none: 'CLOB',
+    i: 'NUMBER(10,0)',
+    d15_2: 'NUMBER(15,2)',
+    d15: 'NUMBER(15,0)',
+    d_none: 'NUMBER',
+    f_none: 'BINARY_DOUBLE',
+    f10: 'FLOAT(10)',
+    f30: 'FLOAT(30)',
+    b: 'NUMBER(1,0)',
+    dt: 'DATE',
+    t_none: 'INTERVAL DAY(1) TO SECOND(6)',
+    t3: 'INTERVAL DAY(1) TO SECOND(3)',
+    ts_none: 'TIMESTAMP(6)',
+    ts6: 'TIMESTAMP(6)',
+    bin16: 'RAW(16)',
+    bin_none: 'BLOB',
+    j: 'CLOB',
+    u: 'RAW(16)',
   },
 };
 

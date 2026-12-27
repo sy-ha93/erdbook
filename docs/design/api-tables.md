@@ -725,6 +725,6 @@
 
 | 필드 | 필수 | 값 |
 | --- | --- | --- |
-| `dialect` | 필수 | "mysql" / "postgresql" / "sqlserver" |
+| `dialect` | 필수 | "mysql" / "postgresql" / "sqlserver" / "oracle" |
 | `startLine` |  | integer |
 | `maxLines` |  | integer |

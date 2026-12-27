@@ -1,4 +1,5 @@
 import type { DdlDialect } from '../types.js';
+import { oracle } from './oracle.js';
 import { mysql } from './mysql.js';
 import { postgresql } from './postgresql.js';
 import { sqlserver } from './sqlserver.js';
@@ -20,8 +21,10 @@ export const ddlDialects: {
   readonly mysql: DdlDialect;
   readonly postgresql: DdlDialect;
   readonly sqlserver: DdlDialect;
+  readonly oracle: DdlDialect;
 } = Object.freeze({
   mysql: frozen(mysql),
   postgresql: frozen(postgresql),
   sqlserver: frozen(sqlserver),
+  oracle: frozen(oracle),
 });

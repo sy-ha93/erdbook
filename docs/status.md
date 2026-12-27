@@ -21,7 +21,7 @@
    - 가져오기: erwin XML, ERDCloud·DA#·eXERD, Prisma, Mermaid
    - 내보내기: ORM 스키마, JSON Schema, Flyway·Liquibase
    - 모델링: IDEF1X 표기, 화면에서 서브타입 만들기와 물리 변환, N항 관계, 끄고 켜는 린트 규칙
-   - DBMS: Oracle, SQLite(SQL Server는 DBML만 남았다)
+   - DBMS: Oracle의 가져오기와 `ALTER` 초안, SQLite(SQL Server는 DBML만 남았다)
    - DB 읽기: 조회문을 사용자가 DB에서 실행하고 그 결과를 붙여 넣어 가져오기(기획 3.4)
    - AI: 정의 초안·정규화 검토 같은 전용 기능
    - Git: GitLab용 PR 보고서 틀(명령은 지금도 된다)
@@ -103,7 +103,16 @@
   - GitHub 저장소가 `sy-ha93/erdbook`이 됐다. 옛 주소는 새 주소로 넘어가지만, PR 보고서의 워크플로는 새 이름으로 고쳐야 한다.
 - **확인할 것**: 없다.
 
-### SQL Server의 `ALTER` 초안 (12-27)
+### Oracle 내보내기 (12-27)
+
+- **알아야 할 것**
+  - DDL, 엑셀, Mermaid의 DBMS로 Oracle을 고를 수 있다. 가져오기, DB와 합치기, `ALTER` 초안은 아직이다.
+  - 이름은 모델에 적힌 그대로 따옴표로 감싼다. 물리명이 소문자면 조회할 때마다 `"order"`처럼 따옴표가 필요하다. 대문자면 필요 없다.
+  - Oracle에 없는 것(`ON UPDATE`, 인덱스 주석, 같은 컬럼의 둘째 인덱스)은 빼고 경고로 알린다. `BOOLEAN`은 19c에 없어 `NUMBER(1)`로 쓴다.
+  - 19c에도 있는 문법만 쓰지만 돌려 본 것은 23뿐이다.
+- **확인할 것**: Oracle을 쓴다면 내보낸 DDL을 실제로 쓰는 버전의 시험용 DB에 넣어 본다.
+
+### SQL Server의 `ALTER` 초안 (12-27, PR #51)
 
 - **알아야 할 것**
   - "ALTER 초안"의 DBMS로 SQL Server를 고를 수 있다. 전체가 한 트랜잭션이라 실패하면 아무것도 바뀌지 않는다.

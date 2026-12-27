@@ -108,10 +108,13 @@ export function ddlPrerequisites(
     types: [...types].sort(),
     sql: sorted
       .map((name) =>
-        sqlserver
-          ? // `CREATE SCHEMA` must be a batch of its own.
-            `IF SCHEMA_ID(N'${name.replaceAll("'", "''")}') IS NULL EXEC(N'CREATE SCHEMA [${name.replaceAll(']', ']]').replaceAll("'", "''")}]');\n`
-          : `CREATE SCHEMA IF NOT EXISTS ${quoted(name)};\n`,
+        dialect.id === 'oracle'
+          ? // A schema is a user. 19c has no `IF NOT EXISTS`.
+            `CREATE USER ${quoted(name)} NO AUTHENTICATION;\nGRANT UNLIMITED TABLESPACE TO ${quoted(name)};\n`
+          : sqlserver
+            ? // `CREATE SCHEMA` must be a batch of its own.
+              `IF SCHEMA_ID(N'${name.replaceAll("'", "''")}') IS NULL EXEC(N'CREATE SCHEMA [${name.replaceAll(']', ']]').replaceAll("'", "''")}]');\n`
+            : `CREATE SCHEMA IF NOT EXISTS ${quoted(name)};\n`,
       )
       .join(''),
   };

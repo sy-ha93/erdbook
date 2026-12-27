@@ -56,7 +56,7 @@ export {
 
 /** The usage of `export ddl` (F06 FR-11). */
 const EXPORT_USAGE =
-  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver>';
+  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle>';
 /** The usage of `import ddl` (F07 FR-13). */
 const IMPORT_USAGE =
   'Usage: erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver> --out <dir> [--no-subject-areas]';

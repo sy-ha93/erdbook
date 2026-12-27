@@ -9,6 +9,7 @@ import type {
 } from '../types.js';
 import { keysIn } from './keys-in.js';
 import { asciiLower, asWritten, trimSpaces, untouchable } from './raw-type.js';
+import { utf8Hex } from './utf8-hex.js';
 
 /** The words of a type that makes its own values. */
 const IDENTITY_WORDS = ['identity'];
@@ -134,34 +135,8 @@ const textDefault = (text: string): string => {
     : `(CAST(${literal(parts[0]!)} AS nvarchar(max)) + ${parts.slice(1).map(literal).join(' + ')})`;
 };
 
-/** The UTF-8 bytes of `text` as `0x…`: a text is not converted to a binary type by itself. */
-function binaryLiteral(text: string): string {
-  let out = '0x';
-  for (const one of text) {
-    const code = one.codePointAt(0)!;
-    const bytes =
-      code < 0x80
-        ? [code]
-        : code < 0x800
-          ? [0xc0 | (code >> 6), 0x80 | (code & 63)]
-          : code < 0x10000
-            ? [
-                0xe0 | (code >> 12),
-                0x80 | ((code >> 6) & 63),
-                0x80 | (code & 63),
-              ]
-            : [
-                0xf0 | (code >> 18),
-                0x80 | ((code >> 12) & 63),
-                0x80 | ((code >> 6) & 63),
-                0x80 | (code & 63),
-              ];
-    for (const byte of bytes) {
-      out += byte.toString(16).toUpperCase().padStart(2, '0');
-    }
-  }
-  return out;
-}
+/** A text is not converted to a binary type by itself. */
+const binaryLiteral = (text: string): string => `0x${utf8Hex(text)}`;
 
 const list = (names: readonly string[]): string => names.map(quote).join(', ');
 

@@ -26,6 +26,9 @@ const MEMBERS = [
   'singleCascadePath',
   'singleNullInUnique',
   'setDefaultNeedsDefault',
+  'oneIndexPerColumns',
+  'noKeyComment',
+  'emptyTextIsNull',
   'nameKey',
   'identifierProblem',
   'mapType',
@@ -81,7 +84,9 @@ const SHAPES: Partial<Record<Member, Check>> = {
     const { table, column, key, unit } = value;
     if (!isCount(table) || !isCount(column)) return undefined;
     if (key !== undefined && !isCount(key)) return undefined;
-    if (unit !== undefined && unit !== 'utf16') return undefined;
+    if (unit !== undefined && unit !== 'utf16' && unit !== 'bytes') {
+      return undefined;
+    }
     return kept({
       table,
       column,
@@ -113,6 +118,9 @@ const SHAPES: Partial<Record<Member, Check>> = {
   singleCascadePath: flag,
   singleNullInUnique: flag,
   setDefaultNeedsDefault: flag,
+  oneIndexPerColumns: flag,
+  noKeyComment: flag,
+  emptyTextIsNull: flag,
 };
 
 /** What each function must return (FR-02), as a copy; `undefined` when it does not. */
@@ -286,6 +294,11 @@ export function checkDialect(
       ...(values.get('setDefaultNeedsDefault') === true && {
         setDefaultNeedsDefault: true,
       }),
+      ...(values.get('oneIndexPerColumns') === true && {
+        oneIndexPerColumns: true,
+      }),
+      ...(values.get('noKeyComment') === true && { noKeyComment: true }),
+      ...(values.get('emptyTextIsNull') === true && { emptyTextIsNull: true }),
       ...(defaultSchema !== undefined && { defaultSchema }),
     },
   };

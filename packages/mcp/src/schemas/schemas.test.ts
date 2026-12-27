@@ -425,7 +425,7 @@ describe('AC-03 코어만 부르는 것: 스키마 동기화 (FR-13의 4)', () =
       additionalProperties: false,
       required: ['dialect'],
       properties: {
-        dialect: { enum: ['mysql', 'postgresql', 'sqlserver'] },
+        dialect: { enum: ['mysql', 'postgresql', 'sqlserver', 'oracle'] },
         startLine: { type: 'integer', minimum: 1, default: 1 },
         maxLines: { type: 'integer', minimum: 1, maximum: 2000, default: 500 },
       },

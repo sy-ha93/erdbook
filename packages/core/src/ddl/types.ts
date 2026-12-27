@@ -22,6 +22,9 @@ export type DdlIssueCode =
   | 'key-column'
   | 'key-type'
   | 'nullable-unique-key'
+  | 'index-not-written'
+  | 'key-comment-not-written'
+  | 'empty-default'
   | 'foreign-key-not-physical'
   | 'foreign-key-type'
   | 'set-null-not-null'
@@ -137,13 +140,13 @@ export interface DdlDialect {
     readonly max: number;
     readonly unit: 'bytes' | 'characters';
   };
-  /** The limits of a comment, in code points unless `unit` says UTF-16 units; none when absent. */
+  /** The limits of a comment, in code points unless `unit` says otherwise; none when absent. */
   readonly commentLimit?: {
     readonly table: number;
     readonly column: number;
     /** None when absent. */
     readonly key?: number;
-    readonly unit?: 'utf16';
+    readonly unit?: 'utf16' | 'bytes';
   };
   /** The groups of names that must differ. A kind of name in no group is not used by this dialect. */
   readonly nameGroups: readonly {
@@ -158,6 +161,12 @@ export interface DdlDialect {
   readonly singleNullInUnique?: true;
   /** A `SET DEFAULT` over a NOT NULL column without a default is refused. */
   readonly setDefaultNeedsDefault?: true;
+  /** A second index over the same columns in the same order is refused, a key's own one too: it is left out, with a warning. */
+  readonly oneIndexPerColumns?: true;
+  /** A key has no comment: one gets a warning. */
+  readonly noKeyComment?: true;
+  /** An empty text is NULL: one as the default of a NOT NULL column gets a warning. */
+  readonly emptyTextIsNull?: true;
   /** The key under which two names are the same name in this DBMS. */
   nameKey(name: string): string;
   /** Why the name cannot be used even quoted (FR-06), or `undefined`. */
