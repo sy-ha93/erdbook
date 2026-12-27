@@ -10,6 +10,7 @@ import { draftAreas } from './build/areas.js';
 import { defaultOf } from './build/defaults.js';
 import {
   dropClashingNames,
+  dropKeyIndexes,
   addSerialKeys,
   buildKeys,
   resolveKeys,
@@ -20,6 +21,7 @@ import { buildEntities } from './build/entities.js';
 import { declaresAutoIncrement } from './build/nullability.js';
 import {
   nextvalCalls,
+  takesNextval,
   takesNextValue,
   restoreSerials,
   unfoldSerial,
@@ -76,7 +78,8 @@ function settingsOf(
   if (
     dialect !== 'mysql' &&
     dialect !== 'postgresql' &&
-    dialect !== 'sqlserver'
+    dialect !== 'sqlserver' &&
+    dialect !== 'oracle'
   ) {
     fail('unknown dialect');
   }
@@ -229,7 +232,10 @@ export function importDdl(
         for (const column of key.columns) inPrimaryKey.add(column);
       }
     }
-    keyed.set(table, imported);
+    keyed.set(
+      table,
+      dialect === 'oracle' ? dropKeyIndexes(imported) : imported,
+    );
   }
   // Steps 3 to 5.
   const typings = new Map<Column, Typing>();
@@ -262,12 +268,13 @@ export function importDdl(
   // Step 6, then 7.
   const links = resolveForeignKeys(remaining, keyed, catalog, dialect, warn);
   if (dialect === 'mysql') dropForeignKeyIndexes(links, keyed, catalog, warn);
-  if (dialect === 'sqlserver') {
+  if (dialect === 'sqlserver' || dialect === 'oracle') {
     dropClashingNames(
       remaining,
       keyed,
       (name) => catalog.columnKey(name),
       warn,
+      dialect === 'sqlserver',
     );
   }
   for (const table of remaining) warnKeyOptions(table, keyed.get(table)!, warn);
@@ -346,7 +353,9 @@ export function importDdl(
         typeof value === 'object' &&
         (dialect === 'postgresql'
           ? nextvalCalls(column.default).length > 0
-          : dialect === 'sqlserver' && takesNextValue(column.default))
+          : dialect === 'sqlserver'
+            ? takesNextValue(column.default)
+            : dialect === 'oracle' && takesNextval(column.default))
       ) {
         warn(
           'sequence-not-imported',

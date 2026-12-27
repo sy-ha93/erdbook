@@ -137,7 +137,9 @@ export function sideOf(
         type: typeOf(attribute),
         notNull: attribute.nullable === false || inPrimary.has(attribute.id),
         default:
-          value === undefined ? undefined : defaultText(ddlDefault(value)),
+          value === undefined
+            ? undefined
+            : defaultText(ddlDefault(value), dialect),
         at,
       };
       table.columns.push(column);
@@ -217,12 +219,18 @@ export function sideOf(
   };
 }
 
-function defaultText(value: ReturnType<typeof ddlDefault>): string {
+function defaultText(
+  value: ReturnType<typeof ddlDefault>,
+  dialect: DdlDialect,
+): string {
   switch (value.kind) {
     case 'string':
       return `'${value.value.replaceAll("'", "''")}'`;
     case 'boolean':
-      return String(value.value);
+      // Oracle's is a number.
+      return dialect.id === 'oracle'
+        ? String(Number(value.value))
+        : String(value.value);
     default:
       return value.text.trim();
   }

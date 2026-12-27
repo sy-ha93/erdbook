@@ -27,7 +27,8 @@ export function buildEntities(
   const spelling = new Map<string, string>();
   const schemaOf = (table: Table): string | undefined => {
     if (table.schema === undefined) return undefined;
-    if (dialect === 'postgresql') return table.schema;
+    // Their quoted names differ by case.
+    if (dialect === 'postgresql' || dialect === 'oracle') return table.schema;
     const key = asciiLower(table.schema);
     // `remaining` is in creation order: the first table gives the spelling.
     if (!spelling.has(key)) spelling.set(key, table.schema);

@@ -16,7 +16,7 @@ import { ddlMergeCommand } from './command.js';
 import { type MergeRename, planDdlMerge } from './plan.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
 
 /** `docs/specs/ddl-merge.md`. */
 
@@ -500,4 +500,56 @@ describe('what is taken and what stays', () => {
     expect(planned).toBeLessThan(2000);
     expect(performance.now() - start).toBeLessThan(8000);
   });
+});
+
+test('oracle: its own DDL and what DBMS_METADATA gives of it change nothing', async () => {
+  const model = await example();
+  const from = (script: string) =>
+    importDdl(script, 'oracle', { subjectAreas: false }).model!;
+  const plan = (next: string) =>
+    lines(planDdlMerge(model, from(next), 'oracle'));
+  expect(plan(read('../ddl/golden/shop.oracle.sql'))).toEqual([]);
+  expect(plan(read('../ddl-import/fixtures/shop.oracle-metadata.sql'))).toEqual(
+    [],
+  );
+});
+
+test('oracle: a type is the same as the server writes it', () => {
+  const plan = (a: string[], b: string[]) => {
+    const from = (types: string[]) =>
+      importDdl(
+        `CREATE TABLE t (${types.map((type, k) => `c${k} ${type}`).join(', ')})`,
+        'oracle',
+        { subjectAreas: false },
+      ).model!;
+    return lines(planDdlMerge(from(a), from(b), 'oracle'));
+  };
+  expect(
+    plan(
+      [
+        'timestamp',
+        'integer',
+        'varchar(3)',
+        'float',
+        'char',
+        'number(10) generated as identity',
+        'timestamp with time zone',
+      ],
+      [
+        'TIMESTAMP (6)',
+        'NUMBER(*,0)',
+        'VARCHAR2(3)',
+        'FLOAT(126)',
+        'CHAR(1)',
+        'NUMBER(10,0) GENERATED ALWAYS AS IDENTITY MINVALUE 1 START WITH 41 CACHE 20',
+        'TIMESTAMP (6) WITH TIME ZONE',
+      ],
+    ),
+  ).toEqual([]);
+  expect(
+    plan(
+      ['varchar2(3)', 'number(5)', 'number generated as identity'],
+      ['varchar2(3 char)', 'number(6)', 'number'],
+    ),
+  ).toHaveLength(3);
 });

@@ -17,10 +17,10 @@ import {
 
 /** The dialects altered and written as DBML (ddl-screen FR-01). */
 export type Dialect = 'postgresql' | 'mysql';
-/** The dialects whose DDL is written. */
+/** The dialects whose DDL is written and read. */
 export type ExportDialect = keyof typeof ddlDialects;
-/** Those whose DDL is read, and altered. */
-export type ReadDialect = Exclude<ExportDialect, 'oracle'>;
+/** Those the `ALTER` draft is written in. */
+export type AlterDialect = Exclude<ExportDialect, 'oracle'>;
 
 const isDialect = (name: string): name is Dialect =>
   name === 'postgresql' || name === 'mysql';
@@ -40,8 +40,8 @@ export function exportDialectOf(
   return 'postgresql';
 }
 
-/** The dialect a DDL is read or altered in when the model's is `dialect`. */
-export const readDialectFor = (dialect: ExportDialect): ReadDialect =>
+/** The dialect of the `ALTER` draft when the model's is `dialect`. */
+export const alterDialectFor = (dialect: ExportDialect): AlterDialect =>
   dialect === 'oracle' ? 'postgresql' : dialect;
 
 /** The dialect DBML is written in when the DDL's is `dialect`. */
@@ -52,9 +52,14 @@ export const dbmlDialectFor = (dialect: ExportDialect): Dialect =>
 const SQLSERVER_MARKS =
   /^[ \t]*go[ \t]*\r?$|\bcreate\s+table\s+\[|\]\.\[|\bn(?:var)?char\s*\(|(?<!\bas\s)\bidentity\s*\(\s*-?\d|\buniqueidentifier\b|\bdatetime2\b|\bsp_addextendedproperty\b/im;
 
+/** What only Oracle's scripts have: its own types and where a table is kept. */
+const ORACLE_MARKS =
+  /\bn?varchar2\s*\(|\bnumber\s*\(\s*[\d*]|"\s+number\b|\bsegment\s+creation\b/i;
+
 /** The DBMS whose own marks a DDL text has: MySQL's are a quoting backtick and a table's engine. */
-export function guessDialect(text: string): ReadDialect {
+export function guessDialect(text: string): ExportDialect {
   if (/`|\bengine\s*=/i.test(text)) return 'mysql';
+  if (ORACLE_MARKS.test(text)) return 'oracle';
   return SQLSERVER_MARKS.test(text) ? 'sqlserver' : 'postgresql';
 }
 
@@ -126,7 +131,7 @@ export interface ReadText {
 export function readText(
   text: string,
   format: 'ddl' | 'dbml',
-  dialect: ReadDialect,
+  dialect: ExportDialect,
   name: string,
 ): ReadText {
   const modelName = name.trim() || 'model';

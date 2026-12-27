@@ -10,7 +10,7 @@ import { importDdl } from './import.js';
 import type { DdlImportDialect } from './types.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
 
 /**
  * AC-14 (FR-15): for each dialect, `importDdl` of the synthetic schema of

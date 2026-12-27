@@ -12,7 +12,7 @@ import { importDdl } from './import.js';
 import type { DdlImport, DdlImportDialect } from './types.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
 
 const pg: Two = 'postgresql';
 const my: Two = 'mysql';

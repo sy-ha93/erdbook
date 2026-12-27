@@ -32,3 +32,5 @@ $c mysql mysql -uroot -perdbook-test -e 'DROP DATABASE <db>'
 Lines that differ on every dump: the text of `\restrict` and `\unrestrict` in `shop.pg_dump.sql`, and the database name (`-- Host: … Database:`) and the time (`-- Dump completed on`) in `shop.mysqldump.sql`.
 
 `shop.ssms.sql` is written by hand in the form SQL Server Management Studio's "Generate Scripts" gives; `sqlserver.dbtest.ts` runs it on a real server.
+
+`shop.oracle-metadata.sql` is what Oracle 23 (`docker-compose.test.yml`) says of `shop.oracle.sql` loaded for a user `SHOP`: `DBMS_METADATA.GET_DDL('TABLE', …)`, `GET_DEPENDENT_DDL('COMMENT', …)` and `GET_DDL('INDEX', …)` of each table and index, with the settings a session starts with, spooled by `sqlplus` (`set long 1000000 longchunksize 1000000 pagesize 0 linesize 32767 trimspool on feedback off heading off`).

@@ -1,5 +1,5 @@
 import { asciiLower } from '../ddl/dialects/raw-type.js';
-import { Brackets, isDefaultSchema } from './cursor.js';
+import { Brackets, foldWord, isDefaultSchema } from './cursor.js';
 import { Lexer, type Token } from './lexer.js';
 import type { DdlImportDialect } from './types.js';
 
@@ -170,6 +170,75 @@ const SQLSERVER_SILENT_ACTIONS: ReadonlySet<string> = new Set([
   'set',
 ]);
 
+/** What Oracle's scripts have besides. */
+const ORACLE_FIRST: ReadonlySet<string> = new Set([
+  'administer',
+  'associate',
+  'audit',
+  'declare',
+  'disassociate',
+  'end',
+  'explain',
+  'flashback',
+  'merge',
+  'noaudit',
+  'purge',
+  'with',
+]);
+
+const ORACLE_CREATE: ReadonlySet<string> = new Set([
+  'cluster',
+  'context',
+  'controlfile',
+  'directory',
+  'edition',
+  'java',
+  'library',
+  'pfile',
+  'pluggable',
+  'profile',
+  'public',
+  'restore',
+  'rollback',
+  'spfile',
+  'synonym',
+]);
+
+/** Oracle: the actions of `ALTER TABLE` on what the model does not hold. The first word tells for the whole statement. */
+const ORACLE_SILENT_ACTIONS: ReadonlySet<string> = new Set([
+  'allocate',
+  'cache',
+  'compress',
+  'deallocate',
+  'disable',
+  'enable',
+  'flashback',
+  'initrans',
+  'inmemory',
+  'lob',
+  'logging',
+  'maxtrans',
+  'minimize',
+  'monitoring',
+  'move',
+  'no',
+  'nocache',
+  'nocompress',
+  'nologging',
+  'nomonitoring',
+  'noparallel',
+  'parallel',
+  'pctfree',
+  'pctused',
+  'read',
+  'result_cache',
+  'row',
+  'set',
+  'shrink',
+  'storage',
+  'upgrade',
+]);
+
 const UNKNOWN = 'not a statement the import reads';
 
 /** The keyword of a word token (ASCII case folded), or `undefined`. */
@@ -291,13 +360,15 @@ export function* splitStatements(
 class Classifier {
   private readonly postgresql: boolean;
   private readonly sqlserver: boolean;
+  private readonly oracle: boolean;
 
   constructor(
     private readonly tokens: StatementTokens,
-    dialect: DdlImportDialect,
+    private readonly dialect: DdlImportDialect,
   ) {
     this.postgresql = dialect === 'postgresql';
     this.sqlserver = dialect === 'sqlserver';
+    this.oracle = dialect === 'oracle';
   }
 
   private word(index: number): string | undefined {
@@ -323,9 +394,11 @@ class Classifier {
         }
         return { type: 'ignored' };
       case 'comment':
-        if (this.postgresql && this.word(1) === 'on') {
+        if ((this.postgresql || this.oracle) && this.word(1) === 'on') {
           const what = this.word(2);
-          return what === 'table' || what === 'column' || what === 'index'
+          return what === 'table' ||
+            what === 'column' ||
+            (what === 'index' && this.postgresql)
             ? this.read('comment-on')
             : { type: 'ignored' };
         }
@@ -333,7 +406,12 @@ class Classifier {
       case 'use':
         // SQL Server's is a database, not a schema.
         if (this.sqlserver) return { type: 'ignored' };
-        if (!this.postgresql) return this.read('use');
+        if (!this.postgresql && !this.oracle) return this.read('use');
+        break;
+      case 'rename':
+        if (this.oracle) {
+          return { type: 'unsupported', label: 'RENAME', at: first.start };
+        }
         break;
       case 'set':
         if (this.postgresql && this.word(1) === 'search_path') {
@@ -344,7 +422,8 @@ class Classifier {
     const word = this.word(0) ?? '';
     if (
       SILENT_FIRST.has(word) ||
-      (this.sqlserver && SQLSERVER_FIRST.has(word))
+      (this.sqlserver && SQLSERVER_FIRST.has(word)) ||
+      (this.oracle && ORACLE_FIRST.has(word))
     ) {
       return { type: 'ignored' };
     }
@@ -395,6 +474,14 @@ class Classifier {
     ) {
       i = 3;
     }
+    while (
+      this.oracle &&
+      ['editionable', 'noneditionable', 'force', 'noforce', 'no'].includes(
+        this.word(i) ?? '',
+      )
+    ) {
+      i += 1;
+    }
     const unsupported = (
       label: string,
       remember?: QualifiedName,
@@ -404,7 +491,14 @@ class Classifier {
         : { type: 'unsupported', label, at: first.start };
 
     let j = i;
-    if (this.word(j) === 'global' || this.word(j) === 'local') j += 1;
+    const place = this.word(j);
+    if (
+      place === 'global' ||
+      place === 'local' ||
+      (place === 'private' && this.oracle)
+    ) {
+      j += 1;
+    }
     if (this.word(j) === 'temporary' || this.word(j) === 'temp') {
       const next = this.tokens.at(j + 1);
       return unsupported(
@@ -436,19 +530,28 @@ class Classifier {
           `CREATE ${asciiUpper(this.tokens.at(kind)!.text)} INDEX`,
         );
       }
+    } else if (this.oracle) {
+      if (this.word(j) === 'bitmap') j += 1;
     } else if (
       !this.postgresql &&
       (this.word(j) === 'fulltext' || this.word(j) === 'spatial')
     ) {
       j += 1;
     }
-    if (this.word(j) === 'index') return this.read('create-index');
+    if (this.word(j) === 'index') {
+      // The server's own index of a LOB column.
+      const made = this.oracle && this.qualifiedName(j + 1)?.name.table;
+      return made && /^SYS_IL.*\$\$$/.test(made)
+        ? { type: 'ignored' }
+        : this.read('create-index');
+    }
 
     const next = this.word(i);
     if (
       next !== undefined &&
       (SILENT_CREATE.has(next) ||
-        (this.sqlserver && SQLSERVER_CREATE.has(next)))
+        (this.sqlserver && SQLSERVER_CREATE.has(next)) ||
+        (this.oracle && ORACLE_CREATE.has(next)))
     ) {
       return { type: 'ignored' };
     }
@@ -464,7 +567,10 @@ class Classifier {
       label += ` ${asciiUpper(after.text)}`;
       name += 1;
     }
-    if (this.sqlserver && next === 'view') {
+    if (
+      (this.sqlserver && next === 'view') ||
+      (this.oracle && (next === 'view' || next === 'materialized'))
+    ) {
       return unsupported(label, this.qualifiedName(name)?.name);
     }
     if (!this.postgresql) return unsupported(label);
@@ -515,13 +621,18 @@ class Classifier {
           if (step === 'below' || step === 'mismatch') break;
           if (step === 'other' && brackets.depth === 0) {
             const word = keyword(token);
-            if (word === 'as' || (!this.postgresql && word === 'select')) {
+            // Oracle's `LOB (…) STORE AS`.
+            const stored = this.oracle && keyword(all[k - 1]) === 'store';
+            if (
+              (word === 'as' && !stored) ||
+              (!this.postgresql && word === 'select')
+            ) {
               return unsupported('CREATE TABLE … AS', name);
             }
           }
         }
       }
-      if (!this.postgresql && this.word(next + 1) === 'like') {
+      if (!this.postgresql && !this.oracle && this.word(next + 1) === 'like') {
         return unsupported('CREATE TABLE … LIKE', name);
       }
       return this.read('create-table');
@@ -557,6 +668,14 @@ class Classifier {
         return this.read('alter-sequence');
       }
     }
+    if (
+      second === 'session' &&
+      this.oracle &&
+      this.word(2) === 'set' &&
+      this.word(3) === 'current_schema'
+    ) {
+      return this.read('use');
+    }
     if (second === 'schema' && this.sqlserver) {
       // `ALTER SCHEMA s TRANSFER t` moves a table.
       return {
@@ -583,6 +702,7 @@ class Classifier {
       if (this.word(at) === 'with') at += 2;
       return SQLSERVER_SILENT_ACTIONS.has(this.word(at) ?? '');
     }
+    if (this.oracle) return ORACLE_SILENT_ACTIONS.has(this.word(at) ?? '');
     const brackets = new Brackets();
     let depth = 0;
     let start = at;
@@ -637,10 +757,10 @@ class Classifier {
     return { name, next: k };
   }
 
-  /** FR-03: postgresql folds unquoted names to lower case; mysql keeps them. */
+  /** FR-03: postgresql and Oracle fold unquoted names; mysql keeps them. */
   private fold(token: Token): string {
     if (token.kind === 'quoted') return token.value!;
-    return this.postgresql ? asciiLower(token.text) : token.text;
+    return foldWord(token.text, this.dialect);
   }
 }
 

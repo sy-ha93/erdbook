@@ -131,8 +131,32 @@ export function addSerialKeys(
   }
 }
 
+/** Whether `key` was written as an index, not as a constraint. */
+const isIndex = ({ written }: ImportedKey): boolean =>
+  /^(?:create|index)$/i.test(written?.first.text ?? '');
+
 /**
- * SQL Server: a unique index is written as a constraint, whose name no other
+ * Oracle: a table has one index on a list of columns at most, so the index on
+ * those of a primary or unique key is the one the key uses, which
+ * `DBMS_METADATA` lists too. It is dropped silently.
+ */
+export function dropKeyIndexes(keys: ImportedKey[]): ImportedKey[] {
+  const ids = new Map<Column, number>();
+  const listOf = ({ columns }: ImportedKey) =>
+    columns
+      .map((column) => {
+        if (!ids.has(column)) ids.set(column, ids.size);
+        return ids.get(column)!;
+      })
+      .join(',');
+  const held = new Set(
+    keys.filter((key) => key.kind !== 'inversion' && !isIndex(key)).map(listOf),
+  );
+  return keys.filter((key) => !isIndex(key) || !held.has(listOf(key)));
+}
+
+/**
+ * SQL Server and Oracle: a unique index is written as a constraint, whose name no other
  * constraint or table of the schema may have; the name of an index is its
  * table's only. A later one of the same name is left with none.
  */
@@ -141,14 +165,14 @@ export function dropClashingNames(
   keyed: ReadonlyMap<Table, ImportedKey[]>,
   fold: (name: string) => string,
   warn: Warn,
+  /** A constraint cannot have the name of a table. */
+  withTables: boolean,
 ): void {
   const taken = new Set<string>();
   const place = (table: Table, name: string) =>
     JSON.stringify([fold(table.schema ?? ''), fold(name)]);
-  const isIndex = ({ written }: ImportedKey) =>
-    /^(?:create|index)$/i.test(written?.first.text ?? '');
   for (const table of tables) {
-    taken.add(place(table, table.name));
+    if (withTables) taken.add(place(table, table.name));
     for (const { name } of table.foreignKeys) {
       if (name !== undefined) taken.add(place(table, name));
     }

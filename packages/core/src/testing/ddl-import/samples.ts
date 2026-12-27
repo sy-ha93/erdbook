@@ -1,7 +1,7 @@
 import type { DdlImportDialect } from '../../ddl-import/types.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
 
 /**
  * Hand-written DDL for the round trip (FR-11, AC-02): each uses the grammar

@@ -1,5 +1,6 @@
 import { asciiLower, trimSpaces } from '../ddl/dialects/raw-type.js';
 import { BatchReader } from './batch.js';
+import { SqlplusReader } from './sqlplus.js';
 import type { DdlImportDialect } from './types.js';
 
 /**
@@ -101,6 +102,8 @@ export class Lexer {
   private readonly postgresql: boolean;
   /** SQL Server only: where a statement ends without a `;`. */
   private readonly batch?: BatchReader;
+  /** Oracle only: the same, and the commands of SQL*Plus. */
+  private readonly sqlplus?: SqlplusReader;
 
   constructor(
     private readonly text: string,
@@ -109,6 +112,7 @@ export class Lexer {
     this.mysql = dialect === 'mysql';
     this.postgresql = dialect === 'postgresql';
     if (dialect === 'sqlserver') this.batch = new BatchReader(text);
+    if (dialect === 'oracle') this.sqlplus = new SqlplusReader(text);
     this.matcher = new DelimiterMatcher(text, ';', 0);
   }
 
@@ -149,15 +153,30 @@ export class Lexer {
       }
     } else {
       const c = text.charCodeAt(this.pos);
-      if (c === 0x3b && !this.batch?.wholeBatch) {
+      if (c === 0x3b && !this.batch?.wholeBatch && !this.sqlplus?.block) {
         this.pos += 1;
         return this.end();
       }
       if (c === 0x5c && this.first && this.postgresql)
         return this.lineToken(this.pos);
+      const slash = c === 0x2f ? this.sqlplus?.slashEnd(this.pos) : undefined;
+      if (slash !== undefined) {
+        this.pos = slash;
+        return this.end();
+      }
     }
     const token = this.token();
     if (!token) return undefined;
+    if (this.sqlplus) {
+      if (this.first && this.sqlplus.isCommand(token)) {
+        return this.lineToken(token.start);
+      }
+      if (!this.first && this.sqlplus.starts(token)) {
+        this.pos = token.start;
+        return this.end();
+      }
+      this.sqlplus.take(token);
+    }
     if (this.batch) {
       const separator = this.batch.separatorEnd(token);
       if (separator !== undefined) {
@@ -222,6 +241,7 @@ export class Lexer {
 
   private end(): undefined {
     this.batch?.reset();
+    this.sqlplus?.reset();
     this.first = true;
     this.stopped = { kind: 'end' };
     return undefined;
@@ -256,7 +276,9 @@ export class Lexer {
     if (at >= this.text.length) return false;
     const c = this.text.charCodeAt(at);
     return (
-      (isWordPart(c) || (this.batch !== undefined && isSqlServerSign(c))) &&
+      (isWordPart(c) ||
+        (this.batch !== undefined && isSqlServerSign(c)) ||
+        (this.sqlplus !== undefined && c === 0x23)) &&
       this.free(at)
     );
   }
@@ -349,7 +371,7 @@ export class Lexer {
           this.pos = p;
           return true;
         }
-      } else if (c === 0x2f && d === 0x2a && !this.mysql) {
+      } else if (c === 0x2f && d === 0x2a && !this.mysql && !this.sqlplus) {
         p += 2;
         depth += 1;
       } else {
@@ -378,11 +400,15 @@ export class Lexer {
       return this.quotedText(start, start, 0x5d, 'quoted');
     }
     if (
-      this.batch &&
+      (this.batch || this.sqlplus) &&
       (c === 0x4e || c === 0x6e) &&
       text.charCodeAt(start + 1) === 0x27
     ) {
       return this.quotedText(start, start + 1, 0x27, 'string');
+    }
+    if (this.sqlplus) {
+      const quoted = this.alternativeQuote(start);
+      if (quoted !== null) return quoted;
     }
     if (c === 0x24 && this.postgresql) {
       const dollar = this.dollarQuote(start);
@@ -534,6 +560,27 @@ export class Lexer {
     return this.unclosed(
       kind === 'string' ? 'string' : 'quoted identifier',
       start,
+    );
+  }
+
+  /** Oracle's `q'[…]'` from `start`, or `null` when there is none. */
+  private alternativeQuote(start: number): Token | undefined | null {
+    const text = this.text;
+    let p = start;
+    if (text[p] === 'n' || text[p] === 'N') p += 1;
+    if (text[p] !== 'q' && text[p] !== 'Q') return null;
+    if (text[p + 1] !== "'" || p + 2 >= text.length) return null;
+    const open = String.fromCodePoint(text.codePointAt(p + 2)!);
+    if (/\s/.test(open)) return null;
+    const closer = { '[': ']', '{': '}', '<': '>', '(': ')' }[open] ?? open;
+    const from = p + 2 + open.length;
+    const close = text.indexOf(`${closer}'`, from);
+    if (close < 0) return this.unclosed('string', start);
+    return this.made(
+      'string',
+      start,
+      close + closer.length + 1,
+      text.slice(from, close),
     );
   }
 
