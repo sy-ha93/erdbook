@@ -68,6 +68,8 @@ export interface ErdDebug {
   view(): ErdView;
   whenIdle(): Promise<void>;
   openOpfsFolder(name: string): Promise<void>;
+  /** Before the desktop program closes: ends the field being typed in and waits for the files. Whether every edit is on disk. */
+  prepareClose(): Promise<boolean>;
   /** Runs a command as `debug` (F10 FR-18); settles once the state changed, not the write. */
   execute(command: unknown): Promise<EditResult>;
   undo(): Promise<EditResult>;
@@ -150,6 +152,11 @@ export function createDebug(controller: Controller): ErdDebug {
     view: () => frozenCopy(viewOf(store.getState())),
     whenIdle: () => controller.whenIdle(),
     openOpfsFolder: (name: string) => controller.openOpfsFolder(name),
+    prepareClose: async () => {
+      const { activeElement } = document;
+      if (activeElement instanceof HTMLElement) activeElement.blur();
+      return controller.written();
+    },
     execute: (command: unknown) => store.getState().execute(command, 'debug'),
     undo: () => store.getState().undo('debug'),
     redo: () => store.getState().redo('debug'),

@@ -208,6 +208,8 @@ export interface Controller {
   openOpfsFolder(name: string): Promise<void>;
   /** Resolves when the current generation is idle (FR-18, appendix I.1). */
   whenIdle(): Promise<void>;
+  /** Resolves once no file is being written: whether every edit is on disk (`docs/specs/desktop.md`). */
+  written(): Promise<boolean>;
   /** The command log of the opened folder, oldest first (F10 appendix F). */
   commands(): ReturnType<Editing['commands']>;
   /** Stops watching, removes every listener and drops every timer. */
@@ -1591,7 +1593,7 @@ export function createController(deps: ControllerDeps): Controller {
           };
         }
         check(held);
-        const written = await writePlan(planned.plan, s.fs);
+        const written = await writing(writePlan(planned.plan, s.fs));
         if (session !== s) return written;
         if (written.ok) {
           s.memory.mergeDone = merge.key;
@@ -1822,7 +1824,7 @@ export function createController(deps: ControllerDeps): Controller {
     if (handle === null || disposed) {
       return { ok: false, reason: 'cancelled', message: '' };
     }
-    const result = await createModelFolder(files.fsFor(handle), model);
+    const result = await writing(createModelFolder(files.fsFor(handle), model));
     if (!result.ok || disposed) return result;
     store.setState({ ddl: null });
     const opened = openRoot(
@@ -2314,6 +2316,26 @@ export function createController(deps: ControllerDeps): Controller {
     }
   }
 
+  /** The files written outside the save line: a new model's, a merge's. */
+  const outside = new Set<Promise<unknown>>();
+  function writing<T>(work: Promise<T>): Promise<T> {
+    outside.add(work);
+    const done = () => outside.delete(work);
+    work.then(done, done);
+    return work;
+  }
+
+  // No frame is waited for: a hidden window draws none.
+  async function written(): Promise<boolean> {
+    for (;;) {
+      if (outside.size > 0) await Promise.allSettled(outside);
+      else if (editing.busy()) await editing.idle();
+      else if (editing.waiting()) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      } else return !editing.pending();
+    }
+  }
+
   function dispose(): void {
     if (disposed) return;
     disposed = true;
@@ -2334,6 +2356,7 @@ export function createController(deps: ControllerDeps): Controller {
     start,
     openOpfsFolder,
     whenIdle,
+    written,
     commands: () => editing.commands(),
     dispose,
   };
