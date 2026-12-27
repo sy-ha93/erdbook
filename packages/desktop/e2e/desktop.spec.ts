@@ -1,5 +1,8 @@
 import { _electron, expect, type Page, test } from '@playwright/test';
+import { once } from 'node:events';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -98,27 +101,75 @@ test('a folder on disk: opened, edited, watched, and there again after a restart
   await app.close();
 });
 
-test('the page has no Node, opens no window and stays on its own pages', async () => {
+test('closing: what is being typed is saved, a hidden window waits for nothing', async () => {
   const { app, page } = await start();
-  const found = await page.evaluate(async () => {
+  await drop(page, join(dir, 'shop'));
+  await page.waitForFunction(
+    () => window.__erd.model()?.entities.length === 10,
+  );
+  const field = page.getByTestId('entity-field-definition');
+  await page.getByTestId(`entity-row-${ENTITY}`).click();
+  await field.fill('typed and not left');
+  await app.evaluate(({ BrowserWindow, dialog }) => {
+    // Told by the exit: a question would keep the app.
+    dialog.showMessageBox = () => new Promise(() => {});
+    const [win] = BrowserWindow.getAllWindows();
+    win!.hide();
+  });
+  const closed = app.waitForEvent('close', { timeout: 3000 });
+  await app
+    .evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+    .catch(() => undefined);
+  await closed;
+  expect(
+    await readFile(join(dir, 'shop/entities', `${ENTITY}.yaml`), 'utf8'),
+  ).toContain('typed and not left');
+});
+
+test('quitting ends the program on macOS too, where the last window does not', async () => {
+  const { app } = await start();
+  const closed = app.waitForEvent('close', { timeout: 5000 });
+  await app
+    .evaluate(({ app: electron }) => {
+      Object.defineProperty(process, 'platform', { value: 'darwin' });
+      electron.quit();
+    })
+    .catch(() => undefined);
+  await closed;
+});
+
+test('the page has no Node, opens no window and stays on its own pages', async () => {
+  let asked = 0;
+  const server = createServer((_request, response) => {
+    asked += 1;
+    response.end('outside');
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const { port } = server.address() as AddressInfo;
+  const { app, page } = await start();
+  const found = await page.evaluate(async (away) => {
     const from = globalThis as unknown as Record<string, unknown> & {
       open(url: string): unknown;
       location: { href: string };
     };
     const node = [typeof from.require, typeof from.process];
-    const opened = from.open('http://example.invalid/');
+    const opened = from.open(away);
     const outside = await fetch('app://erdbook/%2e%2e%2fpackage.json').then(
       (answer) => answer.status,
     );
-    from.location.href = 'http://example.invalid/';
+    from.location.href = away;
     return { node, opened, outside };
-  });
+  }, `http://127.0.0.1:${port}/`);
   expect(found).toEqual({
     node: ['undefined', 'undefined'],
     opened: null,
     outside: 404,
   });
+  // Time for a move that is not stopped to be made.
+  await new Promise((done) => setTimeout(done, 1000));
+  expect(asked).toBe(0);
   expect(page.url()).toMatch(/^app:\/\/erdbook\//);
   expect(app.windows()).toHaveLength(1);
   await app.close();
+  server.close();
 });

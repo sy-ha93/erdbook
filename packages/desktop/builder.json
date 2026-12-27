@@ -4,13 +4,17 @@
   "directories": {
     "output": "release"
   },
-  "files": ["dist/**/*.js"],
+  "files": ["dist/main.js", "dist/pages.js"],
   "extraResources": [
     {
       "from": "../web/dist",
       "to": "web",
       "filter": ["**/*", "!sw.js"]
     }
+  ],
+  "extraFiles": [
+    { "from": "../../LICENSE", "to": "LICENSE.erdbook.txt" },
+    { "from": "dist/THIRD-PARTY.txt", "to": "THIRD-PARTY.txt" }
   ],
   "icon": "../web/public/icon-512.png",
   "win": {

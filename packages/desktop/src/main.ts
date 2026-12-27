@@ -24,7 +24,7 @@ const PAGES = app.isPackaged
   : join(import.meta.dirname, '../../web/dist');
 
 /** How long a closing window waits for the files being written. */
-const CLOSE_WAIT = 5000;
+const LEAVE_WAIT = 5000;
 
 /**
  * What the page may do besides what needs no permission. A folder: the page
@@ -48,6 +48,10 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 let win: BrowserWindow | undefined;
+/** The app is to end once its window has closed. */
+let quitting = false;
+/** A close or a reload is being looked at. */
+let asking = false;
 
 if (!app.requestSingleInstanceLock()) {
   // Two would write the same browser storage.
@@ -66,6 +70,9 @@ if (!app.requestSingleInstanceLock()) {
       if (isWebLink(url)) void shell.openExternal(url);
       return { action: 'deny' };
     });
+  });
+  app.on('before-quit', () => {
+    quitting = true;
   });
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
@@ -107,26 +114,23 @@ function prepare(): void {
       defaultPath: join(app.getPath('downloads'), item.getFilename()),
     });
   });
-  // The home folder, the root of a drive, the system's own folders.
+  // The home folder, the root of a drive, the system's own folders. Not asked
+  // to pick again: a dropped folder comes here too, and has no picker.
   defaultSession.on(
     'file-system-access-restricted',
     (_event, details, answer) => {
-      const asked = {
+      const told = {
         type: 'warning' as const,
         title: app.name,
         message: '이 폴더는 열 수 없습니다',
-        detail: `${details.path}\n\n시스템 폴더나 홈 폴더 전체는 열지 않습니다. 그 안에 폴더를 만들어 고르세요.`,
-        buttons: ['다른 폴더 고르기', '취소'],
-        defaultId: 0,
-        cancelId: 1,
+        detail: `${details.path}\n\n시스템 폴더나 홈 폴더 전체는 열지 않습니다. 그 안에 폴더를 만들어 여세요.`,
+        buttons: ['확인'],
       };
       void (
         win === undefined
-          ? dialog.showMessageBox(asked)
-          : dialog.showMessageBox(win, asked)
-      ).then(({ response }) => {
-        answer(response === 0 ? 'tryAgain' : 'deny');
-      });
+          ? dialog.showMessageBox(told)
+          : dialog.showMessageBox(win, told)
+      ).finally(() => answer('deny'));
     },
   );
 }
@@ -148,30 +152,50 @@ function open(): void {
   });
   made.on('close', (event) => {
     event.preventDefault();
-    void mayClose(made).then((may) => {
-      if (may) made.destroy();
+    leave(made, () => {
+      made.destroy();
+      // The prevented close has stopped the quit it came from.
+      if (quitting) app.quit();
     });
   });
   void made.loadURL(`${ORIGIN}/`);
 }
 
-/** Once the files are written; the user is asked when an edit could not be. */
-async function mayClose(from: BrowserWindow): Promise<boolean> {
-  const unsaved = await Promise.race([
+/** Runs `go`, which drops the page, once the user would lose nothing by it or says so. */
+function leave(from: BrowserWindow, go: () => void): void {
+  if (asking) return;
+  asking = true;
+  void mayLeave(from).then((may) => {
+    asking = false;
+    if (from.isDestroyed()) return;
+    if (may) go();
+    else quitting = false;
+  });
+}
+
+async function mayLeave(from: BrowserWindow): Promise<boolean> {
+  const written = await Promise.race([
     from.webContents
-      .executeJavaScript(
-        'window.__erd.whenIdle().then(() => window.__erd.state().edit.pending)',
-      )
-      .catch(() => false),
-    new Promise((done) => setTimeout(() => done(true), CLOSE_WAIT)),
+      .executeJavaScript('window.__erd.prepareClose()')
+      // No page to lose an edit of.
+      .catch(() => true),
+    new Promise((done) => setTimeout(() => done('writing'), LEAVE_WAIT)),
   ]);
-  if (unsaved !== true || from.isDestroyed()) return true;
+  if (written === true || from.isDestroyed()) return true;
   const { response } = await dialog.showMessageBox(from, {
     type: 'warning',
     title: app.name,
-    message: '파일에 저장하지 못한 편집이 있습니다',
-    detail: '지금 닫으면 그 편집은 사라집니다.',
-    buttons: ['돌아가기', '버리고 닫기'],
+    ...(written === 'writing'
+      ? {
+          message: '아직 파일을 쓰고 있습니다',
+          detail: '지금 닫으면 폴더에 모델의 일부만 남을 수 있습니다.',
+          buttons: ['돌아가기', '그래도 닫기'],
+        }
+      : {
+          message: '파일에 저장하지 못한 편집이 있습니다',
+          detail: '계속하면 그 편집은 사라집니다.',
+          buttons: ['돌아가기', '편집 버리기'],
+        }),
     defaultId: 0,
     cancelId: 0,
   });
@@ -203,7 +227,14 @@ function menu(): MenuItemConstructorOptions[] {
     {
       label: '보기',
       submenu: [
-        { role: 'reload', label: '새로고침' },
+        {
+          label: '새로고침',
+          accelerator: 'CmdOrCtrl+R',
+          click: () => {
+            const { webContents } = win ?? {};
+            if (win !== undefined) leave(win, () => webContents?.reload());
+          },
+        },
         { type: 'separator' },
         { role: 'resetZoom', label: '글자 크기 되돌리기' },
         { role: 'zoomIn', label: '크게' },
