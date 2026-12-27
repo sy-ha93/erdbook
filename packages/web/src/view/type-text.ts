@@ -1,4 +1,4 @@
-import { ddlDialects, importDdl, type ReadonlyModel } from '@erdbook/core';
+import { importDdl, type ReadonlyModel } from '@erdbook/core';
 import type { Attribute } from './names';
 import { typeText } from './types';
 import type { Dialect } from './ddl';
@@ -78,55 +78,30 @@ function logicalType(text: string): DataType | undefined {
 
 const SQLSERVER_TYPE =
   /^(\w+)(?: ?\( ?(\d+|max) ?(?:, ?(\d+) ?)?\))?( identity(?: ?\( ?-?\d+ ?, ?-?\d+ ?\))?)?$/;
-/** The logical base of SQL Server's types; those left out are read as another DBMS's. */
-const SQLSERVER_BASES: Readonly<Record<string, Base>> = {
-  char: 'string',
-  varchar: 'string',
-  nchar: 'string',
-  nvarchar: 'string',
-  text: 'string',
-  ntext: 'string',
-  xml: 'string',
-  int: 'integer',
-  bigint: 'integer',
-  smallint: 'integer',
-  tinyint: 'integer',
-  numeric: 'decimal',
-  decimal: 'decimal',
-  money: 'decimal',
-  smallmoney: 'decimal',
-  real: 'float',
-  float: 'float',
-  bit: 'boolean',
-  datetime2: 'datetime',
-  smalldatetime: 'datetime',
-  datetimeoffset: 'datetime',
-  binary: 'binary',
-  varbinary: 'binary',
-  image: 'binary',
-  rowversion: 'binary',
-  uniqueidentifier: 'uuid',
-};
+/** Names other DBMSs have too: read as theirs. */
+const SHARED_NAMES: ReadonlySet<string> = new Set([
+  'date',
+  'datetime',
+  'json',
+  'time',
+  'timestamp',
+]);
 
-/** A SQL Server type (the import does not read its DDL yet), and its text where the logical type gives another. */
+/** A SQL Server type as the import reads it, and its text where the logical type gives another. */
 function sqlserverType(
   given: string,
 ): { type: DataType; text?: string } | undefined {
-  const match = SQLSERVER_TYPE.exec(given);
-  const base = SQLSERVER_BASES[match?.[1] ?? ''];
-  if (match === null || base === undefined) return undefined;
-  const [, , first, second] = match;
-  const type =
-    first === undefined || first === 'max'
-      ? { base }
-      : logicalType(
-          `${base}(${first}${second === undefined ? '' : `,${second}`})`,
-        );
-  if (type === undefined) return undefined;
-  const made = ddlDialects.sqlserver.mapType(type);
-  return 'text' in made && made.text === given
-    ? { type }
-    : { type, text: given };
+  const name = SQLSERVER_TYPE.exec(given)?.[1];
+  if (name === undefined || SHARED_NAMES.has(name)) return undefined;
+  const read = importDdl(`CREATE TABLE t (c ${given})`, 'sqlserver', {
+    subjectAreas: false,
+  });
+  const column = read.model?.entities[0]?.data.attributes[0];
+  if (read.issues.length > 0 || column?.type === undefined) return undefined;
+  const text = column.physical?.types?.sqlserver;
+  return text === undefined
+    ? { type: column.type }
+    : { type: column.type, text };
 }
 
 const DIALECTS: readonly Dialect[] = ['postgresql', 'mysql'];

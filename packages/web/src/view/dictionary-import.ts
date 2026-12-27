@@ -1,3 +1,4 @@
+import { decodeText } from './decode';
 import {
   markedDefault,
   markedList,
@@ -159,30 +160,13 @@ export function readSheets(name: string, bytes: Uint8Array): SheetsRead {
         '옛 엑셀 파일(.xls)이거나 암호가 걸린 파일입니다. 암호 없는 .xlsx로 저장한 뒤 고르세요.',
     };
   }
-  const as = (encoding: string) => {
-    try {
-      return new TextDecoder(encoding, { fatal: true }).decode(bytes);
-    } catch {
-      return undefined;
-    }
-  };
-  let text: string | undefined;
-  let korean = false;
-  if (starts(0xff, 0xfe)) text = as('utf-16le');
-  else if (starts(0xfe, 0xff)) text = as('utf-16be');
-  else {
-    text = as('utf-8');
-    if (text === undefined) {
-      text = as('euc-kr');
-      korean = true;
-    }
-  }
-  if (text === undefined || text.includes('\0')) {
+  const decoded = decodeText(bytes);
+  if (decoded === undefined) {
     return { error: '엑셀(.xlsx)이나 CSV 파일로 읽지 못했습니다.' };
   }
   return {
-    sheets: [{ name, rows: csvRows(text) }],
-    ...(korean ? { encoding: 'CP949' as const } : {}),
+    sheets: [{ name, rows: csvRows(decoded.text) }],
+    ...(decoded.korean ? { encoding: 'CP949' as const } : {}),
   };
 }
 

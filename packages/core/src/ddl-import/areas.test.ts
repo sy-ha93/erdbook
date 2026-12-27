@@ -11,22 +11,21 @@ import { validateModel } from '../validate/index.js';
 import { importDdl } from './import.js';
 import type { DdlImport, DdlImportDialect } from './types.js';
 
-const pg: DdlImportDialect = 'postgresql';
-const my: DdlImportDialect = 'mysql';
-const both: DdlImportDialect[] = [pg, my];
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
 
-const golden = (dialect: DdlImportDialect): string =>
+const pg: Two = 'postgresql';
+const my: Two = 'mysql';
+const both: Two[] = [pg, my];
+
+const golden = (dialect: Two): string =>
   readFileSync(
     new URL(`../ddl/golden/shop.${dialect}.sql`, import.meta.url),
     'utf8',
   );
 
 /** Runs the import and checks the model is there and valid. */
-const run = (
-  text: string,
-  dialect: DdlImportDialect,
-  subjectAreas?: boolean,
-): DdlImport => {
+const run = (text: string, dialect: Two, subjectAreas?: boolean): DdlImport => {
   const result = importDdl(
     text,
     dialect,
@@ -262,7 +261,7 @@ describe('스키마와 주제영역', () => {
 
     // AC-09: the two variants of the synthetic schema (appendix E).
     const synthetic = new Map<string, string>();
-    const syntheticText = (dialect: DdlImportDialect, schemas: 1 | 2) => {
+    const syntheticText = (dialect: Two, schemas: 1 | 2) => {
       const key = `${dialect}${schemas}`;
       if (!synthetic.has(key)) {
         const schema = syntheticSchema(

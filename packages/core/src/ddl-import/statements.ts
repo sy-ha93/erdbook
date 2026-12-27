@@ -1,5 +1,5 @@
 import { asciiLower } from '../ddl/dialects/raw-type.js';
-import { Brackets } from './cursor.js';
+import { Brackets, isDefaultSchema } from './cursor.js';
 import { Lexer, type Token } from './lexer.js';
 import type { DdlImportDialect } from './types.js';
 
@@ -10,6 +10,7 @@ export type ReadKind =
   | 'alter-table'
   | 'alter-sequence'
   | 'comment-on'
+  | 'extended-property'
   | 'drop-table'
   | 'use'
   | 'search-path';
@@ -109,6 +110,64 @@ const SILENT_ACTIONS: ReadonlySet<string> = new Set([
   'default',
   'convert',
   'row_format',
+]);
+
+/** And what SQL Server's scripts have besides. */
+const SQLSERVER_FIRST: ReadonlySet<string> = new Set([
+  'add',
+  'backup',
+  'close',
+  'dbcc',
+  'deallocate',
+  'declare',
+  'deny',
+  'disable',
+  'else',
+  'enable',
+  'end',
+  'exec',
+  'execute',
+  'fetch',
+  'if',
+  'merge',
+  'open',
+  'print',
+  'raiserror',
+  'restore',
+  'return',
+  'save',
+  'throw',
+  'use',
+  'waitfor',
+  'while',
+  'with',
+]);
+
+const SQLSERVER_CREATE: ReadonlySet<string> = new Set([
+  'application',
+  'assembly',
+  'asymmetric',
+  'certificate',
+  'credential',
+  'default',
+  'event',
+  'fulltext',
+  'login',
+  'master',
+  'partition',
+  'rule',
+  'security',
+  'symmetric',
+]);
+
+/** SQL Server: the actions that change nothing the model holds. The first word tells for the whole statement. */
+const SQLSERVER_SILENT_ACTIONS: ReadonlySet<string> = new Set([
+  'check',
+  'nocheck',
+  'enable',
+  'disable',
+  'rebuild',
+  'set',
 ]);
 
 const UNKNOWN = 'not a statement the import reads';
@@ -231,12 +290,14 @@ export function* splitStatements(
 /** The rows of appendix A.2 for one statement. */
 class Classifier {
   private readonly postgresql: boolean;
+  private readonly sqlserver: boolean;
 
   constructor(
     private readonly tokens: StatementTokens,
     dialect: DdlImportDialect,
   ) {
     this.postgresql = dialect === 'postgresql';
+    this.sqlserver = dialect === 'sqlserver';
   }
 
   private word(index: number): string | undefined {
@@ -246,6 +307,10 @@ class Classifier {
   classify(): SplitStatement {
     const first = this.tokens.at(0)!;
     if (first.kind === 'line') return { type: 'ignored' };
+    if (this.sqlserver) {
+      const called = this.procedure(first);
+      if (called) return called;
+    }
     switch (this.word(0)) {
       case 'create':
         return this.create(first);
@@ -266,6 +331,8 @@ class Classifier {
         }
         break;
       case 'use':
+        // SQL Server's is a database, not a schema.
+        if (this.sqlserver) return { type: 'ignored' };
         if (!this.postgresql) return this.read('use');
         break;
       case 'set':
@@ -274,8 +341,43 @@ class Classifier {
         }
         return { type: 'ignored' };
     }
-    if (SILENT_FIRST.has(this.word(0) ?? '')) return { type: 'ignored' };
+    const word = this.word(0) ?? '';
+    if (
+      SILENT_FIRST.has(word) ||
+      (this.sqlserver && SQLSERVER_FIRST.has(word))
+    ) {
+      return { type: 'ignored' };
+    }
     return { type: 'unparsed', reason: UNKNOWN, at: first.start };
+  }
+
+  /** SQL Server: the call of a procedure that says something of a table (`EXEC` may be left out). */
+  private procedure(first: Token): SplitStatement | undefined {
+    let k = this.word(0) === 'exec' || this.word(0) === 'execute' ? 1 : 0;
+    while (isName(this.tokens.at(k)) && isSymbol(this.tokens.at(k + 1), '.')) {
+      k += 2;
+    }
+    const token = this.tokens.at(k);
+    if (!isName(token)) return undefined;
+    const name = asciiLower(token.value ?? token.text);
+    if (name === 'sp_rename') {
+      return { type: 'unsupported', label: 'sp_rename', at: first.start };
+    }
+    if (
+      name !== 'sp_addextendedproperty' &&
+      name !== 'sp_updateextendedproperty'
+    ) {
+      return undefined;
+    }
+    const all = this.tokens.all();
+    const says = (what: string) =>
+      all.some(
+        ({ kind, value }) =>
+          kind === 'string' && asciiLower(value ?? '') === what,
+      );
+    return says('ms_description') && says('table')
+      ? this.read('extended-property')
+      : { type: 'ignored' };
   }
 
   /** `tokens` are filled in by `splitStatements`. */
@@ -285,7 +387,13 @@ class Classifier {
 
   private create(first: Token): SplitStatement {
     let i = 1;
-    if (this.word(1) === 'or' && this.word(2) === 'replace') i = 3;
+    if (
+      this.word(1) === 'or' &&
+      (this.word(2) === 'replace' ||
+        (this.sqlserver && this.word(2) === 'alter'))
+    ) {
+      i = 3;
+    }
     const unsupported = (
       label: string,
       remember?: QualifiedName,
@@ -307,11 +415,27 @@ class Classifier {
     j = i;
     const kind = this.word(j);
     if (kind === 'global' || kind === 'local' || kind === 'unlogged') j += 1;
-    if (this.word(j) === 'table') return this.createTable(j + 1, unsupported);
+    if (this.word(j) === 'table') {
+      if (this.sqlserver && this.tokens.at(j + 1)?.text.startsWith('#')) {
+        return unsupported('CREATE TABLE of a temporary table');
+      }
+      return this.createTable(j + 1, unsupported);
+    }
 
     j = i;
     if (this.word(j) === 'unique') j += 1;
-    if (
+    if (this.sqlserver) {
+      if (this.word(j) === 'clustered' || this.word(j) === 'nonclustered') {
+        j += 1;
+      }
+      // `COLUMNSTORE`, `SPATIAL`, `FULLTEXT`, `XML` and `PRIMARY XML`.
+      const kind = this.word(j + 1) === 'xml' ? j + 1 : j;
+      if (this.word(kind) !== 'index' && this.word(kind + 1) === 'index') {
+        return unsupported(
+          `CREATE ${asciiUpper(this.tokens.at(kind)!.text)} INDEX`,
+        );
+      }
+    } else if (
       !this.postgresql &&
       (this.word(j) === 'fulltext' || this.word(j) === 'spatial')
     ) {
@@ -320,8 +444,13 @@ class Classifier {
     if (this.word(j) === 'index') return this.read('create-index');
 
     const next = this.word(i);
-    if (next !== undefined && SILENT_CREATE.has(next))
+    if (
+      next !== undefined &&
+      (SILENT_CREATE.has(next) ||
+        (this.sqlserver && SQLSERVER_CREATE.has(next)))
+    ) {
       return { type: 'ignored' };
+    }
     if (next === undefined) return unsupported('CREATE');
     const nextText = this.tokens.at(i)!.text;
     let label = `CREATE ${asciiUpper(nextText)}`;
@@ -333,6 +462,9 @@ class Classifier {
     ) {
       label += ` ${asciiUpper(after.text)}`;
       name += 1;
+    }
+    if (this.sqlserver && next === 'view') {
+      return unsupported(label, this.qualifiedName(name)?.name);
     }
     if (!this.postgresql) return unsupported(label);
     const second = this.word(i + 1);
@@ -437,6 +569,11 @@ class Classifier {
     if (!qualified) return false;
     at = qualified.next;
     if (isSymbol(all[at], '*')) at += 1;
+    if (this.sqlserver) {
+      // `WITH CHECK` and `WITH NOCHECK` before the action.
+      if (this.word(at) === 'with') at += 2;
+      return SQLSERVER_SILENT_ACTIONS.has(this.word(at) ?? '');
+    }
     const brackets = new Brackets();
     let depth = 0;
     let start = at;
@@ -487,6 +624,7 @@ class Classifier {
       parts.length === 1
         ? { table }
         : { schema: parts[parts.length - 2]!, table };
+    if (this.sqlserver && isDefaultSchema(name.schema)) delete name.schema;
     return { name, next: k };
   }
 

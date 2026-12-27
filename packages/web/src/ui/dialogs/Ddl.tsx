@@ -28,6 +28,7 @@ import {
   type ReadText,
   type TextFormat,
 } from '../../view/ddl';
+import { decodeText } from '../../view/decode';
 import {
   issueTarget,
   targetName,
@@ -846,14 +847,14 @@ function ViewerExport({ bar }: { bar: ReactNode }) {
 
 /** A DDL or DBML given as a text or a file, and what it is taken for. */
 export function useSource(
-  start: Dialect,
+  start: ExportDialect,
   /** Anything given anew makes what was read stale. */
   again: () => void,
   onFile?: (name: string) => void,
 ) {
   const [text, setText] = useState('');
   const [format, setFormat] = useState<'ddl' | 'dbml'>('ddl');
-  const [dialect, setDialect] = useState<Dialect>(start);
+  const [dialect, setDialect] = useState<ExportDialect>(start);
   const [problem, setProblem] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   /** Counts the files chosen: only the last one is taken. */
@@ -870,20 +871,21 @@ export function useSource(
     try {
       const bytes = await chosen.arrayBuffer();
       if (mine !== asked.current) return;
-      const given = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      const decoded = decodeText(new Uint8Array(bytes));
+      if (decoded === undefined) {
+        setProblem('글로 된 파일이 아닙니다. UTF-8로 저장한 뒤 다시 고르세요.');
+        return;
+      }
+      const given = decoded.text;
       anew();
       setText(given);
       const dbml = /\.dbml$/i.test(chosen.name) || isDbml(given);
       setFormat(dbml ? 'dbml' : 'ddl');
       setDialect(dbml ? dbmlDialect(given) : guessDialect(given));
       onFile?.(chosen.name);
-    } catch (error) {
+    } catch {
       if (mine !== asked.current) return;
-      setProblem(
-        error instanceof TypeError
-          ? 'UTF-8 글이 아닙니다. UTF-8로 저장한 뒤 다시 고르세요.'
-          : '파일을 읽지 못했습니다.',
-      );
+      setProblem('파일을 읽지 못했습니다.');
     } finally {
       if (mine === asked.current) setReading(false);
     }
@@ -904,7 +906,7 @@ export function useSource(
       setFormat(value);
       anew();
     },
-    setDialect: (value: Dialect) => {
+    setDialect: (value: ExportDialect) => {
       setDialect(value);
       anew();
     },
@@ -937,8 +939,12 @@ export function SourceInput({
         <Segment
           label="DBMS"
           prefix="ddl-dialect"
-          choices={DIALECTS}
-          value={source.dialect}
+          choices={source.format === 'dbml' ? DIALECTS : EXPORT_DIALECTS}
+          value={
+            source.format === 'dbml'
+              ? dbmlDialectFor(source.dialect)
+              : source.dialect
+          }
           onChoose={source.setDialect}
         />
         <button

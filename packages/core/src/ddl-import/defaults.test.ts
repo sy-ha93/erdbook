@@ -7,9 +7,12 @@ import { validateModel } from '../validate/index.js';
 import { importDdl } from './import.js';
 import type { DdlImport, DdlImportDialect } from './types.js';
 
-const pg: DdlImportDialect = 'postgresql';
-const my: DdlImportDialect = 'mysql';
-const both: DdlImportDialect[] = [pg, my];
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+
+const pg: Two = 'postgresql';
+const my: Two = 'mysql';
+const both: Two[] = [pg, my];
 
 const attributeOf = (result: DdlImport, column = 'c'): AttributeData => {
   expect(result.model, JSON.stringify(result.issues)).toBeDefined();
@@ -21,16 +24,14 @@ const attributeOf = (result: DdlImport, column = 'c'): AttributeData => {
 };
 
 /** The attribute of column `c` of `CREATE TABLE t (c <definition>)`, read with no issue. */
-const columnOf = (d: DdlImportDialect, definition: string): AttributeData => {
+const columnOf = (d: Two, definition: string): AttributeData => {
   const result = importDdl(`CREATE TABLE t (c ${definition});`, d);
   expect(result.issues).toEqual([]);
   return attributeOf(result);
 };
 
-const defaultOf = (
-  d: DdlImportDialect,
-  definition: string,
-): DefaultValue | undefined => columnOf(d, definition).default;
+const defaultOf = (d: Two, definition: string): DefaultValue | undefined =>
+  columnOf(d, definition).default;
 
 const expression = (text: string): DefaultValue => ({ expression: text });
 
@@ -46,7 +47,7 @@ const unparsedAt = (text: string, marker: string, reason: string) => {
   };
 };
 
-const exported = (result: DdlImport, d: DdlImportDialect) =>
+const exported = (result: DdlImport, d: Two) =>
   exportDdl(result.model!, ddlDialects[d]);
 
 describe('기본값', () => {
@@ -522,7 +523,7 @@ describe('기본값', () => {
   });
 
   describe('SET DEFAULT와 DROP DEFAULT', () => {
-    const altered = (d: DdlImportDialect, alter: string) => {
+    const altered = (d: Two, alter: string) => {
       const result = importDdl(
         `CREATE TABLE t (c varchar(10) DEFAULT 'a', d int);\nALTER TABLE t ${alter};`,
         d,

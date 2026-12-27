@@ -1,4 +1,5 @@
 import { asciiLower } from '../ddl/dialects/raw-type.js';
+import { ddlDialects } from '../ddl/dialects/index.js';
 import type {
   ColumnDef,
   Definitions,
@@ -6,7 +7,12 @@ import type {
   KeyDef,
   Note,
 } from './column.js';
-import type { NameRef, QualifiedRef } from './cursor.js';
+import {
+  isSymbol,
+  keyword,
+  type NameRef,
+  type QualifiedRef,
+} from './cursor.js';
 import { quote } from './issues.js';
 import type { Token } from './lexer.js';
 import type { AlterAction, ParsedStatement } from './parser.js';
@@ -65,6 +71,18 @@ export const labelOf = (name: {
   const table = name.table ?? name.name!;
   return name.schema === undefined ? table : `${name.schema}.${table}`;
 };
+
+/** `IDENTITY(…)` of a type text, which SQL Server's `ALTER COLUMN` keeps without writing it. */
+function identityOf(tokens: readonly Token[]): Token[] {
+  const from = tokens.findIndex((token) => keyword(token) === 'identity');
+  if (from < 0) return [];
+  let to = from + 1;
+  if (isSymbol(tokens[to], '(')) {
+    while (to < tokens.length && !isSymbol(tokens[to], ')')) to += 1;
+    to += 1;
+  }
+  return tokens.slice(from, to);
+}
 
 /** `<FK>` of FR-10: the child is `table`. */
 export const foreignKeyLabel = (fk: ForeignKeyDef, table: Table): string =>
@@ -134,7 +152,11 @@ export class Catalog {
     private readonly warn: Warn,
   ) {
     this.indexed = dialect === 'postgresql';
-    const fold = dialect === 'mysql' ? asciiLower : (name: string) => name;
+    const fold = {
+      mysql: asciiLower,
+      postgresql: (name: string) => name,
+      sqlserver: (name: string) => ddlDialects.sqlserver.nameKey(name),
+    }[dialect];
     this.fold = (name) => {
       this.folds += 1;
       return fold(name);
@@ -336,6 +358,11 @@ export class Catalog {
       case 'comment-on':
         this.commentOn(statement);
         return;
+      case 'comment-on-key':
+        this.commentOnKey(statement);
+        return;
+      case 'nothing':
+        return;
       case 'comment-on-index':
         this.commentOnIndex(statement);
         return;
@@ -536,6 +563,21 @@ export class Catalog {
           this.notes(table, action.notes, column.name);
           break;
         }
+        case 'retype': {
+          const column = this.columnOf(
+            table,
+            action.column.name,
+            'ALTER TABLE',
+          );
+          if (!column) break;
+          const before = column.definition.typeTokens;
+          column.definition = {
+            ...column.definition,
+            typeTokens: [...action.column.typeTokens, ...identityOf(before)],
+          };
+          column.notNull = action.column.notNull;
+          break;
+        }
         case 'set-default': {
           const column = this.columnOf(table, action.column, 'ALTER TABLE');
           if (column) column.default = action.value;
@@ -617,6 +659,27 @@ export class Catalog {
       index.first.start,
       `COMMENT ON INDEX: no imported table has the index ${quote(labelOf(index))}`,
     );
+  }
+
+  /** SQL Server's description of an index or a constraint of a table. */
+  private commentOnKey(
+    statement: Extract<ParsedStatement, { kind: 'comment-on-key' }>,
+  ): void {
+    const table = this.target(statement.table, 'sp_addextendedproperty');
+    if (!table) return;
+    const name = this.fold(statement.key.value);
+    const key = table.keys.find(
+      (one) => one.name !== undefined && this.fold(one.name) === name,
+    );
+    if (key === undefined) {
+      if (statement.comment === undefined) return;
+      this.warn(
+        'option-ignored',
+        statement.key.token.start,
+        `the description of ${quote(statement.key.value)} of table ${quote(labelOf(table))} is not imported: it is not a key or an index of the table`,
+      );
+    } else if (statement.comment === undefined) delete key.comment;
+    else key.comment = statement.comment;
   }
 
   private commentOn(

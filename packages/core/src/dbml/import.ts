@@ -3,7 +3,6 @@ import { compareImportIssues, LineIndex } from '../ddl-import/issues.js';
 import type {
   DdlImport,
   DdlImportCounts,
-  DdlImportDialect,
   DdlImportIssue,
   DdlImportIssueCode,
   DdlImportOptions,
@@ -12,9 +11,12 @@ import { EXPORT_HEADER } from './export.js';
 import { lowerDbml } from './lower.js';
 import { parseDbml } from './parser.js';
 
+/** The DBMSs whose types DBML is read and written with. */
+type DbmlDialect = 'mysql' | 'postgresql';
+
 export interface DbmlImportOptions extends DdlImportOptions {
   /** The DBMS of the types. The text's `database_type` when not given, else PostgreSQL. */
-  dialect?: DdlImportDialect;
+  dialect?: DbmlDialect;
 }
 
 /** A problem of the import: `importDdl`'s, at its place in the DBML, or one of the DBML. */
@@ -31,14 +33,14 @@ export interface DbmlImport {
   /** Only when there is no error. */
   model?: DdlImport['model'];
   /** The DBMS the types were read as. */
-  dialect: DdlImportDialect;
+  dialect: DbmlDialect;
   issues: DbmlImportIssue[];
   counts: Omit<DdlImportCounts, 'statements'>;
 }
 
 const INPUT_LIMIT = 67_108_864;
 
-function dialectOf(databaseType: string): DdlImportDialect | undefined {
+function dialectOf(databaseType: string): DbmlDialect | undefined {
   if (/postgres/i.test(databaseType)) return 'postgresql';
   return /mysql|mariadb/i.test(databaseType) ? 'mysql' : undefined;
 }

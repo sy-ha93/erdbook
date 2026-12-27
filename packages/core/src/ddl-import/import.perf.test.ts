@@ -8,6 +8,9 @@ import {
 import { importDdl } from './import.js';
 import type { DdlImport, DdlImportDialect } from './types.js';
 
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+
 /**
  * AC-14 (FR-15): `importDdl` of the synthetic schema of 363 tables takes
  * under 1,000 ms for each dialect, and 1,000 tables take at most three
@@ -19,17 +22,13 @@ import type { DdlImport, DdlImportDialect } from './types.js';
 const RUNS = 5;
 const LIMIT_MS = 1000;
 const MAX_RATIO = 3;
-const both: DdlImportDialect[] = ['postgresql', 'mysql'];
+const both: Two[] = ['postgresql', 'mysql'];
 
-const textOf = (dialect: DdlImportDialect, tables: number): string =>
+const textOf = (dialect: Two, tables: number): string =>
   syntheticDdl(syntheticSchema(SYNTHETIC_SEED, tables), dialect);
 
 /** One timed run; the result is checked after the clock stops. */
-function timed(
-  text: string,
-  dialect: DdlImportDialect,
-  tables: number,
-): number {
+function timed(text: string, dialect: Two, tables: number): number {
   const start = performance.now();
   const result: DdlImport = importDdl(text, dialect);
   const elapsed = performance.now() - start;

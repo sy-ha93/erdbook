@@ -71,7 +71,13 @@ function settingsOf(
   options: unknown,
 ): Settings {
   if (typeof text !== 'string') fail('text is not a string');
-  if (dialect !== 'mysql' && dialect !== 'postgresql') fail('unknown dialect');
+  if (
+    dialect !== 'mysql' &&
+    dialect !== 'postgresql' &&
+    dialect !== 'sqlserver'
+  ) {
+    fail('unknown dialect');
+  }
   if (
     options !== undefined &&
     (typeof options !== 'object' || options === null || Array.isArray(options))

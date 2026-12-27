@@ -1,4 +1,5 @@
-import { logicalTypeOf } from '../ddl-import/type-table.js';
+import { isBuiltInType, logicalTypeOf } from '../ddl-import/type-table.js';
+import { asciiLower } from './dialects/raw-type.js';
 import type { ReadonlyModel } from '../model/types.js';
 import { exportPhysical } from './export.js';
 import type { DdlDialect } from './types.js';
@@ -46,11 +47,28 @@ function ownType(text: string): string | undefined {
     : undefined;
 }
 
+/** The user-defined type a SQL Server type text names; none for a computed column. */
+function ownSqlserverType(text: string): string | undefined {
+  const name =
+    /^\s*((?:\[(?:[^\]]|\]\])*\]|[^\s"([.]+)(?:\.(?:\[(?:[^\]]|\]\])*\]|[^\s"([.]+))*)/.exec(
+      text,
+    )?.[1];
+  if (name === undefined || asciiLower(name) === 'as') return undefined;
+  const plain = asciiLower(name).replace(/^(?:\[sys\]|sys)\./, '');
+  const first = /^\[(.*)\]$/.exec(plain)?.[1] ?? plain;
+  return isBuiltInType(first, 'sqlserver') ||
+    logicalTypeOf(plain, 'sqlserver').type !== undefined ||
+    // `national` and `double`, whose second word the pattern leaves.
+    first === 'national' ||
+    first === 'double'
+    ? undefined
+    : name;
+}
+
 /**
  * What the DDL of `exportDdl` leaves to the database (F06: it makes tables,
  * keys and comments only): schemas other than PostgreSQL's `public` and
- * SQL Server's `dbo`, and
- * PostgreSQL types of the user's own. Nothing for a model that does not export.
+ * SQL Server's `dbo`, and types of the user's own in those two. Nothing for a model that does not export.
  */
 export function ddlPrerequisites(
   model: ReadonlyModel,
@@ -69,10 +87,11 @@ export function ddlPrerequisites(
         schemas.add(schema);
       }
     }
-    if (postgresql) {
+    if (postgresql || sqlserver) {
       for (const { columns } of tables) {
         for (const { type, mapped } of columns) {
-          const made = mapped === undefined ? ownType(type) : undefined;
+          if (mapped !== undefined) continue;
+          const made = postgresql ? ownType(type) : ownSqlserverType(type);
           if (made !== undefined) types.add(made);
         }
       }

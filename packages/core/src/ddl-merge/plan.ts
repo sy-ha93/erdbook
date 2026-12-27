@@ -539,7 +539,7 @@ export function findMerge(
   }
   for (const change of changes) found.foreignKeys.set(change.item.id, change);
   // A name another has until that one goes or gets its own new name.
-  // MySQL has one group of them in a database, PostgreSQL one in a table.
+  // MySQL has one group of them in a database, SQL Server one in a schema, PostgreSQL one in a table.
   // The schema of a dump that the model's tables have none of is theirs.
   const unnamed = new Set(
     [...tables].flatMap(([table, other]) =>
@@ -552,7 +552,7 @@ export function findMerge(
     schema === undefined || unnamed.has(fold(schema)) ? '' : fold(schema);
   const nameScope = (fk: ForeignKey, table: Table) =>
     JSON.stringify([
-      dialectId === 'mysql' ? schemaOf(table) : table.data.id,
+      dialectId === 'postgresql' ? table.data.id : schemaOf(table),
       fold(fk.name),
     ]);
   const holders = new Map<string, FkChange>();
@@ -565,8 +565,8 @@ export function findMerge(
     if (!change.next) continue;
     const child =
       tablesBack.get(change.next.child) ??
-      // A new table: its name may be held in MySQL's database.
-      (dialectId === 'mysql' ? change.next.child : undefined);
+      // A new table: its name may be held in the database or the schema.
+      (dialectId === 'postgresql' ? undefined : change.next.child);
     if (!child) continue;
     const holder = holders.get(nameScope(change.next!, child));
     if (holder && holder !== change) change.item.needs.push(holder.item.id);

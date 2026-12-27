@@ -1,3 +1,4 @@
+import { asciiLower } from '../ddl/dialects/raw-type.js';
 import { asciiUpper } from './statements.js';
 import {
   closes,
@@ -14,7 +15,8 @@ import {
 } from './cursor.js';
 import { quote } from './issues.js';
 import type { Token } from './lexer.js';
-import type { DdlImportIssueCode } from './types.js';
+import { isBuiltInType } from './type-table.js';
+import type { DdlImportDialect, DdlImportIssueCode } from './types.js';
 
 /**
  * A warning a statement gives once it is read and applied (FR-01: those of
@@ -110,6 +112,17 @@ const ATTRIBUTE_WORDS = {
     'engine_attribute',
     'secondary_engine_attribute',
   ]),
+  sqlserver: new Set([
+    'as',
+    'collate',
+    'filestream',
+    'hidden',
+    'identity',
+    'not',
+    'persisted',
+    'rowguidcol',
+    'sparse',
+  ]),
 };
 
 const COMMON_STOPS = [
@@ -146,6 +159,18 @@ const STOP_WORDS = {
     'engine_attribute',
     'secondary_engine_attribute',
   ]),
+  sqlserver: new Set([
+    ...COMMON_STOPS,
+    'encrypted',
+    'foreign',
+    'identity',
+    'index',
+    'masked',
+    'on',
+    'rowguidcol',
+    'sparse',
+    'with',
+  ]),
 };
 
 /** The words a cut default value cannot end with (FR-06). */
@@ -176,9 +201,6 @@ const NAMED_CLAUSES: ReadonlySet<string> = new Set([
   'check',
 ]);
 
-const dialectOf = (reading: Reading) =>
-  reading.postgresql ? 'postgresql' : 'mysql';
-
 /** Whether the element of `CREATE TABLE` (or what follows `ADD`) at `c` is a table constraint (appendix A.3). */
 export function isTableConstraint(c: Cursor): boolean {
   const word = c.word();
@@ -189,11 +211,14 @@ export function isTableConstraint(c: Cursor): boolean {
     case 'foreign':
     case 'check':
       return true;
-    case 'key':
     case 'index':
+      return !c.reading.postgresql;
+    case 'key':
     case 'fulltext':
     case 'spatial':
-      return !c.reading.postgresql;
+      return c.reading.mysql;
+    case 'period':
+      return c.reading.sqlserver && c.word(1) === 'for';
     case 'exclude':
       return (
         c.reading.postgresql &&
@@ -234,7 +259,7 @@ function defaultValue(
   }
   // D-06 (stage 4 review, fix recheck): MySQL's `(())` and `((()))` are
   // brackets only once their brackets are off: empty, refused at the first closer.
-  const inner = unwrapDefault(value, reading.postgresql);
+  const inner = unwrapDefault(value, reading.dialect);
   if (
     inner !== value &&
     inner.length > 0 &&
@@ -264,7 +289,7 @@ function defaultValue(
 
 /** FR-02 on a default: the value of row 4's literal, the source of every other token. */
 function checkDefaultValue(reading: Reading, value: Token[]): void {
-  const inner = unwrapDefault(value, reading.postgresql);
+  const inner = unwrapDefault(value, reading.dialect);
   const literal = inner[0];
   const rowFour =
     literal?.kind === 'string' &&
@@ -291,18 +316,40 @@ function matchingClose(tokens: readonly Token[]): number {
 
 /**
  * FR-06's MySQL brackets: the tokens without the one pair that wraps them
- * all, once. PostgreSQL keeps them. Brackets are `(` and `[` as for the
- * depth (D-06).
+ * all, once. SQL Server writes one or two, and all are taken off;
+ * PostgreSQL keeps them. Brackets are `(` and `[` as for the depth (D-06).
  */
 export function unwrapDefault(
   value: readonly Token[],
-  postgresql: boolean,
+  dialect: DdlImportDialect,
 ): readonly Token[] {
-  return !postgresql &&
-    opens(value[0]) &&
-    matchingClose(value) === value.length - 1
-    ? value.slice(1, -1)
-    : value;
+  if (dialect === 'postgresql') return value;
+  if (dialect === 'mysql') {
+    return opens(value[0]) && matchingClose(value) === value.length - 1
+      ? value.slice(1, -1)
+      : value;
+  }
+  let most = 0;
+  while (
+    opens(value[most]) &&
+    most < value.length - 1 - most &&
+    closes(value[value.length - 1 - most])
+  ) {
+    most += 1;
+  }
+  // The pairs of the openers at the front: those that close at the same distance from the end (FR-15: one walk).
+  const open: number[] = [];
+  let pairs = most;
+  for (let k = 0; k < value.length; k += 1) {
+    if (opens(value[k])) open.push(k);
+    else if (closes(value[k])) {
+      const at = open.pop();
+      if (at !== undefined && at < pairs && k !== value.length - 1 - at) {
+        pairs = at;
+      }
+    }
+  }
+  return pairs === 0 ? value : value.slice(pairs, value.length - pairs);
 }
 
 /** One token, or in PostgreSQL a token then `::` and a type text only (FR-06 rows 1 and 4). */
@@ -339,6 +386,30 @@ function commentValue(c: Cursor): string {
   return literal.value!;
 }
 
+/** SQL Server's `NOT FOR REPLICATION`, taken when it is next: it says nothing of the structure. */
+function notForReplication(c: Cursor): boolean {
+  if (!c.reading.sqlserver || c.word() !== 'not' || c.word(1) !== 'for') {
+    return false;
+  }
+  c.i += 2;
+  c.expect('replication');
+  return true;
+}
+
+/**
+ * SQL Server's `CLUSTERED` and `NONCLUSTERED`: an option only where it is
+ * not what the server takes by itself (a primary key's is clustered).
+ */
+function clustering(c: Cursor, key: KeyDef): void {
+  if (!c.reading.sqlserver) return;
+  const word = keyword(c.take('clustered', 'nonclustered'));
+  c.take('hash');
+  if (word === undefined) return;
+  if ((word === 'clustered') !== (key.kind === 'primary')) {
+    key.options.push(asciiUpper(word));
+  }
+}
+
 /** `REFERENCES …` (appendix A.3 `참조`) after its word. */
 function references(c: Cursor, fk: ForeignKeyDef): void {
   fk.parent = c.qualified();
@@ -366,6 +437,8 @@ function references(c: Cursor, fk: ForeignKeyDef): void {
       fk.options.push('DEFERRABLE');
     } else if (word === 'not' && c.word(1) === 'deferrable') {
       c.i += 2;
+    } else if (notForReplication(c)) {
+      continue;
     } else if (word === 'initially') {
       c.i += 1;
       const when = c.next();
@@ -443,7 +516,7 @@ function keyElement(reading: Reading, tokens: readonly Token[]): KeyElement {
   let prefix = false;
   let k = 1;
   if (
-    !reading.postgresql &&
+    reading.mysql &&
     isSymbol(tokens[1], '(') &&
     tokens[2]?.kind === 'number' &&
     isSymbol(tokens[3], ')')
@@ -507,20 +580,20 @@ function keyTail(c: Cursor, key: KeyDef, createIndex: boolean): void {
           const name = c.next();
           if (
             keyword(name) !== 'btree' &&
-            (createIndex ? !c.reading.postgresql : true)
+            (createIndex ? c.reading.mysql : true)
           ) {
             key.options.push(`USING ${asciiUpper(name.text)}`);
           }
         }
         break;
       case 'comment':
-        if (c.reading.postgresql) break;
+        if (!c.reading.mysql) break;
         c.takeSymbol('=');
         key.comment = commentValue(c);
         if (key.comment === '') delete key.comment;
         break;
       case 'include':
-        if (c.reading.postgresql) key.options.push('INCLUDE');
+        if (!c.reading.mysql) key.options.push('INCLUDE');
         break;
       case 'nulls':
         if (
@@ -583,8 +656,9 @@ export function tableConstraint(c: Cursor, out: Definitions): void {
     case 'primary': {
       c.expect('key');
       const key = newKey('primary');
-      if (reading.postgresql && name !== undefined) key.name = name;
-      if (!reading.postgresql && c.take('using')) method(c, key.options);
+      if (!reading.mysql && name !== undefined) key.name = name;
+      if (reading.mysql && c.take('using')) method(c, key.options);
+      clustering(c, key);
       key.elements = keyElements(c);
       keyTail(c, key, false);
       out.keys.push(key);
@@ -593,7 +667,8 @@ export function tableConstraint(c: Cursor, out: Definitions): void {
     case 'unique': {
       const key = newKey('alternate');
       let indexName: string | undefined;
-      if (!reading.postgresql) {
+      if (reading.sqlserver) clustering(c, key);
+      else if (reading.mysql) {
         c.take('key', 'index');
         if (isName(c.peek()) && c.word() !== 'using')
           indexName = c.name().value;
@@ -613,7 +688,7 @@ export function tableConstraint(c: Cursor, out: Definitions): void {
     }
     case 'foreign': {
       c.expect('key');
-      if (!reading.postgresql && isName(c.peek())) c.name();
+      if (reading.mysql && isName(c.peek())) c.name();
       const fk: ForeignKeyDef = {
         first,
         columns: names(c),
@@ -627,6 +702,7 @@ export function tableConstraint(c: Cursor, out: Definitions): void {
       return;
     }
     case 'check':
+      notForReplication(c);
       c.group();
       out.notes.push(constraintIgnored(first, 'CHECK'));
       return;
@@ -636,11 +712,28 @@ export function tableConstraint(c: Cursor, out: Definitions): void {
         return;
       }
       throw unexpected(token);
+    case 'period':
+      out.notes.push(optionNote(first, 'PERIOD FOR SYSTEM_TIME'));
+      return;
     case 'key':
     case 'index':
     case 'fulltext':
     case 'spatial': {
       if (reading.postgresql || named) throw unexpected(token);
+      if (reading.sqlserver) {
+        const key = newKey('inversion');
+        key.name = c.name().value;
+        if (c.take('unique')) key.kind = 'alternate';
+        clustering(c, key);
+        if (c.take('columnstore')) {
+          out.notes.push(optionNote(first, 'a COLUMNSTORE index'));
+          return;
+        }
+        key.elements = keyElements(c);
+        keyTail(c, key, true);
+        out.keys.push(key);
+        return;
+      }
       const key = newKey('inversion');
       const word = keyword(token);
       if (word === 'fulltext' || word === 'spatial') {
@@ -670,6 +763,7 @@ const constraintIgnored = (first: Token, what: string): Note => ({
 function clauseWord(c: Cursor): string | undefined {
   const word = c.word();
   const pg = c.reading.postgresql;
+  const { sqlserver } = c.reading;
   switch (word) {
     case 'not': {
       const next = c.word(1);
@@ -690,7 +784,11 @@ function clauseWord(c: Cursor): string | undefined {
       return word;
     case 'comment':
     case 'key':
-      return pg ? undefined : word;
+      return c.reading.mysql ? word : undefined;
+    case 'foreign':
+    case 'index':
+    case 'on':
+      return sqlserver ? word : undefined;
     case 'nulls':
     case 'deferrable':
     case 'initially':
@@ -701,7 +799,7 @@ function clauseWord(c: Cursor): string | undefined {
         ? word
         : undefined;
     case 'with':
-      return pg && isSymbol(c.peek(1), '(') ? word : undefined;
+      return (pg && isSymbol(c.peek(1), '(')) || sqlserver ? word : undefined;
     case 'no':
       return pg && c.word(1) === 'inherit' ? word : undefined;
     default:
@@ -712,7 +810,7 @@ function clauseWord(c: Cursor): string | undefined {
 /** A column definition from `c` to its end (appendix A.3 `컬럼`). */
 export function columnDefinition(c: Cursor): ColumnDef {
   const reading = c.reading;
-  const dialect = dialectOf(reading);
+  const { dialect } = reading;
   const name = c.name();
   const column: ColumnDef = {
     name,
@@ -727,6 +825,7 @@ export function columnDefinition(c: Cursor): ColumnDef {
   /** The constraint just read: its options belong to it (decision 42). */
   let last: KeyDef | ForeignKeyDef | 'other' | undefined;
   let constraintName: string | undefined;
+  let saysNull = false;
   const typeToken = (token: Token) => {
     reading.checkSource(token);
     column.typeTokens.push(token);
@@ -747,14 +846,41 @@ export function columnDefinition(c: Cursor): ColumnDef {
       (word === 'generated' ||
         word === 'storage' ||
         (word === 'compression' && reading.postgresql) ||
-        (word === 'column_format' && !reading.postgresql))
+        (word === 'column_format' && reading.mysql))
     ) {
       fragment = true;
       const start = c.i;
       c.i += 1;
+      if (word === 'generated' && reading.sqlserver) {
+        // A column of a temporal table: without the table's PERIOD it is a plain one.
+        c.expect('always');
+        c.expect('as');
+        c.expect('row', 'transaction_id', 'sequence_number');
+        c.expect('start', 'end');
+        c.take('hidden');
+        column.notes.push({
+          code: 'option-ignored',
+          at: token.start,
+          message: (table, col) =>
+            `column ${quote(table)}.${quote(col!)}: GENERATED ALWAYS is not imported`,
+        });
+        continue;
+      }
       if (word === 'generated') generatedClause(c);
       else c.next();
       for (let k = start; k < c.i; k += 1) typeToken(reading.tokens[k]!);
+      continue;
+    }
+    if (
+      !typeName &&
+      reading.sqlserver &&
+      (word === 'masked' || word === 'encrypted') &&
+      c.word(1) === 'with'
+    ) {
+      fragment = true;
+      typeToken(c.next());
+      typeToken(c.next());
+      takeTypeGroup();
       continue;
     }
     const clause = clauseWord(c);
@@ -770,7 +896,7 @@ export function columnDefinition(c: Cursor): ColumnDef {
       }
       if (closes(token)) throw unexpected(token);
       if (
-        !reading.postgresql &&
+        reading.mysql &&
         word === 'serial' &&
         c.word(1) === 'default' &&
         c.word(2) === 'value'
@@ -791,12 +917,16 @@ export function columnDefinition(c: Cursor): ColumnDef {
     switch (clause) {
       case 'not': {
         const what = keyword(c.next());
-        if (what === 'null') column.notNull = true;
+        if (what === 'null') {
+          column.notNull = true;
+          saysNull = true;
+        }
         break;
       }
       case 'null':
         // D-06 (stage 2 review): of NULL and NOT NULL, the later one wins.
         column.notNull = false;
+        saysNull = true;
         break;
       case 'enforced':
         break;
@@ -816,13 +946,14 @@ export function columnDefinition(c: Cursor): ColumnDef {
           options: [],
           where: false,
         };
-        if (reading.postgresql && pending !== undefined) key.name = pending;
+        if (!reading.mysql && pending !== undefined) key.name = pending;
+        clustering(c, key);
         column.keys.push(key);
         last = key;
         break;
       }
       case 'unique': {
-        if (!reading.postgresql) c.take('key');
+        if (reading.mysql) c.take('key');
         const key: KeyDef = {
           kind: 'alternate',
           first: token,
@@ -831,6 +962,7 @@ export function columnDefinition(c: Cursor): ColumnDef {
           where: false,
         };
         if (pending !== undefined) key.name = pending;
+        clustering(c, key);
         column.keys.push(key);
         last = key;
         break;
@@ -840,7 +972,11 @@ export function columnDefinition(c: Cursor): ColumnDef {
         const next = c.word();
         if (
           next === undefined ||
-          !(NAMED_CLAUSES.has(next) || (next === 'not' && c.word(1) === 'null'))
+          !(
+            NAMED_CLAUSES.has(next) ||
+            (next === 'not' && c.word(1) === 'null') ||
+            (reading.sqlserver && (next === 'default' || next === 'foreign'))
+          )
         ) {
           const following = c.peek();
           throw following ? unexpected(following) : c.missing();
@@ -856,7 +992,7 @@ export function columnDefinition(c: Cursor): ColumnDef {
         };
         if (pending !== undefined) fk.name = pending;
         references(c, fk);
-        if (reading.postgresql) column.foreignKeys.push(fk);
+        if (!reading.mysql) column.foreignKeys.push(fk);
         else {
           column.notes.push({
             code: 'option-ignored',
@@ -868,7 +1004,31 @@ export function columnDefinition(c: Cursor): ColumnDef {
         last = fk;
         break;
       }
+      case 'foreign':
+        c.expect('key');
+        constraintName = pending;
+        break;
+      case 'index': {
+        const key: KeyDef = {
+          kind: 'inversion',
+          first: token,
+          elements: [{ name, expression: false, prefix: false, options: [] }],
+          options: [],
+          where: false,
+          name: c.name().value,
+        };
+        if (c.take('unique')) key.kind = 'alternate';
+        clustering(c, key);
+        column.keys.push(key);
+        break;
+      }
+      case 'on':
+        // The file group or partition scheme of the key before.
+        c.name();
+        if (isSymbol(c.peek(), '(')) c.group();
+        break;
       case 'check':
+        notForReplication(c);
         c.group();
         column.notes.push(constraintIgnored(token, 'CHECK'));
         last = 'other';
@@ -899,14 +1059,48 @@ export function columnDefinition(c: Cursor): ColumnDef {
         c.name();
         break;
       case 'with':
-        c.group();
+        if (reading.sqlserver && !isSymbol(c.peek(), '(')) {
+          // `WITH VALUES` of a default, `WITH FILLFACTOR = 80` of a key.
+          if (keyword(c.expect('values', 'fillfactor')) === 'fillfactor') {
+            c.expectSymbol('=');
+            c.next();
+          }
+        } else c.group();
         break;
       case 'no':
         c.i += 1;
         break;
     }
   }
+  if (reading.sqlserver) {
+    plainTypeName(column);
+    const type = keyword(column.typeTokens[0]);
+    if (!saysNull && type !== undefined && NOT_NULL_TYPES.has(type)) {
+      column.notNull = true;
+    }
+  }
   return column;
+}
+
+/** SQL Server's types that take no NULL unless the column says so. */
+const NOT_NULL_TYPES: ReadonlySet<string> = new Set([
+  'rowversion',
+  'sysname',
+  'timestamp',
+]);
+
+/** `[nvarchar](50)` is `nvarchar(50)`: SQL Server's own type names without the brackets its scripts give them. */
+function plainTypeName(column: ColumnDef): void {
+  const [first, second] = column.typeTokens;
+  if (first?.kind !== 'quoted' || isSymbol(second, '.')) return;
+  const name = asciiLower(first.value!);
+  if (!isBuiltInType(name, 'sqlserver')) return;
+  column.typeTokens[0] = {
+    kind: 'word',
+    start: first.start,
+    end: first.end,
+    text: name,
+  };
 }
 
 const isKey = (
@@ -949,7 +1143,7 @@ function generatedClause(c: Cursor): void {
  * an `END` at level 0 with no open `CASE`.
  */
 export function readDefault(c: Cursor, action: boolean): Token[] {
-  const stops = STOP_WORDS[dialectOf(c.reading)];
+  const stops = STOP_WORDS[c.reading.dialect];
   const from = c.i;
   let depth = 0;
   const cases: Token[] = [];
@@ -1009,7 +1203,15 @@ export function tableOptions(c: Cursor, notes: Note[]): string | undefined {
     if (closes(token)) throw unexpected(token);
     c.i += 1;
     const word = keyword(token);
-    if (word === 'comment' && !c.reading.postgresql) {
+    if (word === 'on' && c.reading.sqlserver) {
+      if (isName(c.peek()) && isSymbol(c.peek(1), '(')) {
+        notes.push(optionNote(token, 'a partition scheme'));
+      }
+    } else if (word === 'with' && c.reading.sqlserver) {
+      if (c.word(1) === 'system_versioning') {
+        notes.push(optionNote(c.peek(1)!, 'SYSTEM_VERSIONING'));
+      }
+    } else if (word === 'comment' && c.reading.mysql) {
       c.takeSymbol('=');
       comment = commentValue(c);
     } else if (word === 'inherits' && c.reading.postgresql && !inherits) {
@@ -1039,9 +1241,10 @@ export function createIndex(c: Cursor): { table: QualifiedRef; key: KeyDef } {
     options: [],
     where: false,
   };
-  const pg = c.reading.postgresql;
+  const { mysql } = c.reading;
   if (c.take('unique')) key.kind = 'alternate';
-  if (!pg) {
+  clustering(c, key);
+  if (mysql) {
     const full = c.take('fulltext', 'spatial');
     if (full)
       key.fulltext = keyword(full) === 'fulltext' ? 'FULLTEXT' : 'SPATIAL';
@@ -1050,9 +1253,9 @@ export function createIndex(c: Cursor): { table: QualifiedRef; key: KeyDef } {
   c.take('concurrently');
   if (c.word() === 'if' && c.word(1) === 'not' && c.word(2) === 'exists')
     c.i += 3;
-  if (c.word() !== 'on' && !(!pg && c.word() === 'using'))
+  if (c.word() !== 'on' && !(mysql && c.word() === 'using'))
     key.name = c.name().value;
-  if (!pg && c.take('using')) method(c, key.options);
+  if (mysql && c.take('using')) method(c, key.options);
   c.expect('on');
   c.take('only');
   const table = c.qualified();

@@ -45,8 +45,8 @@ export function readNumber(
     case 'float':
       return v;
     case 'boolean':
-      if (dialect === 'mysql' && s === '1') return true;
-      if (dialect === 'mysql' && s === '0') return false;
+      if (dialect !== 'postgresql' && s === '1') return true;
+      if (dialect !== 'postgresql' && s === '0') return false;
       return undefined;
     default:
       return undefined;
@@ -127,7 +127,7 @@ export function defaultOf(
   dialect: DdlImportDialect,
 ): DefaultValue | undefined {
   const postgresql = dialect === 'postgresql';
-  const value = unwrapDefault(tokens, postgresql);
+  const value = unwrapDefault(tokens, dialect);
   const first = value[0]!;
   const word = keyword(first);
   const base = attribute.type?.base;

@@ -9,6 +9,9 @@ import {
 import { importDdl } from './import.js';
 import type { DdlImportDialect } from './types.js';
 
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+
 /**
  * AC-14 (FR-15): for each dialect, `importDdl` of the synthetic schema of
  * 2,000 tables takes under 5,000 ms, and so does the schema of 363 tables
@@ -20,17 +23,13 @@ import type { DdlImportDialect } from './types.js';
 const RUNS = 5;
 const LIMIT_MS = 5000;
 const SIZE = 16 * 1024 * 1024;
-const both: DdlImportDialect[] = ['postgresql', 'mysql'];
+const both: Two[] = ['postgresql', 'mysql'];
 
 /**
  * One `INSERT` of a row into a table of `schema`: a number and a text with
  * the dialect's quote escape and a backslash, as dumps write them.
  */
-function insert(
-  schema: SyntheticSchema,
-  dialect: DdlImportDialect,
-  n: number,
-): string {
+function insert(schema: SyntheticSchema, dialect: Two, n: number): string {
   const table = schema.tables[n % schema.tables.length]!;
   const [first, second] = table.columns;
   if (dialect === 'postgresql') {
@@ -40,7 +39,7 @@ function insert(
 }
 
 /** The text of 363 tables and then `INSERT` statements up to 16 MiB of UTF-8, and the head and the count of `INSERT`s. */
-function large(dialect: DdlImportDialect): {
+function large(dialect: Two): {
   text: string;
   head: string;
   inserts: number;
@@ -61,7 +60,7 @@ function large(dialect: DdlImportDialect): {
 /** Best of `RUNS` timed runs after one warm-up; each answer checked untimed. */
 async function gate(
   text: string,
-  dialect: DdlImportDialect,
+  dialect: Two,
   entities: number,
   annotate: (message: string) => Promise<unknown>,
   ignored?: number,

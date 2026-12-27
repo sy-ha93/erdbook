@@ -191,6 +191,12 @@ function defaultText(column: DdlColumn): string {
  */
 function columnLine(column: DdlColumn): string {
   let line = `${quote(column.name)} ${column.type}`;
+  // A computed column takes NOT NULL when it is stored, never NULL or a default.
+  if (/^\s*as\b/i.test(column.type)) {
+    return column.notNull && /\bpersisted\s*$/i.test(column.type)
+      ? `${line} NOT NULL`
+      : line;
+  }
   if (column.notNull) line += ' NOT NULL';
   else if (
     column.mapped !== undefined ||

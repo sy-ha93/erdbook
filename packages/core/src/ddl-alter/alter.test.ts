@@ -7,11 +7,14 @@ import { cachedExampleFiles, loadFiles } from '../testing/editing.js';
 import { versions } from '../testing/ddl-alter/cases.js';
 import { ddlAlter } from './alter.js';
 
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+
 /** `docs/specs/ddl-alter.md`. The real databases are in `testing/ddl-alter/alter.dbtest.ts`. */
 
-const both: DdlImportDialect[] = ['postgresql', 'mysql'];
+const both: Two[] = ['postgresql', 'mysql'];
 
-const imported = (text: string, dialect: DdlImportDialect = 'postgresql') => {
+const imported = (text: string, dialect: Two = 'postgresql') => {
   const { model, issues } = importDdl(text, dialect, { subjectAreas: false });
   if (!model) throw new Error(JSON.stringify(issues));
   return model as ReadonlyModel;
