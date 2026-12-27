@@ -14,8 +14,15 @@ const TYPE_DEFAULTS: Readonly<Record<string, string>> = {
   varchar: '1',
 };
 
+/** Whether a SQL Server type counts by itself; a computed column may only name one that does. */
+export const isIdentity = (type: string): boolean =>
+  !/^\s*as\b/i.test(type) &&
+  /\bidentity\b/i.test(type.replace(/'(?:[^']|'')*'/g, ''));
+
 /** A SQL Server type with what the server fills in: its scripts write it, a model need not. */
-export function wholeType(text: string): string {
+export function wholeType(given: string): string {
+  // `[bigint]` is `bigint`.
+  const text = given.replace(/^\s*\[(\w+)\](?!\s*\.)/, '$1');
   if (/['"[]|--|\/\*/.test(text)) return text;
   const low = text
     .toLowerCase()
@@ -26,13 +33,13 @@ export function wholeType(text: string): string {
     .replace(/^integer\b/, 'int')
     .replace(/^dec\b/, 'decimal')
     .replace(/\bidentity\b(?!\()/, 'identity(1,1)');
-  const [, name = '', given, rest = ''] =
+  const [, name = '', size, rest = ''] =
     /^(\w+)(?:\(([^)]*)\))?(.*)$/.exec(low) ?? [];
   if (!Object.hasOwn(TYPE_DEFAULTS, name)) return low;
   const whole = TYPE_DEFAULTS[name]!;
   const full =
-    whole === '18,0' && given !== undefined && !given.includes(',')
-      ? `${given},0`
-      : (given ?? whole);
+    whole === '18,0' && size !== undefined && !size.includes(',')
+      ? `${size},0`
+      : (size ?? whole);
   return `${name}(${full})${rest}`;
 }

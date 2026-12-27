@@ -44,11 +44,13 @@ SQL Server에서 다른 것은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.
 | `length-reduced`, `type-changed` | 넘치거나 바꿀 수 없는 값이 있으면 실패한다. PostgreSQL에서 길이가 있는 문자 타입으로는 `USING` 없이 바꾼다(캐스트를 적으면 오류 없이 잘린다) |
 | `values-cut` | 오류 없이 값이 반올림되거나 일부가 사라진다(소수를 정수로, 일시를 날짜로, `double`을 `real`로) |
 | `time-zone` | 시간대가 있는 일시와 없는 일시 사이. 실행하는 세션의 시간대로 읽거나 쓴다 |
-| `zeros-added` | PostgreSQL의 `bit(n)`이 길어진다. 오른쪽에 0이 붙는다 |
+| `zeros-added` | PostgreSQL의 `bit(n)`이나 SQL Server의 `binary(n)`이 길어진다. 오른쪽에 0이 붙는다 |
 | `add-unique`, `add-foreign-key` | 겹치는 값, 부모 없는 행이 있으면 실패한다 |
 | `auto-increment` | 자동 증가가 생기거나 없어진다 |
 | `key-comment` | MySQL에서 인덱스의 주석만 바뀐다. 인덱스를 다시 만드는 문장을 주석으로 둔다 |
 | `not-altered` | SQL Server가 있는 컬럼을 그렇게 고치지 못해 그대로 두었다([표](./ddl-sqlserver-alter.md)) |
+| `key-not-made` | 컬럼을 그대로 두어 그 컬럼의 새 키나 외래 키를 만들지 않았다 |
+| `converted` | SQL Server에서 종류가 다른 타입이 된다. 오류 없이 달라지는 값도, 실패하는 값도 있다 |
 | `name-in-use` | 없어질 것의 이름을 바꿔 두었다 |
 | `prerequisite` | 새 스키마나 사용자 타입. 초안은 만들지 않는다 |
 

@@ -59,6 +59,8 @@ export interface AlterWords {
   everyKeyHolds: boolean;
   /** What of the change the DBMS cannot make. */
   limit(before: DdlColumn, after: DdlColumn): AlterLimit | undefined;
+  /** Whether a column left as it is can be in a new key of the kind. */
+  keyable?(column: DdlColumn, kind: AlterKey['kind']): boolean;
   /** Whether the names of these keys are one group in a schema, with the tables', not in a table. */
   keyNamesInSchema(kind: AlterKey['kind']): boolean;
   /** The names of foreign keys are in that group too. */

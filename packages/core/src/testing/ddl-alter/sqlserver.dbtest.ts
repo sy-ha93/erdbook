@@ -139,6 +139,21 @@ const PAIRS: readonly [string, string, string][] = [
     `CREATE TABLE [a.b]]c'd] ([x.y]]'z] bigint DEFAULT 2, k bigint); CREATE INDEX [i.]]'] ON [a.b]]c'd] (k)`,
   ],
   [
+    'computed columns that read a column of the draft',
+    `CREATE TABLE t (a int, gone int)`,
+    `CREATE TABLE t (a int, [b'c] int, c AS a + [b'c], d AS a * [b'c] PERSISTED); CREATE INDEX i ON t (d)`,
+  ],
+  [
+    'an index and the primary key pass their names on',
+    `CREATE TABLE t (a int CONSTRAINT one PRIMARY KEY, b int, c int CONSTRAINT four UNIQUE); CREATE INDEX two ON t (b)`,
+    `CREATE TABLE t (a int CONSTRAINT two PRIMARY KEY, b int, c int CONSTRAINT three UNIQUE); CREATE INDEX four ON t (b)`,
+  ],
+  [
+    'removed computed columns go before what they read',
+    `CREATE TABLE t (a int, b int, c AS b + 1, d AS b + 2)`,
+    `CREATE TABLE t (a int)`,
+  ],
+  [
     'every type a number, a text and a moment become',
     `CREATE TABLE t (a int, b int, c int, d nvarchar(50), e nvarchar(50), f datetime2, g datetime, h date, i decimal(9,2), j float, k varbinary(9), l uniqueidentifier)`,
     `CREATE TABLE t (a decimal(18,4), b nvarchar(20), c bit, d date, e uniqueidentifier, f date, g datetime2(3), h datetime, i int, j real, k varbinary(max), l varchar(40))`,
@@ -291,6 +306,66 @@ describe('ALTER 초안: SQL Server', () => {
     expect(lines).toMatch(/dbo\.t\.v .*null=0/);
     expect(lines).toMatch(/dbo\.t\.n .*bigint.*identity=1/);
     expect(lines).toMatch(/dbo\.t\.w /);
+  });
+
+  test.each<[string, string, string, string[]]>([
+    [
+      'an IDENTITY key that cannot become text keeps its child',
+      `CREATE TABLE p (id int IDENTITY CONSTRAINT p_pk PRIMARY KEY)
+       CREATE TABLE c (p_id int CONSTRAINT c_fk REFERENCES p (id), v int)
+       CREATE TABLE d (p_id int, q int CONSTRAINT d_uq UNIQUE)`,
+      `CREATE TABLE p (id varchar(20) NOT NULL CONSTRAINT p_pk PRIMARY KEY)
+       CREATE TABLE c (p_id varchar(20) CONSTRAINT c_fk REFERENCES p (id), v bigint)
+       CREATE TABLE d (p_id bigint, q int CONSTRAINT d_uq UNIQUE)`,
+      ['not-altered', 'not-altered'],
+    ],
+    [
+      'a masked child keeps its parent',
+      `CREATE TABLE p (id int NOT NULL CONSTRAINT p_pk PRIMARY KEY)
+       CREATE TABLE c (p_id int MASKED WITH (FUNCTION = 'default()') NULL CONSTRAINT c_fk REFERENCES p (id))`,
+      `CREATE TABLE p (id bigint NOT NULL CONSTRAINT p_pk PRIMARY KEY)
+       CREATE TABLE c (p_id bigint MASKED WITH (FUNCTION = 'default()') NULL CONSTRAINT c_fk REFERENCES p (id))`,
+      ['not-altered', 'not-altered'],
+    ],
+    [
+      'no new keys on what stays',
+      `CREATE TABLE t (id int NULL, x xml, v int); CREATE TABLE c (t_id int)`,
+      `CREATE TABLE t (id uniqueidentifier NOT NULL CONSTRAINT t_pk PRIMARY KEY, x int, v bigint)
+       CREATE INDEX t_x ON t (x); CREATE TABLE c (t_id uniqueidentifier CONSTRAINT c_fk REFERENCES t (id))`,
+      [
+        'not-altered',
+        'not-altered',
+        'not-altered',
+        'key-not-made',
+        'key-not-made',
+        'key-not-made',
+      ],
+    ],
+    [
+      'IDENTITY and defaults',
+      `CREATE TABLE t (a int IDENTITY, b int); CREATE TABLE u (a int NOT NULL DEFAULT 7, b int)`,
+      `CREATE TABLE t (a int NOT NULL DEFAULT 0, b int); CREATE TABLE u (a bigint IDENTITY, b int)`,
+      ['not-altered', 'not-altered'],
+    ],
+    [
+      'the key of one IDENTITY goes to another',
+      `CREATE TABLE t (a int IDENTITY CONSTRAINT t_pk PRIMARY KEY, b int)`,
+      `CREATE TABLE t (n int IDENTITY CONSTRAINT t_pk PRIMARY KEY, b int)`,
+      ['not-altered', 'add-not-null', 'add-unique', 'drop-column'],
+    ],
+  ])('what cannot be altered fails nothing: %s', async (_, from, to, codes) => {
+    const [before, after] = [read(from), read(to)];
+    const { text, warnings } = ddlAlter(before, after, 'sqlserver');
+    expect(warnings.map(({ code }) => code)).toEqual(codes);
+    await run(ddlOf(before, 'sqlserver'));
+    await run(text);
+    if (from.includes('DEFAULT 7')) {
+      // The default that was there goes on.
+      await run('INSERT u (b) VALUES (1)');
+      expect(await session.batch('SELECT a FROM u')).toMatchObject([
+        { a: expect.anything() as unknown },
+      ]);
+    }
   });
 
   test.each(Array.from({ length: 8 }, (_, n) => n + 1))(

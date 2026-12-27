@@ -1,5 +1,5 @@
 import { sqlserver, sqlserverWords } from '../ddl/dialects/sqlserver.js';
-import { wholeType } from '../ddl/dialects/sqlserver-type.js';
+import { isIdentity, wholeType } from '../ddl/dialects/sqlserver-type.js';
 import type { DdlColumn } from '../ddl/types.js';
 import { type AlterKey, required } from './pairs.js';
 import type { AlterLimit, AlterWords, Place } from './words.js';
@@ -10,8 +10,6 @@ const ms = sqlserverWords;
 const { literal, quote, qualified } = ms;
 
 const isComputed = (type: string): boolean => /^\s*as\b/i.test(type);
-const isIdentity = (type: string): boolean =>
-  !isComputed(type) && /\bidentity\b/i.test(type);
 const ROWGUIDCOL = /\browguidcol\b/i;
 
 /** The type without what counts and without `ROWGUIDCOL`, as `ALTER COLUMN` has it. */
@@ -52,7 +50,10 @@ type Family =
   | 'old text'
   | 'binary'
   | 'uuid'
-  | 'xml';
+  | 'xml'
+  | 'image'
+  | 'variant'
+  | 'special';
 
 const FAMILY: Readonly<Record<string, Family>> = {
   tinyint: 'number',
@@ -83,15 +84,20 @@ const FAMILY: Readonly<Record<string, Family>> = {
   varbinary: 'binary',
   uniqueidentifier: 'uuid',
   xml: 'xml',
+  image: 'image',
+  sql_variant: 'variant',
+  hierarchyid: 'special',
+  geometry: 'special',
+  geography: 'special',
 };
 
 /** What each becomes without `CONVERT`: the server's own answers (2022). */
 const BECOMES: Readonly<Record<Family, readonly Family[]>> = {
-  number: ['number', 'old moment', 'text', 'binary'],
-  date: ['date', 'moment', 'old moment', 'text'],
-  time: ['time', 'moment', 'old moment', 'text'],
-  moment: ['moment', 'old moment', 'date', 'time', 'text'],
-  'old moment': ['old moment', 'moment', 'date', 'time', 'text'],
+  number: ['number', 'old moment', 'text', 'binary', 'variant'],
+  date: ['date', 'moment', 'old moment', 'text', 'variant'],
+  time: ['time', 'moment', 'old moment', 'text', 'variant'],
+  moment: ['moment', 'old moment', 'date', 'time', 'text', 'variant'],
+  'old moment': ['old moment', 'moment', 'date', 'time', 'text', 'variant'],
   text: [
     'text',
     'number',
@@ -102,11 +108,28 @@ const BECOMES: Readonly<Record<Family, readonly Family[]>> = {
     'old text',
     'uuid',
     'xml',
+    'image',
+    'variant',
+    'special',
   ],
-  'old text': ['old text', 'text', 'xml'],
-  binary: ['binary', 'number', 'old moment', 'text', 'uuid', 'xml'],
-  uuid: ['uuid', 'text', 'binary'],
+  // `text` does not become `ntext`, nor back.
+  'old text': ['text', 'xml'],
+  binary: [
+    'binary',
+    'number',
+    'old moment',
+    'text',
+    'uuid',
+    'xml',
+    'image',
+    'variant',
+    'special',
+  ],
+  uuid: ['uuid', 'text', 'binary', 'variant'],
   xml: ['xml', 'text', 'binary'],
+  image: ['binary'],
+  variant: [],
+  special: [],
 };
 
 const nameOf = (type: string): string =>
@@ -139,7 +162,9 @@ function limit(before: DdlColumn, after: DdlColumn): AlterLimit | undefined {
     a === undefined ||
     b === undefined ||
     (BECOMES[a].includes(b) &&
-      !(a === 'binary' && /^(?:float|real)$/.test(nameOf(to))));
+      !(a === 'binary' && /^(?:float|real)$/.test(nameOf(to))) &&
+      !(b === 'image' && isUnicode(from)) &&
+      !(b === 'variant' && lengthOf(from) === MAX && /\(max\)/.test(from)));
   if (changes && !converts) {
     return no('SQL Server does not convert the one to the other by itself');
   }
@@ -157,8 +182,19 @@ function limit(before: DdlColumn, after: DdlColumn): AlterLimit | undefined {
 
 const identityOf = (type: string): string =>
   isIdentity(type)
-    ? (/\bidentity\b(?:\s*\([^)]*\))?/i.exec(wholeType(type))?.[0] ?? '')
+    ? (/\bidentity\b(?:\([^)]*\))?(?: not for replication)?/i.exec(
+        wholeType(type),
+      )?.[0] ?? '')
     : '';
+
+/** What a type of one's own says of NULL (`bigint NULL`), which is written apart. */
+const NULLS = /\s+(not\s+)?null\s*$/i;
+
+/** The code page of a collation: what compares otherwise keeps the letters. */
+const pageOf = (type: string): string =>
+  (/\bcollate\s+(\w+)/i.exec(type)?.[1] ?? '')
+    .toLowerCase()
+    .replace(/_(?:c[is]|a[is]|k[is]|w[is]|vss|sc|bin2?)(?=_|$)/g, '');
 
 /** Digits of the seconds; `datetime` keeps about three and `smalldatetime` none. */
 const secondsOf = (type: string): number => {
@@ -178,6 +214,10 @@ const lengthOf = (type: string): number => {
 const isUnicode = (type: string): boolean =>
   /^(?:n(?:var)?char|ntext|sysname)$/.test(nameOf(type));
 
+/** To another kind of type; of one's own type nothing is known. */
+const another = (to: Family | undefined) =>
+  to === undefined ? undefined : 'converted';
+
 const valuesOf: AlterWords['valuesOf'] = (from, to) => {
   // A computed column has no values of its own, and SPARSE is how they are kept.
   const kept = (type: string) => bareKey(type.replace(/\s+sparse\b/i, ''));
@@ -185,27 +225,37 @@ const valuesOf: AlterWords['valuesOf'] = (from, to) => {
   const [a, b] = [familyOf(from), familyOf(to)];
   const [x, y] = [nameOf(from), nameOf(to)];
   if (a === 'text' || a === 'old text') {
-    if (b !== 'text' && b !== 'old text') return undefined;
+    if (b !== 'text' && b !== 'old text') return another(b);
     // What the code page has not becomes `?`.
     if (isUnicode(from) && !isUnicode(to)) return 'values-cut';
+    if (!isUnicode(from) && !isUnicode(to) && pageOf(from) !== pageOf(to)) {
+      return 'values-cut';
+    }
     return lengthOf(to) < lengthOf(from) ? 'length-reduced' : 'wider';
   }
   if (a === 'binary' && b === 'binary') {
-    return lengthOf(to) < lengthOf(from) ? 'length-reduced' : 'wider';
+    if (lengthOf(to) < lengthOf(from)) return 'length-reduced';
+    const fills =
+      y === 'binary' && (x !== 'binary' || lengthOf(to) > lengthOf(from));
+    return fills ? 'zeros-added' : 'wider';
   }
   if (a === 'moment' || a === 'old moment') {
     if (b === 'date' || b === 'time') return 'values-cut';
-    if (b !== 'moment' && b !== 'old moment') return undefined;
+    if (b !== 'moment' && b !== 'old moment') return another(b);
     // The offset goes, or one of zero comes.
     if (x === 'datetimeoffset' && y !== x) return 'values-cut';
     if (y === 'datetimeoffset' && y !== x) return 'type-changed';
-    if (secondsOf(to) < secondsOf(from)) return 'values-cut';
+    // `datetime` counts in steps of 1/300 second.
+    const digits = y === 'datetime' && x !== y ? 2 : secondsOf(to);
+    if (digits < secondsOf(from)) return 'values-cut';
     return b === 'old moment' && a === 'moment' ? 'type-changed' : 'wider';
   }
   if (a === 'time' && b === 'time') {
     return secondsOf(to) < secondsOf(from) ? 'values-cut' : 'wider';
   }
-  if (a !== 'number' || b !== 'number') return undefined;
+  // A day has a moment of its own.
+  if (a === 'date' && (b === 'moment' || b === 'old moment')) return undefined;
+  if (a !== 'number' || b !== 'number') return a && another(b);
   // Any number but zero is 1.
   if (y === 'bit' && x !== 'bit') return 'values-cut';
   const scaleOf = (type: string, name: string) =>
@@ -225,6 +275,14 @@ const valuesOf: AlterWords['valuesOf'] = (from, to) => {
     return single(to) && !single(from) ? 'values-cut' : 'wider';
   }
   if (x === 'float' && y === 'real') return 'values-cut';
+  const inexact = /^(?:float|real)$/;
+  const money = /money$/;
+  if (
+    (money.test(x) && inexact.test(y)) ||
+    (inexact.test(x) && money.test(y))
+  ) {
+    return 'values-cut';
+  }
   if (x === 'real' && y === 'float') return 'wider';
   return undefined;
 };
@@ -240,6 +298,12 @@ export const sqlserverAlter: AlterWords = {
       : bareKey(before.type) !== bareKey(after.type)),
   everyKeyHolds: true,
   limit,
+  keyable: ({ type, notNull }, kind) =>
+    !isComputed(type) &&
+    !/\(max\)/.test(wholeType(type)) &&
+    !['old text', 'xml', 'image'].includes(familyOf(type) ?? '') &&
+    !/^(?:geometry|geography)$/.test(nameOf(type)) &&
+    (kind !== 'primary' || notNull || isIdentity(type)),
   keyNamesInSchema: (kind) => kind !== 'index',
   linkNamesInSchema: true,
   namesPrimaryKey: true,
@@ -343,29 +407,43 @@ export const sqlserverAlter: AlterWords = {
       const column = quote(y.name);
       const retyped = bareKey(x.type) !== bareKey(y.type);
       // The server alters no type under a default.
-      const aside = x.default !== undefined && (retyped || change.default);
+      // A column that counts takes none, and one that does not begin to keeps its own.
+      const wanted = isIdentity(x.type)
+        ? undefined
+        : held && isIdentity(y.type)
+          ? x
+          : y;
+      const differs =
+        (wanted ? sqlserverAlter.defaultKey(wanted) : '') !==
+        sqlserverAlter.defaultKey(x);
+      const aside = x.default !== undefined && (retyped || differs);
       if (aside) out.push(dropDefault(after, y.name));
       if (retyped || change.notNull) {
         // Without NULL or NOT NULL the column takes NULL.
+        const own = NULLS.exec(y.type);
+        const notNull =
+          required(after, y) || isIdentity(x.type) || own?.[1] !== undefined;
         alter(
-          `ALTER COLUMN ${column} ${bareType(y.type)} ${required(after, y) || isIdentity(x.type) ? 'NOT NULL' : 'NULL'}`,
+          `ALTER COLUMN ${column} ${bareType(y.type).replace(NULLS, '')} ${notNull ? 'NOT NULL' : 'NULL'}`,
         );
       }
       if (guid(y) && !guid(x)) alter(`ALTER COLUMN ${column} ADD ROWGUIDCOL`);
-      if (y.default !== undefined && (aside || change.default)) {
-        alter(`ADD DEFAULT ${ms.defaultText(y)} FOR ${column}`);
+      if (wanted?.default !== undefined && (aside || differs)) {
+        alter(`ADD DEFAULT ${ms.defaultText(wanted)} FOR ${column}`);
       }
     }
     const last = (one: DdlColumn) => Number(isComputed(one.type));
     for (const column of [...added, ...anew.map((one) => one.after)].sort(
       (a, b) => last(a) - last(b),
     )) {
+      const add = `ADD ${ms.columnLine(column)}`;
+      if (isComputed(column.type)) {
+        // By itself: it may read a column that is not there before the draft.
+        out.push(`EXEC (${literal(`ALTER TABLE ${table} ${add}`)})`);
+        continue;
+      }
       // As in the other DBMSs the rows there get the default.
-      const fills =
-        column.default !== undefined && !isComputed(column.type)
-          ? ' WITH VALUES'
-          : '';
-      alter(`ADD ${ms.columnLine(column)}${fills}`);
+      alter(`${add}${column.default === undefined ? '' : ' WITH VALUES'}`);
     }
     for (const { kind, name, columns } of addKeys) {
       if (kind === 'index') continue;
