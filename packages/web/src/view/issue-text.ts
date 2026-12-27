@@ -61,6 +61,7 @@ const CODES: Readonly<Record<Code, string>> = {
     '이 DBMS가 기본값이나 기본값을 쓰는 행을 거부할 수 있습니다',
   'foreign-key-not-written':
     '이 DBMS는 같은 컬럼의 외래 키를 하나만 두어, 이것은 쓰지 않았습니다',
+  'schema-not-written': '이 DBMS에는 스키마가 없어 스키마 이름을 빼고 썼습니다',
   'key-type': '이 DBMS가 인덱스로 만들지 못하는 타입입니다',
   'foreign-key-not-physical': '외래 키에 쓸 컬럼이나 키가 논리에만 있습니다',
   'foreign-key-type': '외래 키와 부모 컬럼의 타입이 다릅니다',

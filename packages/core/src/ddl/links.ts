@@ -668,7 +668,7 @@ class ParentReader {
     );
     table = { name };
     const schema = schemaOf(entity.data);
-    if (schema !== undefined) {
+    if (schema !== undefined && !this.dialect.noSchemas) {
       checkText(schema, at('/physical/schema', 'physical/schema'), this.issues);
       checkIdentifier(
         this.dialect,

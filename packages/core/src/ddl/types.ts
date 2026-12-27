@@ -26,6 +26,7 @@ export type DdlIssueCode =
   | 'key-comment-not-written'
   | 'default-refused'
   | 'foreign-key-not-written'
+  | 'schema-not-written'
   | 'foreign-key-not-physical'
   | 'foreign-key-type'
   | 'set-null-not-null'
@@ -170,6 +171,10 @@ export interface DdlDialect {
   readonly oneForeignKeyPerColumns?: true;
   /** A unique key over several columns takes two rows alike with a NULL in them as the same: one with a nullable column gets a warning. */
   readonly partialNullInUnique?: true;
+  /** A foreign key is part of its table: `createTable` gets the table's own, and `addForeignKey` is not called. */
+  readonly foreignKeysInTable?: true;
+  /** A database has no schemas: tables are written without, with a warning. */
+  readonly noSchemas?: true;
   /** The key under which two names are the same name in this DBMS. */
   nameKey(name: string): string;
   /** Why the name cannot be used even quoted (FR-06), or `undefined`. */
@@ -179,6 +184,11 @@ export interface DdlDialect {
   ): string | undefined;
   /** One logical type as this DBMS writes it. Only the parameters FR-04 keeps come. */
   mapType(type: DataType): DdlTypeMapping;
+  /** Why the server refuses the column's own type: an error. */
+  typeProblem?(
+    column: DdlColumn,
+    primaryKey: DdlKey | undefined,
+  ): string | undefined;
   /** Why the server refuses the column's default, or the rows left to it: a warning. Called once the primary key has made its columns NOT NULL. */
   defaultProblem?(column: DdlColumn): string | undefined;
   /** The raw type to **write** for the column of a migrated attribute (appendix B). `identity`: it looks like it generates values and was kept. */
@@ -192,7 +202,10 @@ export interface DdlDialect {
     selfReference: boolean,
   ): { text: string; note?: string } | undefined;
   /** The statements of one table: `CREATE TABLE` and its indexes and comments. Without the ending `;` and line break. One or more. */
-  createTable(table: DdlTable): string[];
+  createTable(
+    table: DdlTable,
+    foreignKeys?: readonly DdlForeignKey[],
+  ): string[];
   /** The statements of one foreign key. Without the ending `;` and line break. One or more. */
   addForeignKey(foreignKey: DdlForeignKey): string[];
 }

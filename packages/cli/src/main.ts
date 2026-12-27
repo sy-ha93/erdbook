@@ -56,7 +56,7 @@ export {
 
 /** The usage of `export ddl` (F06 FR-11). */
 const EXPORT_USAGE =
-  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle>';
+  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle|sqlite>';
 /** The usage of `import ddl` (F07 FR-13). */
 const IMPORT_USAGE =
   'Usage: erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle> --out <dir> [--no-subject-areas]';
@@ -200,8 +200,10 @@ function prerequisiteLines(needs: DdlPrerequisites | undefined): string[] {
     ...sql
       .split('\n')
       .filter((line) => line !== '')
-      .map(
-        (line) => `note: the DDL does not make this schema; run first: ${line}`,
+      .map((line) =>
+        line.startsWith('PRAGMA')
+          ? `note: foreign keys are checked only on a connection that has run: ${line}`
+          : `note: the DDL does not make this schema; run first: ${line}`,
       ),
     ...types.map(
       (type) => `note: the DDL does not make the type ${type}; make it first`,

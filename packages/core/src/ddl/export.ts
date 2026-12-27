@@ -118,13 +118,22 @@ export interface Physical {
 /** The text of FR-09. */
 function ddlText({ modelId, dialect, tables, foreignKeys }: Physical): string {
   const pieces = [header(modelId, dialect.id)];
+  const own = (table: DdlTable) =>
+    foreignKeys
+      .filter(
+        ({ table: { schema, name } }) =>
+          schema === table.schema && name === table.name,
+      )
+      .map(foreignKeyCopy);
   for (const table of tables) {
     pieces.push('\n');
-    for (const statement of dialect.createTable(table)) {
+    for (const statement of dialect.foreignKeysInTable
+      ? dialect.createTable(table, own(table))
+      : dialect.createTable(table)) {
       pieces.push(statement, ';\n');
     }
   }
-  for (const foreignKey of foreignKeys) {
+  for (const foreignKey of dialect.foreignKeysInTable ? [] : foreignKeys) {
     pieces.push('\n');
     for (const statement of dialect.addForeignKey(foreignKeyCopy(foreignKey))) {
       pieces.push(statement, ';\n');
@@ -245,12 +254,13 @@ function exportChecked(
   let uniqueKeys = 0;
   let indexes = 0;
   let lookups = 0;
+  const dropped = new Set<string>();
 
   for (const { file, data } of itemsOf(model, 'entities')) {
     objects += 1;
     const entityScope = scopeOf(data, 'both');
     if (entityScope === 'logical') continue;
-    const schema = schemaOf(data);
+    let schema = schemaOf(data);
     const entity = readText(data, 'id') ?? '';
     // A table of a linked schema is someone else's: only its foreign keys read it.
     if (schema !== undefined && linked.has(schema)) {
@@ -266,6 +276,20 @@ function exportChecked(
       continue;
     }
     const object = entityObject(entity);
+    if (schema !== undefined && dialect.noSchemas) {
+      // `main` is what its one database is called.
+      if (schema !== 'main' && !dropped.has(schema)) {
+        dropped.add(schema);
+        issues.push({
+          code: 'schema-not-written',
+          severity: 'warning',
+          file,
+          path: '/physical/schema',
+          message: `${object}: ${dialect.id} has no schemas; the tables of "${cite(schema)}" are written without`,
+        });
+      }
+      schema = undefined;
+    }
     const at = (path: string, name: string) => ({
       file,
       path,
@@ -354,6 +378,19 @@ function exportChecked(
       issues,
     );
     objects += keys.cells;
+    if (dialect.typeProblem !== undefined) {
+      for (const [at, { attribute, index: i }] of columnNames.entries()) {
+        const problem = dialect.typeProblem(built[at]!, keys.primaryKey);
+        if (problem === undefined) continue;
+        issues.push({
+          code: 'unsupported-type',
+          severity: 'error',
+          file,
+          path: `/attributes/${i}`,
+          message: `${attributeObject(attribute, entity)}: ${dialect.id} refuses the type: ${problem}`,
+        });
+      }
+    }
     if (dialect.defaultProblem !== undefined) {
       const attributes = indexed(field(data, 'attributes'));
       const byIndex = new Map(attributes);

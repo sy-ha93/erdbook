@@ -24,6 +24,7 @@ import {
   readText,
   type Dialect,
   type ExportDialect,
+  type ReadDialect,
   type Format,
   type ReadText,
   type TextFormat,
@@ -51,13 +52,18 @@ const DIALECTS: readonly { value: Dialect; label: string }[] = [
   { value: 'mysql', label: 'MySQL' },
 ];
 
-/** Those a DDL is read and altered, and the DDL and the workbook are exported in. */
-export const ALL_DIALECTS: readonly { value: ExportDialect; label: string }[] =
-  [
-    ...DIALECTS,
-    { value: 'sqlserver', label: 'SQL Server' },
-    { value: 'oracle', label: 'Oracle' },
-  ];
+/** Those a DDL is read and altered in. */
+export const READ_DIALECTS: readonly { value: ReadDialect; label: string }[] = [
+  ...DIALECTS,
+  { value: 'sqlserver', label: 'SQL Server' },
+  { value: 'oracle', label: 'Oracle' },
+];
+
+/** Those the DDL and the workbook are exported in. */
+const EXPORT_DIALECTS: readonly { value: ExportDialect; label: string }[] = [
+  ...READ_DIALECTS,
+  { value: 'sqlite', label: 'SQLite' },
+];
 
 export const TEXT_FORMATS = [
   { value: 'ddl', label: 'DDL' },
@@ -235,13 +241,17 @@ function Place({
 
 /** What the DDL does not make and the database must have, or running it fails. */
 function Prerequisites({ needs }: { needs: DdlPrerequisites }) {
-  const { sql, types } = needs;
+  const { schemas, sql, types } = needs;
   if (sql === '' && types.length === 0) return null;
   return (
     <div className="ddl-needs" data-testid="ddl-prerequisites">
       {sql !== '' && (
         <>
-          <p>이 DDL은 스키마를 만들지 않습니다. DB에 없으면 먼저 실행하세요.</p>
+          <p>
+            {schemas.length > 0
+              ? '이 DDL은 스키마를 만들지 않습니다. DB에 없으면 먼저 실행하세요.'
+              : '이 DBMS는 연결할 때마다 이 문장을 실행해야 외래 키를 검사합니다.'}
+          </p>
           <pre className="mono">{sql}</pre>
         </>
       )}
@@ -322,7 +332,7 @@ function ExportDialog() {
         <Segment<ExportDialect>
           label="DBMS"
           prefix="ddl-dialect"
-          choices={format === 'dbml' ? DIALECTS : ALL_DIALECTS}
+          choices={format === 'dbml' ? DIALECTS : EXPORT_DIALECTS}
           value={format === 'dbml' ? dbmlDialectFor(dialect) : dialect}
           onChoose={setDialect}
         />
@@ -849,14 +859,14 @@ function ViewerExport({ bar }: { bar: ReactNode }) {
 
 /** A DDL or DBML given as a text or a file, and what it is taken for. */
 export function useSource(
-  start: ExportDialect,
+  start: ReadDialect,
   /** Anything given anew makes what was read stale. */
   again: () => void,
   onFile?: (name: string) => void,
 ) {
   const [text, setText] = useState('');
   const [format, setFormat] = useState<'ddl' | 'dbml'>('ddl');
-  const [dialect, setDialect] = useState<ExportDialect>(start);
+  const [dialect, setDialect] = useState<ReadDialect>(start);
   const [problem, setProblem] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   /** Counts the files chosen: only the last one is taken. */
@@ -908,7 +918,7 @@ export function useSource(
       setFormat(value);
       anew();
     },
-    setDialect: (value: ExportDialect) => {
+    setDialect: (value: ReadDialect) => {
       setDialect(value);
       anew();
     },
@@ -941,7 +951,7 @@ export function SourceInput({
         <Segment
           label="DBMS"
           prefix="ddl-dialect"
-          choices={source.format === 'dbml' ? DIALECTS : ALL_DIALECTS}
+          choices={source.format === 'dbml' ? DIALECTS : READ_DIALECTS}
           value={
             source.format === 'dbml'
               ? dbmlDialectFor(source.dialect)

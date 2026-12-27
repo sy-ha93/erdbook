@@ -3,6 +3,7 @@ import type {
   DdlColumn,
   DdlDialect,
   DdlForeignKey,
+  DdlKey,
   DdlNameKind,
   DdlTable,
   DdlTypeMapping,
@@ -31,9 +32,12 @@ const MEMBERS = [
   'noKeyComment',
   'oneForeignKeyPerColumns',
   'partialNullInUnique',
+  'foreignKeysInTable',
+  'noSchemas',
   'nameKey',
   'identifierProblem',
   'mapType',
+  'typeProblem',
   'defaultProblem',
   'foreignKeyType',
   'comparableType',
@@ -69,6 +73,9 @@ const kept = (value: unknown) => ({ value });
 
 const flag: Check = (value) =>
   value === undefined || value === true ? kept(value) : undefined;
+
+const optional: Check = (value) =>
+  value === undefined || typeof value === 'function' ? kept(value) : undefined;
 
 /** The checks of the members that are not functions, by member. */
 const SHAPES: Partial<Record<Member, Check>> = {
@@ -125,10 +132,10 @@ const SHAPES: Partial<Record<Member, Check>> = {
   noKeyComment: flag,
   oneForeignKeyPerColumns: flag,
   partialNullInUnique: flag,
-  defaultProblem: (value) =>
-    value === undefined || typeof value === 'function'
-      ? kept(value)
-      : undefined,
+  foreignKeysInTable: flag,
+  noSchemas: flag,
+  typeProblem: optional,
+  defaultProblem: optional,
 };
 
 /** What each function must return (FR-02), as a copy; `undefined` when it does not. */
@@ -136,6 +143,8 @@ const RESULTS = {
   nameKey: (value: unknown) =>
     typeof value === 'string' ? kept(value) : undefined,
   identifierProblem: (value: unknown) =>
+    value === undefined || typeof value === 'string' ? kept(value) : undefined,
+  typeProblem: (value: unknown) =>
     value === undefined || typeof value === 'string' ? kept(value) : undefined,
   defaultProblem: (value: unknown) =>
     value === undefined || typeof value === 'string' ? kept(value) : undefined,
@@ -283,7 +292,11 @@ export function checkDialect(
     ) =>
       call('referentialAction', [action, on, selfReference]) as
         { text: string; note?: string } | undefined,
-    createTable: (table: DdlTable) => call('createTable', [table]) as string[],
+    createTable: (table: DdlTable, foreignKeys?: readonly DdlForeignKey[]) =>
+      call(
+        'createTable',
+        foreignKeys === undefined ? [table] : [table, foreignKeys],
+      ) as string[],
     addForeignKey: (foreignKey: DdlForeignKey) =>
       call('addForeignKey', [foreignKey]) as string[],
   };
@@ -313,6 +326,14 @@ export function checkDialect(
       }),
       ...(values.get('partialNullInUnique') === true && {
         partialNullInUnique: true,
+      }),
+      ...(values.get('foreignKeysInTable') === true && {
+        foreignKeysInTable: true,
+      }),
+      ...(values.get('noSchemas') === true && { noSchemas: true }),
+      ...(values.get('typeProblem') !== undefined && {
+        typeProblem: (column: DdlColumn, primaryKey: DdlKey | undefined) =>
+          call('typeProblem', [column, primaryKey]) as string | undefined,
       }),
       ...(values.get('defaultProblem') !== undefined && {
         defaultProblem: (column: DdlColumn) =>
