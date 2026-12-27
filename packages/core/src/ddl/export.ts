@@ -301,7 +301,7 @@ function exportChecked(
     checkComment(
       dialect,
       comment,
-      dialect.commentLimit?.table,
+      'table',
       { file, path: '/name', object },
       issues,
     );

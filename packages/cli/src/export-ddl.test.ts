@@ -24,9 +24,10 @@ const EXAMPLE = `${EXAMPLES}/shop`;
 const EXAMPLE_DIR = join(REPO_DIR, EXAMPLE);
 const GOLDEN_DIR = join(REPO_DIR, 'packages/core/src/ddl/golden');
 
-const USAGE = 'Usage: erdmaker export ddl <dir> --dialect <mysql|postgresql>';
+const USAGE =
+  'Usage: erdmaker export ddl <dir> --dialect <mysql|postgresql|sqlserver>';
 const COMMANDS_USAGE =
-  'Usage: erdmaker <validate|check-naming> <dir> | erdmaker export ddl <dir> --dialect <mysql|postgresql> | erdmaker export dbml <dir> [--dialect <mysql|postgresql>] | erdmaker export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql>] | erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql>] | erdmaker export template --out <file.xlsx> | erdmaker export alter <a> [<b>] --dialect <mysql|postgresql> | erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdmaker import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdmaker diff <a> [<b>] | erdmaker report <a> [<b>] [--dialect <mysql|postgresql>] | erdmaker merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdmaker <validate|check-naming> <dir> | erdmaker export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdmaker export dbml <dir> [--dialect <mysql|postgresql>] | erdmaker export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export template --out <file.xlsx> | erdmaker export alter <a> [<b>] --dialect <mysql|postgresql> | erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdmaker import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdmaker diff <a> [<b>] | erdmaker report <a> [<b>] [--dialect <mysql|postgresql>] | erdmaker merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 const MANIFEST = 'formatVersion: "0.1"\nid: m\nname: M\n';
 
 let bin = '';
@@ -186,6 +187,17 @@ describe('export ddl', () => {
     expect(result.code).toBe(0);
     expect(result.stderr).toBe('');
     expect(result.stdout.equals(goldenMysql)).toBe(true);
+  });
+
+  test('--dialect sqlserver: 0, its golden file, and the warning of its unique key', async () => {
+    const result = await run('export', 'ddl', EXAMPLE, '--dialect=sqlserver');
+    expect(result.code).toBe(0);
+    expect(result.stderr).toMatch(/^[^\n]*\[nullable-unique-key\]\n$/);
+    expect(
+      result.stdout.equals(
+        await readFile(join(GOLDEN_DIR, 'shop.sqlserver.sql')),
+      ),
+    ).toBe(true);
   });
 
   test('--dialect before the folder: the same', async () => {

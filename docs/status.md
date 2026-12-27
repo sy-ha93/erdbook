@@ -21,7 +21,8 @@
    - 가져오기: erwin XML, ERDCloud·DA#·eXERD, Prisma, Mermaid
    - 내보내기: ORM 스키마, JSON Schema, Flyway·Liquibase
    - 모델링: IDEF1X 표기, 화면에서 서브타입 만들기와 물리 변환, N항 관계, 끄고 켜는 린트 규칙
-   - DBMS: SQL Server부터 하기로 했다(2026-12-27). 그다음 Oracle, SQLite
+   - DBMS: SQL Server의 가져오기와 `ALTER` 초안(내보내기는 됐다). 그다음 Oracle, SQLite
+   - 주석: 인덱스의 주석은 저장할 자리가 없어 DDL을 가져올 때 알리지 않고 버린다. 테이블과 컬럼의 주석은 논리명이 된다
    - AI: 정의 초안·정규화 검토 같은 전용 기능
    - Git: GitLab용 PR 보고서 틀(명령은 지금도 된다)
 4. **3단계**: 업무 설명에서 모델 초안 만들기, 자연어 질의.

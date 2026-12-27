@@ -78,6 +78,7 @@ export function tableKeys(
     foreignKey: [],
   };
   const warned = new Set<string>();
+  const unique: { path: string; object: string; columns: DdlColumn[] }[] = [];
   for (const [i, key] of indexed(field(data, 'keys'))) {
     if (scopeOf(key, 'both') === 'logical') continue;
     const kind = KINDS.get(field(key, 'kind'));
@@ -110,6 +111,7 @@ export function tableKeys(
       );
     }
     const columns: string[] = [];
+    const held: DdlColumn[] = [];
     for (const [j, attributeId] of indexed(field(key, 'attributes'))) {
       out.cells += 1;
       if (typeof attributeId !== 'string') continue;
@@ -128,6 +130,7 @@ export function tableKeys(
         continue;
       }
       columns.push(column.name);
+      held.push(column);
       if (!attribute.keyable) {
         issues.push({
           code: 'key-type',
@@ -150,10 +153,25 @@ export function tableKeys(
         });
       }
     }
+    if (kind === 'uniqueKey' && dialect.singleNullInUnique) {
+      unique.push({ path: `/keys/${i}`, object, columns: held });
+    }
     const built: DdlKey = { name, columns };
     if (kind === 'primaryKey') out.primaryKey = built;
     else if (kind === 'uniqueKey') out.uniqueKeys.push(built);
     else out.indexes.push(built);
+  }
+  // Once the primary key has made its columns NOT NULL.
+  for (const { path, object, columns } of unique) {
+    const open = columns.filter(({ notNull }) => !notNull);
+    if (open.length === 0) continue;
+    issues.push({
+      code: 'nullable-unique-key',
+      severity: 'warning',
+      file: place.file,
+      path,
+      message: `${object}: ${dialect.id} takes one row with NULL in a unique key, and ${open.map(({ name }) => `"${cite(name)}"`).join(', ')} allows NULL`,
+    });
   }
   // FR-06 3: in the order of the text, whatever the order of the key list.
   for (const kind of ['primaryKey', 'uniqueKey', 'index'] as const) {

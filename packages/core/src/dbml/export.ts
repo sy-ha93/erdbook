@@ -1,7 +1,6 @@
 import { ddlDialects } from '../ddl/dialects/index.js';
 import { exportPhysical, type Physical } from '../ddl/export.js';
 import type { DdlColumn, DdlExport, DdlForeignKey } from '../ddl/types.js';
-import { dialectOf } from '../docs/facts.js';
 import type { ReadonlyModel } from '../model/types.js';
 import type { FilePositions } from '../validate/issues.js';
 
@@ -139,6 +138,14 @@ function dbmlText({ modelId, dialect, tables, foreignKeys }: Physical): string {
     lines.push(`${out}${refLine(foreignKey)}`);
   }
   return `${lines.join('\n')}\n`;
+}
+
+/** The first of the model's targets DBML is written for (those `importDbml` reads); else PostgreSQL. */
+function dialectOf(model: ReadonlyModel): 'mysql' | 'postgresql' {
+  for (const { dbms } of model.manifest?.data.targets ?? []) {
+    if (dbms === 'mysql' || dbms === 'postgresql') return dbms;
+  }
+  return 'postgresql';
 }
 
 /**

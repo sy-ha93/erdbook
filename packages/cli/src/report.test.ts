@@ -69,6 +69,23 @@ describe('erdmaker report', () => {
     expect(text).toContain('0 new violations');
   });
 
+  test('a model for SQL Server alone has no draft yet, unless one is asked for', async () => {
+    await edit(
+      'model.yaml',
+      /targets:\n(?: +-? .*\n)+/,
+      'targets:\n  - dbms: sqlserver\n',
+    );
+    await edit('entities/customer.yaml', 'length: 320', 'length: 100');
+    const { text } = await run(SHOP, shop);
+    expect(text).toContain(
+      '**ALTER**: no draft, as it is written for MySQL and PostgreSQL only.',
+    );
+    expect(text).not.toContain('```sql');
+    expect((await run(SHOP, shop, '--dialect', 'mysql')).text).toContain(
+      '```sql',
+    );
+  });
+
   test('a Git version, and the DBMS the model names', async () => {
     const git = (...args: string[]) =>
       execFileSync('git', args, {

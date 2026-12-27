@@ -1,4 +1,4 @@
-import { importDdl, type ReadonlyModel } from '@erdmaker/core';
+import { ddlDialects, importDdl, type ReadonlyModel } from '@erdmaker/core';
 import type { Attribute } from './names';
 import { typeText } from './types';
 import type { Dialect } from './ddl';
@@ -76,6 +76,59 @@ function logicalType(text: string): DataType | undefined {
   return scale === undefined ? undefined : { base, precision: leading, scale };
 }
 
+const SQLSERVER_TYPE =
+  /^(\w+)(?: ?\( ?(\d+|max) ?(?:, ?(\d+) ?)?\))?( identity(?: ?\( ?-?\d+ ?, ?-?\d+ ?\))?)?$/;
+/** The logical base of SQL Server's types; those left out are read as another DBMS's. */
+const SQLSERVER_BASES: Readonly<Record<string, Base>> = {
+  char: 'string',
+  varchar: 'string',
+  nchar: 'string',
+  nvarchar: 'string',
+  text: 'string',
+  ntext: 'string',
+  xml: 'string',
+  int: 'integer',
+  bigint: 'integer',
+  smallint: 'integer',
+  tinyint: 'integer',
+  numeric: 'decimal',
+  decimal: 'decimal',
+  money: 'decimal',
+  smallmoney: 'decimal',
+  real: 'float',
+  float: 'float',
+  bit: 'boolean',
+  datetime2: 'datetime',
+  smalldatetime: 'datetime',
+  datetimeoffset: 'datetime',
+  binary: 'binary',
+  varbinary: 'binary',
+  image: 'binary',
+  rowversion: 'binary',
+  uniqueidentifier: 'uuid',
+};
+
+/** A SQL Server type (the import does not read its DDL yet), and its text where the logical type gives another. */
+function sqlserverType(
+  given: string,
+): { type: DataType; text?: string } | undefined {
+  const match = SQLSERVER_TYPE.exec(given);
+  const base = SQLSERVER_BASES[match?.[1] ?? ''];
+  if (match === null || base === undefined) return undefined;
+  const [, , first, second] = match;
+  const type =
+    first === undefined || first === 'max'
+      ? { base }
+      : logicalType(
+          `${base}(${first}${second === undefined ? '' : `,${second}`})`,
+        );
+  if (type === undefined) return undefined;
+  const made = ddlDialects.sqlserver.mapType(type);
+  return 'text' in made && made.text === given
+    ? { type }
+    : { type, text: given };
+}
+
 const DIALECTS: readonly Dialect[] = ['postgresql', 'mysql'];
 
 /** An SQL type and no more: words, numbers in brackets, words. */
@@ -95,8 +148,13 @@ function sqlType(
   text: string,
 ): { type: DataType; types?: Record<string, string> } | undefined {
   const given = text.replace(/\s+/g, ' ').toLowerCase();
-  if (!SQL_TYPE.test(given) || COLUMN_WORDS.test(given)) return undefined;
   const targets = (model.manifest?.data.targets ?? []).map(({ dbms }) => dbms);
+  const server = targets.includes('sqlserver')
+    ? sqlserverType(given)
+    : undefined;
+  if (!SQL_TYPE.test(given) || COLUMN_WORDS.test(given)) {
+    return server && withServer(server, server.type, {});
+  }
   const own = DIALECTS.filter(
     (dialect) => targets.length === 0 || targets.includes(dialect),
   );
@@ -119,9 +177,27 @@ function sqlType(
     const text = column.physical?.types?.[dialect];
     if (text !== undefined && own.includes(dialect)) types[dialect] = text;
   }
+  if (server !== undefined) {
+    // Where the logical type is all another DBMS needs, it is for SQL Server too.
+    const needed = own.length === 0 || Object.keys(types).length > 0;
+    return withServer(
+      needed || !type ? server : {},
+      type ?? server.type,
+      types,
+    );
+  }
   if (type === undefined) return undefined;
   return Object.keys(types).length === 0 ? { type } : { type, types };
 }
+
+const withServer = (
+  { text }: { text?: string },
+  type: DataType,
+  types: Record<string, string>,
+): { type: DataType; types?: Record<string, string> } => {
+  const all = text === undefined ? types : { ...types, sqlserver: text };
+  return Object.keys(all).length === 0 ? { type } : { type, types: all };
+};
 
 /**
  * Reads a type cell's text (appendix C.3): blank clears, a domain's name or

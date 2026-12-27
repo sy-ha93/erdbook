@@ -22,6 +22,10 @@ const MEMBERS = [
   'identifierLimit',
   'commentLimit',
   'nameGroups',
+  'defaultSchema',
+  'singleCascadePath',
+  'singleNullInUnique',
+  'setDefaultNeedsDefault',
   'nameKey',
   'identifierProblem',
   'mapType',
@@ -57,6 +61,9 @@ type Check = (value: unknown) => { value: unknown } | undefined;
 
 const kept = (value: unknown) => ({ value });
 
+const flag: Check = (value) =>
+  value === undefined || value === true ? kept(value) : undefined;
+
 /** The checks of the members that are not functions, by member. */
 const SHAPES: Partial<Record<Member, Check>> = {
   id: (value) =>
@@ -71,10 +78,10 @@ const SHAPES: Partial<Record<Member, Check>> = {
   commentLimit: (value) => {
     if (value === undefined) return kept(undefined);
     if (!isObject(value)) return undefined;
-    const { table, column } = value;
-    return isCount(table) && isCount(column)
-      ? kept({ table, column })
-      : undefined;
+    const { table, column, unit } = value;
+    if (!isCount(table) || !isCount(column)) return undefined;
+    if (unit === undefined) return kept({ table, column });
+    return unit === 'utf16' ? kept({ table, column, unit }) : undefined;
   },
   nameGroups: (value) => {
     if (!Array.isArray(value)) return undefined;
@@ -95,6 +102,11 @@ const SHAPES: Partial<Record<Member, Check>> = {
     }
     return kept(groups);
   },
+  defaultSchema: (value) =>
+    value === undefined || isText(value) ? kept(value) : undefined,
+  singleCascadePath: flag,
+  singleNullInUnique: flag,
+  setDefaultNeedsDefault: flag,
 };
 
 /** What each function must return (FR-02), as a copy; `undefined` when it does not. */
@@ -251,11 +263,24 @@ export function checkDialect(
     addForeignKey: (foreignKey: DdlForeignKey) =>
       call('addForeignKey', [foreignKey]) as string[],
   };
+  const defaultSchema = values.get('defaultSchema') as string | undefined;
   const commentLimit = values.get(
     'commentLimit',
   ) as CheckedDialect['commentLimit'];
-  if (commentLimit !== undefined) {
-    return { dialect: { ...checked, commentLimit } };
-  }
-  return { dialect: checked };
+  return {
+    dialect: {
+      ...checked,
+      ...(commentLimit !== undefined && { commentLimit }),
+      ...(values.get('singleCascadePath') === true && {
+        singleCascadePath: true,
+      }),
+      ...(values.get('singleNullInUnique') === true && {
+        singleNullInUnique: true,
+      }),
+      ...(values.get('setDefaultNeedsDefault') === true && {
+        setDefaultNeedsDefault: true,
+      }),
+      ...(defaultSchema !== undefined && { defaultSchema }),
+    },
+  };
 }

@@ -56,7 +56,7 @@ export {
 
 /** The usage of `export ddl` (F06 FR-11). */
 const EXPORT_USAGE =
-  'Usage: erdmaker export ddl <dir> --dialect <mysql|postgresql>';
+  'Usage: erdmaker export ddl <dir> --dialect <mysql|postgresql|sqlserver>';
 /** The usage of `import ddl` (F07 FR-13). */
 const IMPORT_USAGE =
   'Usage: erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas]';
@@ -342,7 +342,7 @@ async function importDdlMain(
     return 2;
   }
   const { file, dialect, dir, subjectAreas } = parsed;
-  if (!isDialect(dialect)) {
+  if (dialect !== 'mysql' && dialect !== 'postgresql') {
     err(`Unknown dialect: ${dialect}. ${IMPORT_USAGE}`);
     return 2;
   }

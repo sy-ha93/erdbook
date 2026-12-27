@@ -16,7 +16,7 @@ import {
 } from './models.js';
 
 /** The dialects the table model is made for. */
-export type TableModelDialect = 'postgresql' | 'mysql';
+export type TableModelDialect = 'postgresql' | 'mysql' | 'sqlserver';
 
 /** The linked schema of the table model: the database's hex with `_linked` (FR-13 3). */
 export const linkedSchemaName = (hex: string): string =>
@@ -138,13 +138,21 @@ export function tableModel(dialect: TableModelDialect, hex: string): Model {
             default: { expression: 'gen_random_uuid()' },
           },
         )
-      : typed(
-          'uid',
-          { base: 'string', length: 36 },
-          {
-            default: { expression: 'UUID()' },
-          },
-        );
+      : dialect === 'sqlserver'
+        ? typed(
+            'uid',
+            { base: 'uuid' },
+            {
+              default: { expression: 'NEWID()' },
+            },
+          )
+        : typed(
+            'uid',
+            { base: 'string', length: 36 },
+            {
+              default: { expression: 'UUID()' },
+            },
+          );
   entities.push(
     table(
       'texts',
@@ -249,7 +257,7 @@ export function tableModel(dialect: TableModelDialect, hex: string): Model {
   );
 
   const actions: ReferentialAction[] =
-    dialect === 'postgresql'
+    dialect !== 'mysql'
       ? ['cascade', 'restrict', 'set-null', 'set-default', 'none']
       : ['cascade', 'restrict', 'set-null', 'none'];
   entities.push(keyed('act_parent'));
@@ -275,6 +283,7 @@ export function tableModel(dialect: TableModelDialect, hex: string): Model {
   const generated = {
     postgresql: 'bigserial',
     mysql: 'bigint AUTO_INCREMENT',
+    sqlserver: 'bigint IDENTITY(1,1)',
   };
   entities.push(
     table(

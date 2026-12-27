@@ -213,7 +213,11 @@ describe('명령 직렬화: 공개 이름', () => {
     for (const value of [exportDdl, exportDdlProject]) {
       expect(typeof value).toBe('function');
     }
-    expect(Object.keys(ddlDialects)).toEqual(['mysql', 'postgresql']);
+    expect(Object.keys(ddlDialects)).toEqual([
+      'mysql',
+      'postgresql',
+      'sqlserver',
+    ]);
     expect(deeplyFrozen(ddlDialects)).toBe(true);
     const dialect: DdlDialect = ddlDialects.postgresql;
     expect(dialect.id).toBe('postgresql');

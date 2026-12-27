@@ -1,12 +1,12 @@
 import { compareCodeUnits } from '../compare.js';
 import type { ReadonlyModel } from '../model/types.js';
-import { createFacts } from '../docs/facts.js';
+import { createFacts, type DocsDialect } from '../docs/facts.js';
 
 export interface MermaidOptions {
   /** The names shown first; the other names are the comments. `logical` when not given. */
   names?: 'logical' | 'physical';
   /** The DBMS of the types when `names` is `physical`; the model's first target when not given. */
-  dialect?: 'mysql' | 'postgresql';
+  dialect?: DocsDialect;
 }
 
 /** What Mermaid takes as one word of an attribute; the rest becomes `_`. */

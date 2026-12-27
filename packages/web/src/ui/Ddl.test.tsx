@@ -49,6 +49,16 @@ describe('DDL 내보내기 (ddl-screen)', () => {
     expect(by('ddl-counts').textContent).toContain('테이블 10');
     fireEvent.click(by('ddl-dialect-mysql'));
     expect(text('ddl-text')).toContain('-- dialect: mysql');
+    fireEvent.click(by('ddl-dialect-sqlserver'));
+    expect(text('ddl-text')).toContain('CREATE TABLE [dbo].[CUSTOMER]');
+    // DBML has no SQL Server: PostgreSQL, and the choice is kept for the DDL.
+    fireEvent.click(by('ddl-format-dbml'));
+    expect(screen.queryByTestId('ddl-dialect-sqlserver')).toBeNull();
+    expect(by('ddl-dialect-postgresql').getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    fireEvent.click(by('ddl-format-ddl'));
+    expect(text('ddl-text')).toContain('-- dialect: sqlserver');
     fireEvent.keyDown(by('dialog-ddl'), { key: 'Escape' });
     expect(screen.queryByTestId('dialog-ddl')).toBeNull();
   });
@@ -130,6 +140,7 @@ describe('DDL 가져오기 (ddl-screen)', () => {
     expect(screen.queryByTestId('ddl-counts')).toBeNull();
     fireEvent.click(by('ddl-read'));
     expect(by('ddl-create')).toBeTruthy();
+    expect(screen.queryByTestId('ddl-dialect-sqlserver')).toBeNull();
     fireEvent.click(by('ddl-dialect-mysql'));
     expect(by('ddl-read')).toBeTruthy();
   });

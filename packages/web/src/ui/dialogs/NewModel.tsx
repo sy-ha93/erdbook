@@ -7,6 +7,7 @@ import { Modal } from './Modal';
 const DBMS = [
   { value: 'postgresql', label: 'PostgreSQL' },
   { value: 'mysql', label: 'MySQL' },
+  { value: 'sqlserver', label: 'SQL Server' },
   { value: '', label: '정하지 않음' },
 ] as const;
 
@@ -73,7 +74,7 @@ export function NewModelDialog() {
         }))}
         value={dbms || 'none'}
         onChoose={(value) =>
-          setDbms(value === 'none' ? '' : (value as 'postgresql' | 'mysql'))
+          setDbms(value === 'none' ? '' : (value as typeof dbms))
         }
       />
       {problem !== null && (

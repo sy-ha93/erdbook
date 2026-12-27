@@ -32,3 +32,24 @@ services:
       interval: 2s
       timeout: 5s
       retries: 60
+
+  # Microsoft's image: ACCEPT_EULA takes its licence, the Developer edition
+  # is for development and tests only. Pinned by digest (2022, 16.0.4335.5).
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
+    environment:
+      ACCEPT_EULA: 'Y'
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: Erdmaker-test-1
+      MSSQL_MEMORY_LIMIT_MB: 2048
+    ports:
+      - '127.0.0.1:51433:1433'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          '/opt/mssql-tools18/bin/sqlcmd -C -S 127.0.0.1 -U sa -P Erdmaker-test-1 -Q "SELECT 1" -b',
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 60

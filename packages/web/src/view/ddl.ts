@@ -15,8 +15,10 @@ import {
   type ReadonlyModel,
 } from '@erdmaker/core';
 
-/** The dialects of the DDL dialog (ddl-screen FR-01). */
+/** The dialects read, altered and written as DBML (ddl-screen FR-01). */
 export type Dialect = 'postgresql' | 'mysql';
+/** The dialects exported. */
+export type ExportDialect = keyof typeof ddlDialects;
 
 const isDialect = (name: string): name is Dialect =>
   name === 'postgresql' || name === 'mysql';
@@ -33,6 +35,18 @@ export function dialectOf(model: ReadonlyModel | undefined): Dialect {
   }
   return 'postgresql';
 }
+
+/** The first of the model's targets the DDL is exported for; else PostgreSQL. */
+export function exportDialectOf(model: ReadonlyModel): ExportDialect {
+  for (const { dbms } of model.manifest?.data.targets ?? []) {
+    if (Object.hasOwn(ddlDialects, dbms)) return dbms as ExportDialect;
+  }
+  return 'postgresql';
+}
+
+/** The dialect DBML is written in when the DDL's is `dialect`. */
+export const dbmlDialectFor = (dialect: ExportDialect): Dialect =>
+  isDialect(dialect) ? dialect : 'postgresql';
 
 /** MySQL's own marks in a DDL text: a quoting backtick or a table's engine. */
 export const guessDialect = (text: string): Dialect =>
@@ -60,7 +74,7 @@ const EXTENSION = {
 export function exportFileName(
   model: ReadonlyModel,
   kind: 'ddl' | keyof typeof EXTENSION,
-  dialect?: Dialect,
+  dialect?: ExportDialect,
   area?: string,
 ): string {
   const id = model.manifest?.data.id ?? 'model';
@@ -81,7 +95,7 @@ export interface ExportedText {
 export function exportText(
   model: ReadonlyModel,
   format: TextFormat,
-  dialect: Dialect,
+  dialect: ExportDialect,
   names: 'logical' | 'physical',
 ): ExportedText {
   if (format === 'ddl') {
@@ -90,7 +104,7 @@ export function exportText(
       prerequisites: ddlPrerequisites(model, ddlDialects[dialect]),
     };
   }
-  if (format === 'dbml') return exportDbml(model, dialect);
+  if (format === 'dbml') return exportDbml(model, dbmlDialectFor(dialect));
   return { text: exportMermaid(model, { names, dialect }), issues: [] };
 }
 
