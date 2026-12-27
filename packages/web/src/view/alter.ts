@@ -27,6 +27,8 @@ export function alterWarningText(warning: AlterWarning): string {
       return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 오류 없이 모양이 바뀌거나 일부가 사라지는 값이 있고, 바꿀 수 없는 값이 있으면 실패합니다`;
     case 'computed-anew':
       return `${at}: 계산하는 식이나 타입이 ${from}에서 ${to}(으)로 바뀝니다. 값을 새로 계산하고, 타입에 들어가지 않는 값이 있으면 그 행을 읽을 때 실패합니다`;
+    case 'now-computed':
+      return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 저장하던 컬럼이 계산하는 컬럼이 되어 있던 값은 사라집니다`;
     case 'needs-empty':
       return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 이 DBMS는 컬럼에 값이 하나라도 있으면 거부합니다. 값이 있으면 새 컬럼을 만들어 옮기세요`;
     case 'type-changed':
@@ -55,6 +57,8 @@ export function alterWarningText(warning: AlterWarning): string {
       return `${from}: 스키마가 바뀌어 ${to}(으)로 옮겨야 하지만, 이 DBMS는 테이블을 다른 스키마로 옮기지 못합니다. 빈 테이블을 새로 만듭니다. 외래 키를 달기 전에 행을 옮기세요`;
     case 'table-remade':
       return `${table}: 테이블을 새로 만들어 행을 옮깁니다. 모델에 없는 트리거, CHECK, COLLATE, 인덱스는 다시 만들지 않으니, 있으면 따로 챙기세요`;
+    case 'parent-key-gone':
+      return `${table}: 없어질 테이블의 외래 키가 ${to}의 없어진 키를 가리킵니다. ${table}을(를) 지우기 전까지 ${to}의 행을 고치거나 지울 수 없습니다`;
     case 'text-only':
       return `${table}: 주석이나 제약의 이름만 바뀝니다. SQLite는 이것을 테이블의 글에 두어 테이블을 새로 만들어야 하므로 그대로 두었습니다`;
     case 'name-in-use':

@@ -53,6 +53,8 @@ SQL Server에서 다른 것은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.
 | `computed-anew` | Oracle의 가상 컬럼을 새로 계산한다. 타입에 들어가지 않는 값이 있으면 읽을 때 실패한다 |
 | `table-not-moved` | Oracle은 테이블을 다른 스키마로 옮기지 못한다. 빈 테이블을 새로 만든다 |
 | `table-remade` | SQLite에서 테이블을 새로 만들어 행을 옮긴다. 모델에 없는 트리거, CHECK 등은 사라진다 |
+| `now-computed` | SQLite에서 저장하던 컬럼이 계산 컬럼이 된다. 있던 값은 사라진다 |
+| `parent-key-gone` | SQLite에서 없어질 테이블의 외래 키가 없어진 키를 가리킨다. 지우기 전까지 부모의 행을 고칠 수 없다 |
 | `text-only` | SQLite에서 주석이나 제약의 이름만 바뀐다. 그대로 둔다 |
 | `key-not-made` | 컬럼을 그대로 두어 그 컬럼의 새 키나 외래 키를 만들지 않았다 |
 | `converted` | SQL Server나 Oracle에서 종류가 다른 타입이 된다. 오류 없이 달라지는 값도, 실패하는 값도 있다 |

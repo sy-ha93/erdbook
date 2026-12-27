@@ -31,7 +31,9 @@ function affinity(type: string): 'integer' | 'text' | 'blob' | 'real' {
 }
 
 const valuesOf: NonNullable<AlterWords['valuesOf']> = (before, after) => {
-  if (isComputed({ type: after })) return 'computed-anew';
+  if (isComputed({ type: after })) {
+    return isComputed({ type: before }) ? 'computed-anew' : 'now-computed';
+  }
   if (isComputed({ type: before })) return 'wider';
   const [from, to] = [affinity(before), affinity(after)];
   if (from === to || to === 'blob') return 'wider';
@@ -96,42 +98,185 @@ export function isRemade(change: SqliteChange): boolean {
     unlinks ||
     [...dropKeys, ...addKeys].some(({ kind }) => kind !== 'index') ||
     !added.every(adds) ||
+    // Which reads which is not known.
+    added.filter(isComputed).length > 1 ||
     newLinks.some((key) => !inline.has(key))
   );
 }
 
-const CHECK = 'erdbook_check';
+/** What a check says when it fails, by the column it is in. */
+const SAYS = {
+  ready:
+    'the database is not that of the earlier version, or foreign keys are on',
+  free: 'a name the draft gives is taken',
+  named: 'a name was not changed',
+  copied: 'the rows of a table were not copied',
+  joined: 'a row has no parent',
+  made: 'a table, column or index was not made',
+};
+
+type Names = readonly (readonly string[])[];
+
+const lower = (name: string) => literal(sqlite.nameKey(name));
+const rows = (names: Names): string =>
+  `(VALUES ${names.map((row) => `(${row.map(lower).join(', ')})`).join(', ')})`;
+
+/** Every column there is with its table. */
+const COLUMNS =
+  "main.sqlite_schema t JOIN pragma_table_xinfo(t.name) c WHERE t.type = 'table'";
 
 /**
- * The statements after those that give names. A program that goes on after an
- * error (`sqlite3` reading a file) must lose no row: the earlier tables take
- * names that only this transaction knows before anything can fail, every copy
- * rolls all of it back when it fails, and only those names are dropped.
+ * A program that goes on after an error (`sqlite3` reading a file) must lose
+ * nothing. So nothing is rolled back on the way, where the statements after it
+ * would run by themselves: each check that holds leaves a row in a temporary
+ * table, and the last one, right before `COMMIT`, rolls all back when one is
+ * missing.
  */
+export class SqliteChecks {
+  #count = 0;
+  readonly #table: string;
+
+  constructor(used: ReadonlySet<string>) {
+    let name = 'erdbook_check';
+    for (let n = 2; used.has(name); n += 1) name = `erdbook_check_${n}`;
+    this.#table = `temp.${name}`;
+  }
+
+  /** Whether the statement is of the checks, not of the change. */
+  owns(statement: string): boolean {
+    return statement.includes(this.#table);
+  }
+
+  #check(kind: keyof typeof SAYS, test: string): string {
+    this.#count += 1;
+    return `INSERT INTO ${this.#table} (${kind}) SELECT ${test}`;
+  }
+
+  /**
+   * @param known the tables made anew, each with every column of the earlier
+   *   version: one that is there besides would go with its values.
+   * @param taken names the draft gives, which nothing may have.
+   */
+  begin(known: Names, taken: readonly string[]): string[] {
+    const tables = [...new Set(known.map(([table]) => table!))];
+    const out = [
+      `CREATE TABLE ${this.#table} (was_table, was_column, root, cid,\n  ${Object.entries(
+        SAYS,
+      )
+        .map(([kind, says]) => `${kind} CONSTRAINT "${says}" CHECK (${kind})`)
+        .join(
+          ',\n  ',
+        )},\n  done CONSTRAINT "something above failed, so all of it is undone" CHECK (done))`,
+      this.#check(
+        'ready',
+        `(SELECT foreign_keys FROM pragma_foreign_keys) = 0${
+          known.length === 0
+            ? ''
+            : ` AND (SELECT count(*) = ${known.length} AND sum((lower(t.name), lower(c.name)) IN ${rows(known)}) = ${known.length} FROM ${COLUMNS} AND lower(t.name) IN (${tables.map(lower).join(', ')}))`
+        }`,
+      ),
+    ];
+    if (taken.length > 0) {
+      out.push(
+        this.#check(
+          'free',
+          `count(*) = 0 FROM main.sqlite_schema WHERE lower(name) IN (${taken.map(lower).join(', ')})`,
+        ),
+      );
+    }
+    return out;
+  }
+
+  /** Before the names change: where each column is. */
+  before(names: Names): string {
+    const tables = [...new Set(names.map(([table]) => table!))];
+    return `INSERT INTO ${this.#table} (was_table, was_column, root, cid) SELECT lower(t.name), lower(c.name), t.rootpage, c.cid FROM ${COLUMNS} AND lower(t.name) IN (${tables.map(lower).join(', ')})`;
+  }
+
+  /** `[earlier table, earlier column, table, column]`: the same columns have the new names. */
+  named(names: Names): string {
+    return this.#check(
+      'named',
+      `count(*) = ${names.length} FROM ${this.#table} w JOIN main.sqlite_schema t ON t.type = 'table' AND t.rootpage = w.root JOIN pragma_table_xinfo(t.name) c ON c.cid = w.cid WHERE (w.was_table, w.was_column, lower(t.name), lower(c.name)) IN ${rows(names)}`,
+    );
+  }
+
+  copied(table: string, old: string): string {
+    return this.#check(
+      'copied',
+      `(SELECT count(*) FROM main.${quote(table)}) = (SELECT count(*) FROM main.${quote(old)})`,
+    );
+  }
+
+  joined(table: string): string {
+    return this.#check(
+      'joined',
+      `NOT EXISTS (SELECT 1 FROM pragma_foreign_key_check(${literal(table)}))`,
+    );
+  }
+
+  end(columns: Names, indexes: Names): string[] {
+    const out: string[] = [];
+    if (columns.length > 0) {
+      out.push(
+        this.#check(
+          'made',
+          `count(*) = ${columns.length} FROM ${COLUMNS} AND (lower(t.name), lower(c.name)) IN ${rows(columns)}`,
+        ),
+      );
+    }
+    if (indexes.length > 0) {
+      out.push(
+        this.#check(
+          'made',
+          `count(*) = ${indexes.length} FROM main.sqlite_schema WHERE type = 'index' AND (lower(tbl_name), lower(name)) IN ${rows(indexes)}`,
+        ),
+      );
+    }
+    const kinds = Object.keys(SAYS).join(', ');
+    return [
+      ...out,
+      `INSERT OR ROLLBACK INTO ${this.#table} (done) SELECT count(coalesce(${kinds})) = ${this.#count} FROM ${this.#table}`,
+      `DROP TABLE ${this.#table}`,
+    ];
+  }
+}
+
+/** Names for the earlier tables until their rows are copied. */
+export function oldNames(
+  changes: readonly SqliteChange[],
+  /** Names of tables and indexes, as they are compared, that are not free. */
+  used: ReadonlySet<string>,
+): Map<SqliteChange, string> {
+  const out = new Map<SqliteChange, string>();
+  let n = 0;
+  for (const change of changes.filter(isRemade)) {
+    do n += 1;
+    while (used.has(`erdbook_old_${n}`));
+    out.set(change, `erdbook_old_${n}`);
+  }
+  return out;
+}
+
+/** The statements after those that give names, and before the `DROP`s. */
 export function sqliteStatements(
   added: readonly (readonly [DdlTable, readonly DdlForeignKey[]])[],
   changes: readonly SqliteChange[],
-  /** Names of tables and indexes, as they are compared, that are not free. */
-  used: Set<string>,
+  old: ReadonlyMap<SqliteChange, string>,
+  checks: SqliteChecks,
 ): string[] {
   const out: string[] = [];
-  const remade = changes.filter(isRemade).map((change) => {
-    let n = 1;
-    while (used.has(`erdbook_old_${n}`)) n += 1;
-    used.add(`erdbook_old_${n}`);
-    return { ...change, old: `erdbook_old_${n}` };
-  });
-  if (remade.length > 0) {
+  if (old.size > 0) {
     // The foreign keys of other tables keep the name: it is of the new one soon.
     out.push('PRAGMA legacy_alter_table = ON');
-    for (const { after, old } of remade) {
-      out.push(`ALTER TABLE ${quote(after.name)} RENAME TO ${quote(old)}`);
+    for (const [{ after }, name] of old) {
+      out.push(`ALTER TABLE ${quote(after.name)} RENAME TO ${quote(name)}`);
     }
   }
   for (const [table, links] of added) {
     out.push(...sqlite.createTable(table, links));
   }
-  for (const { after, links, kept, addKeys } of remade) {
+  for (const { after, links, kept, addKeys } of old.keys()) {
     out.push(
       ...sqlite.createTable(
         {
@@ -150,9 +295,13 @@ export function sqliteStatements(
     );
   }
   for (const change of changes) {
-    if (isRemade(change)) continue;
+    if (old.has(change)) continue;
     const { after } = change;
-    for (const column of change.added) {
+    // A computed one may read another that is new.
+    const plainFirst = [...change.added].sort(
+      (x, y) => Number(isComputed(x)) - Number(isComputed(y)),
+    );
+    for (const column of plainFirst) {
       const link = inlineLink(change, column.name);
       out.push(
         `ALTER TABLE ${quote(after.name)} ADD COLUMN ${columnLine(column)}${link === undefined ? '' : ` ${sqliteWords.references(link)}`}${sqliteWords.comment(column.comment)}`,
@@ -162,54 +311,34 @@ export function sqliteStatements(
       out.push(sqliteWords.createIndex(after.name, index));
     }
   }
-  if (remade.length === 0) return out;
+  if (old.size === 0) return out;
 
-  const numbered: string[] = [];
-  for (const { after, columns, kept, old } of remade) {
+  for (const [change, name] of old) {
+    const { after, columns, kept } = change;
     const names = [
       ...columns
         .filter(([, later]) => !isComputed(later))
-        .map(([, { name }]) => name),
-      ...kept.filter((column) => !isComputed(column)).map(({ name }) => name),
+        .map(([, one]) => one.name),
+      ...kept.filter((one) => !isComputed(one)).map((one) => one.name),
     ];
     out.push(
-      `INSERT OR ROLLBACK INTO ${quote(after.name)} (${list(names)})\n  SELECT ${list(names)} FROM ${quote(old)}`,
+      // `o.`: SQLite may take a quoted name that is no column for a text.
+      `INSERT INTO ${quote(after.name)} (${list(names)})\n  SELECT ${names.map((one) => `o.${quote(one)}`).join(', ')} FROM ${quote(name)} AS o`,
+      checks.copied(after.name, name),
     );
     if (columns.some(([x, y]) => counts(x.type) && counts(y.type))) {
       // It goes on from the highest number there was, not from the highest left.
-      numbered.push(
+      out.push(
         `DELETE FROM sqlite_sequence WHERE name = ${literal(after.name)}`,
-        `INSERT INTO sqlite_sequence (name, seq) SELECT ${literal(after.name)}, seq FROM sqlite_sequence WHERE name = ${literal(old)}`,
+        `INSERT INTO sqlite_sequence (name, seq) SELECT ${literal(after.name)}, seq FROM sqlite_sequence WHERE name = ${literal(name)}`,
       );
     }
   }
-  out.push(...numbered);
-  const check = (test: string) =>
-    `INSERT OR ROLLBACK INTO temp.${CHECK} SELECT ${test}`;
-  out.push(
-    `CREATE TEMP TABLE ${CHECK} (ok CONSTRAINT "erdbook: a table was not copied, or a row has no parent" CHECK (ok))`,
-    check(
-      `count(*) = ${remade.length * 2} AND (SELECT foreign_keys FROM pragma_foreign_keys) = 0 FROM main.sqlite_schema WHERE type = 'table' AND name IN (${remade
-        .flatMap(({ after, old }) => [after.name, old])
-        .map(literal)
-        .join(', ')})`,
-    ),
-    ...remade.map(({ after, old }) =>
-      check(
-        `(SELECT count(*) FROM ${quote(after.name)}) = (SELECT count(*) FROM ${quote(old)})`,
-      ),
-    ),
-    ...remade
-      .filter(({ checks }) => checks)
-      .map(({ after }) =>
-        check(
-          `NOT EXISTS (SELECT 1 FROM pragma_foreign_key_check(${literal(after.name)}))`,
-        ),
-      ),
-    `DROP TABLE temp.${CHECK}`,
-    ...remade.map(({ old }) => `DROP TABLE ${quote(old)}`),
-    'PRAGMA legacy_alter_table = OFF',
-  );
+  for (const name of old.values()) out.push(`DROP TABLE ${quote(name)}`);
+  for (const change of old.keys()) {
+    if (change.checks) out.push(checks.joined(change.after.name));
+  }
+  out.push('PRAGMA legacy_alter_table = OFF');
   return out;
 }
 
@@ -231,7 +360,8 @@ export const sqliteAlter: AlterWords = {
   linkNamesInSchema: false,
   frame: {
     begin: [
-      '-- All of it or nothing: run it outside of a transaction of your own.',
+      '-- All of it or nothing: a check before COMMIT undoes all when something failed.',
+      '-- Run it outside of a transaction of your own; with sqlite3, give -bail to stop at the first error.',
       'PRAGMA foreign_keys = OFF;',
       'PRAGMA legacy_alter_table = OFF;',
       'BEGIN;',

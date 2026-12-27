@@ -187,6 +187,28 @@ export const NAMED_CASES: readonly NamedCase[] = [
     ],
   },
   {
+    name: 'a removed table gives its name to another, and a foreign key goes from one to the other',
+    dialects: [...PG, ...MY],
+    before: `CREATE TABLE a (id integer NOT NULL, PRIMARY KEY (id));
+      CREATE TABLE b (id integer NOT NULL, PRIMARY KEY (id));
+      CREATE TABLE c (a_id integer);
+      ALTER TABLE c ADD CONSTRAINT c_fk FOREIGN KEY (a_id) REFERENCES a (id);`,
+    commands: [
+      { type: 'relationship.delete', id: 'fk', keepAttributes: true },
+      { type: 'entity.delete', id: 'a' },
+      renameTable('b', 'a'),
+      {
+        type: 'relationship.create',
+        id: 'fk',
+        kind: 'non-identifying',
+        parent: 'b',
+        child: 'c',
+        adopt: { id: 'a_id' },
+        physical: { name: 'c_fk' },
+      },
+    ],
+  },
+  {
     name: 'a table gets a new name and its foreign key keeps the one made of the earlier',
     dialects: [...PG, ...MY],
     before: `CREATE TABLE p (id integer NOT NULL, PRIMARY KEY (id));

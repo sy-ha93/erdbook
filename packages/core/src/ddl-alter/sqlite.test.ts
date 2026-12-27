@@ -71,17 +71,27 @@ test('the same model has nothing to change', async () => {
   });
 });
 
-test.each([1, 4, 7, 10])(
-  'a database altered is that of the later version, both ways, from seed %i',
-  (from) => {
-    for (let seed = from; seed < from + 3; seed += 1) {
-      const { before, after } = versions('sqlite', seed);
-      becomes(before, after);
-      becomes(after, before);
-    }
+test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])(
+  'a database altered is that of the later version, both ways, seed %i',
+  (seed) => {
+    const { before, after } = versions('sqlite', seed);
+    becomes(before, after);
+    becomes(after, before);
   },
 );
 
+const rename = (entity: string, id: string, name: string) => ({
+  type: 'attribute.update',
+  entity,
+  id,
+  set: { physical: { name } },
+});
+const retype = (entity: string, id: string, type: string) => ({
+  type: 'attribute.update',
+  entity,
+  id,
+  set: { physical: { types: { sqlite: type } } },
+});
 const PARENT = `CREATE TABLE p (id integer PRIMARY KEY AUTOINCREMENT, n varchar(9));`;
 const CHILD = `CREATE TABLE c (id integer PRIMARY KEY, p_id int CONSTRAINT f REFERENCES p(id) ON DELETE CASCADE, v text DEFAULT 'x', gone int NOT NULL);
 CREATE INDEX c_v ON c (v);`;
@@ -96,19 +106,14 @@ test('a new column, with a foreign key and a comment, and an index need no new t
       w text NOT NULL DEFAULT 'it''s');
 CREATE INDEX c_w ON c (w);`,
   );
-  const { text, warnings } = ddlAlter(before, after, 'sqlite');
+  const { text, warnings, statements } = ddlAlter(before, after, 'sqlite');
   expect(warnings).toEqual([]);
-  expect(text.slice(text.indexOf('\n\n') + 2))
-    .toBe(`-- All of it or nothing: run it outside of a transaction of your own.
-PRAGMA foreign_keys = OFF;
-PRAGMA legacy_alter_table = OFF;
-BEGIN;
+  expect(statements).toBe(4);
+  expect(text).toContain(`
 DROP INDEX "c_v";
 ALTER TABLE "c" ADD COLUMN "q" int CONSTRAINT "g" REFERENCES "p" ("id") ON DELETE SET NULL /* 큐 */;
 ALTER TABLE "c" ADD COLUMN "w" text NOT NULL DEFAULT 'it''s';
 CREATE INDEX "c_w" ON "c" ("w");
-COMMIT;
-PRAGMA foreign_keys = ON;
 `);
   becomes(before, after);
 });
@@ -153,43 +158,173 @@ CREATE INDEX c_v ON c (v);`,
   ).toEqual([]);
 });
 
-test.each([
-  ['a row without a value', `n varchar(9) NOT NULL`, ''],
-  ['two rows of one value', `n varchar(9) UNIQUE`, `UPDATE p SET n = 'b';`],
-  ['a row without a parent', `n varchar(9) CONSTRAINT x REFERENCES q (id)`, ''],
-  ['a default sqlite refuses', `n varchar(9) DEFAULT (sysdate)`, ''],
+/** Every statement by itself, going on after an error as `sqlite3` does with a file. */
+const goingOn = (db: DatabaseSync, text: string): string[] => {
+  const errors: string[] = [];
+  for (const one of text.split(/;\n/)) {
+    try {
+      db.exec(one);
+    } catch (error) {
+      errors.push((error as Error).message);
+    }
+  }
+  return errors;
+};
+const state = (db: DatabaseSync) =>
+  all(
+    db,
+    "SELECT name, sql FROM sqlite_schema WHERE type <> 'view' ORDER BY name",
+  ).map((one) => [
+    one,
+    one.sql !== null && /^CREATE TABLE/.test(one.sql as string)
+      ? all(db, `SELECT * FROM "${one.name as string}"`)
+      : [],
+  ]);
+
+const T = 'CREATE TABLE t (id integer PRIMARY KEY, a text, n varchar(9));';
+const T_ROWS = `INSERT INTO t VALUES (1, 'secret', '1'), (2, 'other', '2');`;
+const Q = 'CREATE TABLE q (id varchar(9) PRIMARY KEY);';
+const P = (column: string) =>
+  `CREATE TABLE p (id integer PRIMARY KEY AUTOINCREMENT, ${column});${Q}
+CREATE TABLE c (id integer PRIMARY KEY, p_id int CONSTRAINT f REFERENCES p(id) ON DELETE CASCADE, v int);`;
+
+test.each<[string, string, string, string, unknown[]?]>([
+  [
+    'a row without a value',
+    PARENT + CHILD + Q,
+    P('n varchar(9) NOT NULL'),
+    ROWS,
+  ],
+  [
+    'two rows of one value',
+    PARENT + CHILD + Q,
+    P('n varchar(9) UNIQUE'),
+    `${ROWS} UPDATE p SET n = 'b';`,
+  ],
+  [
+    'a row without a parent',
+    PARENT + CHILD + Q,
+    P('n varchar(9) CONSTRAINT x REFERENCES q (id)'),
+    ROWS,
+  ],
+  [
+    'a default sqlite refuses',
+    PARENT + CHILD + Q,
+    P('n varchar(9) DEFAULT (sysdate)'),
+    ROWS,
+  ],
+  [
+    'a name that cannot change for a broken view',
+    T,
+    'CREATE TABLE t (id integer PRIMARY KEY, b text, n int);',
+    `${T_ROWS} CREATE TABLE x (y); CREATE VIEW v AS SELECT y FROM x; DROP TABLE x;`,
+    [rename('t', 'a', 'b'), retype('t', 'n', 'int')],
+  ],
+  [
+    'two names that cannot change places',
+    T,
+    '',
+    `${T_ROWS} CREATE TABLE x (y); CREATE VIEW v AS SELECT y FROM x; DROP TABLE x;`,
+    [rename('t', 'a', 'x'), rename('t', 'n', 'a'), rename('t', 'a', 'n')],
+  ],
+  [
+    'a column the model does not know',
+    T,
+    'CREATE TABLE t (id integer PRIMARY KEY, a text, n int);',
+    `${T_ROWS} ALTER TABLE t ADD COLUMN extra text; UPDATE t SET extra = 'x';`,
+  ],
+  [
+    'a table the model does not know has the name, and a DROP that is run',
+    'CREATE TABLE y (id int, n varchar(9), secret text); CREATE TABLE x (id int, n varchar(9), note text);',
+    '',
+    `INSERT INTO y VALUES (1, 'y', 's'); INSERT INTO x VALUES (1, NULL, 'x'); CREATE TABLE z (a);`,
+    [
+      { type: 'entity.update', id: 'y', set: { physical: { name: 'z' } } },
+      { type: 'entity.update', id: 'x', set: { physical: { name: 'y' } } },
+      retype('x', 'n', 'int'),
+      { type: 'attribute.delete', entity: 'x', id: 'note' },
+    ],
+  ],
+  [
+    'a table has a name of the draft',
+    T,
+    'CREATE TABLE t (id integer PRIMARY KEY, a text, n int);',
+    `${T_ROWS} CREATE TABLE erdbook_old_1 (a); INSERT INTO erdbook_old_1 VALUES (1);`,
+  ],
 ])(
   '%s: a program that goes on after the error loses nothing',
-  (_, column, more) => {
-    const q = 'CREATE TABLE q (id varchar(9) PRIMARY KEY);';
-    const before = read(PARENT + CHILD + q);
-    const after = read(
-      `CREATE TABLE p (id integer PRIMARY KEY AUTOINCREMENT, ${column});${q}
-CREATE TABLE c (id integer PRIMARY KEY, p_id int CONSTRAINT f REFERENCES p(id) ON DELETE CASCADE, v int, gone int NOT NULL);`,
-    );
-    const { text } = ddlAlter(before, after, 'sqlite');
-    const db = open(ddlOf(before, 'sqlite'), ROWS + more);
-    const state = () => [
-      all(
-        db,
-        "SELECT name, sql FROM sqlite_schema WHERE name <> 'sqlite_sequence' ORDER BY name",
-      ),
-      all(db, 'SELECT * FROM p'),
-      all(db, 'SELECT * FROM c'),
-    ];
-    const was = state();
-    let failed = 0;
-    for (const one of text.split(/;\n/)) {
-      try {
-        db.exec(one);
-      } catch {
-        failed += 1;
-      }
+  (_, from, to, rows, commands) => {
+    const before = read(from);
+    let after: ReadonlyModel;
+    if (commands === undefined) after = read(to);
+    else {
+      const result = createEditor(before).execute({
+        type: 'batch',
+        commands: commands as never,
+      });
+      if (!result.ok) throw new Error(result.message);
+      after = result.model;
     }
-    expect(failed).toBeGreaterThan(0);
-    expect(state()).toEqual(was);
+    for (const enableDoubleQuotedStringLiterals of [false, true]) {
+      const db = new DatabaseSync(':memory:', {
+        enableDoubleQuotedStringLiterals,
+      });
+      db.exec(ddlOf(before, 'sqlite') + rows);
+      const was = state(db);
+      const errors = goingOn(db, alterText(before, after, 'sqlite'));
+      expect(errors).toContain('cannot commit - no transaction is active');
+      expect(state(db)).toEqual(was);
+      db.close();
+    }
   },
 );
+
+test('a removed table gives its name: the foreign key goes to the other, and one that stays without its key is told', () => {
+  const before = read(
+    `CREATE TABLE a (id integer PRIMARY KEY); CREATE TABLE b (id integer PRIMARY KEY, code text UNIQUE); CREATE TABLE c (a_id int REFERENCES a (id)); CREATE TABLE d (code text REFERENCES b (code));`,
+  );
+  const mid = read(
+    `CREATE TABLE b (id integer PRIMARY KEY, code text); CREATE TABLE c (a_id int REFERENCES b (id));`,
+  );
+  const result = createEditor(mid).execute({
+    type: 'entity.update',
+    id: 'b',
+    set: { physical: { name: 'a' } },
+  });
+  if (!result.ok) throw new Error(result.message);
+  const { text, warnings } = ddlAlter(before, result.model, 'sqlite');
+  expect(warnings.map(({ code }) => code)).toContain('parent-key-gone');
+  const db = open(ddlOf(before, 'sqlite'), text);
+  expect(all(db, `SELECT "table" FROM pragma_foreign_key_list('c')`)).toEqual([
+    { table: 'a' },
+  ]);
+  becomes(before, result.model);
+});
+
+test('new computed columns read new ones, and what is lost or fails is told', () => {
+  becomes(
+    read('CREATE TABLE t (id int);'),
+    read('CREATE TABLE t (id int, d int AS (y + 1), y int);'),
+  );
+  becomes(
+    read('CREATE TABLE t (id int);'),
+    read('CREATE TABLE t (id int, d int AS (e + 1), e int AS (id + 1));'),
+  );
+  const codes = (from: string, to: string) =>
+    ddlAlter(read(from), read(to), 'sqlite').warnings.map(({ code }) => code);
+  expect(
+    codes(
+      'CREATE TABLE t (a int, b int);',
+      'CREATE TABLE t (a int, b int AS (a + 1));',
+    ),
+  ).toEqual(['table-remade', 'now-computed']);
+  expect(
+    codes(
+      'CREATE TABLE t (a text PRIMARY KEY);',
+      'CREATE TABLE t (a integer PRIMARY KEY);',
+    ),
+  ).toContain('type-changed');
+});
 
 test('names change where others have them, in case only, and in a schema', () => {
   becomes(
