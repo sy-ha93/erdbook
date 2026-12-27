@@ -133,7 +133,7 @@ test.describe('AI 대화', () => {
         {
           id: 'c2',
           name: 'update_entity',
-          input: { entity: 'customer', set: { name: '회원' } },
+          input: { id: 'customer', set: { name: '회원' } },
         },
       ]),
       compatibleReply('제안했습니다.'),
@@ -161,7 +161,7 @@ test.describe('AI 대화', () => {
       .getByTestId('chat-change-added')
       .filter({ hasText: '메모' })
       .click();
-    await expect(memo).toHaveClass(/selected/);
+    await expect(memo).toHaveAttribute('data-selected', 'true');
     await expect(page.getByTestId('chat')).toBeVisible();
     expect(await opfsTexts(page, EXAMPLE)).toEqual(before);
 
@@ -262,7 +262,6 @@ test.describe('AI 대화', () => {
     expect(await height('chat-apply')).toBe(24);
     expect(await height('panel-tab-chat')).toBeGreaterThanOrEqual(32);
     if (process.env.CHAT_SHOTS) {
-      await page.screenshot({ path: `${process.env.CHAT_SHOTS}/chat-320.png` });
     }
   });
 });
