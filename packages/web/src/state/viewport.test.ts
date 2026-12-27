@@ -108,6 +108,18 @@ describe('탭마다의 뷰포트', () => {
     });
   });
 
+  test('a canvas mounted twice before anything was kept gets the same plan again (StrictMode)', () => {
+    const viewports = createTabViewports();
+    const focus = focusOn('order', 1);
+    const first = viewports.plan('sales', true, focus, boxes);
+    expect(first.kind).toBe('center');
+    expect(viewports.plan('sales', true, focus, boxes)).toEqual(first);
+    // Another tab does not take it, even with the first cut short.
+    expect(viewports.plan('party', true, focus, boxes)).toEqual({
+      kind: 'fit',
+    });
+  });
+
   test('a reveal of an entity the tab does not draw falls back to the entering plan', () => {
     const viewports = createTabViewports();
     expect(viewports.plan('sales', true, focusOn('tag', 1), boxes)).toEqual({
