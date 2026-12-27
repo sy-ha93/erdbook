@@ -25,9 +25,9 @@ const EXAMPLE_DIR = join(REPO_DIR, EXAMPLE);
 const GOLDEN_DIR = join(REPO_DIR, 'packages/core/src/ddl/golden');
 
 const USAGE =
-  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver>';
+  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle>';
 const COMMANDS_USAGE =
-  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver> | erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver> | erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 const MANIFEST = 'formatVersion: "0.1"\nid: m\nname: M\n';
 
 let bin = '';
@@ -197,6 +197,14 @@ describe('export ddl', () => {
       result.stdout.equals(
         await readFile(join(GOLDEN_DIR, 'shop.sqlserver.sql')),
       ),
+    ).toBe(true);
+  });
+
+  test('--dialect oracle: 0 and its golden file', async () => {
+    const result = await run('export', 'ddl', EXAMPLE, '--dialect=oracle');
+    expect(result.code).toBe(0);
+    expect(
+      result.stdout.equals(await readFile(join(GOLDEN_DIR, 'shop.oracle.sql'))),
     ).toBe(true);
   });
 
@@ -555,8 +563,8 @@ describe('export ddl', () => {
   });
 
   test.each([
-    ['oracle', ['export', 'ddl', EXAMPLE, '--dialect', 'oracle']],
-    ['oracle with =', ['export', 'ddl', EXAMPLE, '--dialect=oracle']],
+    ['db2', ['export', 'ddl', EXAMPLE, '--dialect', 'db2']],
+    ['db2 with =', ['export', 'ddl', EXAMPLE, '--dialect=db2']],
     ['a value starting with -', ['export', 'ddl', EXAMPLE, '--dialect', '-x']],
     [
       '--dialect as the value of --dialect',
@@ -568,7 +576,7 @@ describe('export ddl', () => {
     ['MySQL in capitals', ['export', 'ddl', EXAMPLE, '--dialect', 'MySQL']],
     [
       'a missing folder (the dialect is checked first)',
-      ['export', 'ddl', 'no/such/folder', '--dialect', 'oracle'],
+      ['export', 'ddl', 'no/such/folder', '--dialect', 'db2'],
     ],
   ])(
     'an unknown dialect, %s: 2 and its name before the usage',

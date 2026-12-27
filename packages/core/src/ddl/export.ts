@@ -37,7 +37,7 @@ import {
   scopeOf,
   schemaOf,
 } from './read.js';
-import { cite, entityObject, header } from './text.js';
+import { attributeObject, cite, entityObject, header } from './text.js';
 import type {
   DdlColumn,
   DdlDialect,
@@ -354,6 +354,24 @@ function exportChecked(
       issues,
     );
     objects += keys.cells;
+    if (dialect.defaultProblem !== undefined) {
+      const attributes = indexed(field(data, 'attributes'));
+      const byIndex = new Map(attributes);
+      for (const [at, { attribute, index: i }] of columnNames.entries()) {
+        const column = built[at]!;
+        if (column.default === undefined) continue;
+        const problem = dialect.defaultProblem(column);
+        if (problem === undefined) continue;
+        const own = field(byIndex.get(i), 'default') !== undefined;
+        issues.push({
+          code: 'default-refused',
+          severity: 'warning',
+          file,
+          path: `/attributes/${i}${own ? '/default' : ''}`,
+          message: `${attributeObject(attribute, entity)}: ${dialect.id} may refuse the default: ${problem}`,
+        });
+      }
+    }
     const table: DdlTable = {
       name,
       comment: comment.text,

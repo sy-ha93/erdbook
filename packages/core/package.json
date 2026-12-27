@@ -25,6 +25,8 @@
   },
   "devDependencies": {
     "@types/mssql": "^12.3.2",
-    "mssql": "^12.8.9"
+    "@types/oracledb": "26.1.0",
+    "mssql": "^12.8.9",
+    "oracledb": "26.2.0"
   }
 }

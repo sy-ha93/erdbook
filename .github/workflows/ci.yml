@@ -63,6 +63,18 @@ jobs:
           --health-interval 3s
           --health-timeout 5s
           --health-retries 60
+      # Oracle Free, under its Free Use Terms; the digest of docker-compose.test.yml.
+      oracle:
+        image: gvenzl/oracle-free@sha256:cebd977833411a42170777d8e9ccf616a028a2bb137ae96498354ab6c7510268
+        env:
+          ORACLE_PASSWORD: erdbook-test
+        ports:
+          - 51521:1521
+        options: >-
+          --health-cmd healthcheck.sh
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

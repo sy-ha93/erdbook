@@ -267,6 +267,75 @@ describe('타입 칸의 문법 (FR-13, AC-08, 부록 C.3)', () => {
     });
   });
 
+  test('an Oracle model reads its types, and keeps those the logical type does not give', async () => {
+    const files = tinyDictionaryless();
+    const model = async (targets: string) =>
+      read({
+        ...files,
+        'model.yaml': files['model.yaml']!.replace(
+          /targets:\n(?: +-? .*\n)+/,
+          targets,
+        ),
+      });
+    const only = await model('targets:\n  - dbms: oracle\n');
+    const of = (type: object, text?: string) => ({
+      kind: 'type',
+      type,
+      ...(text === undefined ? {} : { types: { oracle: text } }),
+    });
+    for (const [text, edit] of [
+      ['NUMBER', of({ base: 'decimal' })],
+      ['number(15, 2)', of({ base: 'decimal', precision: 15, scale: 2 })],
+      ['number(5,-2)', of({ base: 'decimal' }, 'number(5,-2)')],
+      ['bigint', of({ base: 'integer' }, 'number(19)')],
+      ['int', of({ base: 'integer' })],
+      ['varchar2(50)', of({ base: 'string', length: 50 })],
+      ['varchar2(50 CHAR)', of({ base: 'string', length: 50 })],
+      [
+        'varchar2(50 byte)',
+        of({ base: 'string', length: 50 }, 'varchar2(50 byte)'),
+      ],
+      ['varchar(50)', of({ base: 'string', length: 50 })],
+      ['char(1)', of({ base: 'string', length: 1 }, 'char(1)')],
+      ['clob', of({ base: 'string' })],
+      ['raw(16)', of({ base: 'binary', length: 16 })],
+      ['timestamp(3)', of({ base: 'datetime', precision: 3 })],
+      ['timestamp(0)', of({ base: 'datetime' }, 'timestamp(0)')],
+      [
+        'timestamp(3) with local time zone',
+        of(
+          { base: 'datetime', precision: 3 },
+          'timestamp(3) with local time zone',
+        ),
+      ],
+      [
+        'interval day(2) to second(6)',
+        of({ base: 'time' }, 'interval day(2) to second(6)'),
+      ],
+      ['timestamptz', of({ base: 'datetime' }, 'timestamp with time zone')],
+      ['varchar2(5000)', { kind: 'invalid' }],
+      ['raw(3000)', { kind: 'invalid' }],
+      ['number(50)', { kind: 'invalid' }],
+      ['varchar2', { kind: 'invalid' }],
+      ['number with time zone', { kind: 'invalid' }],
+    ] as const) {
+      expect(parseTypeText(only, text), text).toEqual(edit);
+    }
+    const both = await model(
+      'targets:\n  - dbms: postgresql\n  - dbms: oracle\n',
+    );
+    expect(parseTypeText(both, 'bigint')).toEqual({
+      kind: 'type',
+      type: { base: 'integer' },
+      types: { postgresql: 'bigint', oracle: 'number(19)' },
+    });
+    const mysql = await model('targets:\n  - dbms: mysql\n  - dbms: oracle\n');
+    const zoned = 'timestamp with time zone';
+    expect(parseTypeText(mysql, zoned)).toEqual(
+      of({ base: 'datetime' }, zoned),
+    );
+  });
+
   test('the datalist offers the domain names in dictionary order, once each', async () => {
     expect(domainChoices(await read(withSecondDictionary()))).toEqual([
       '번호',

@@ -61,5 +61,5 @@ export const DESCRIPTIONS: Readonly<Record<ToolName, string>> = Object.freeze({
   check_naming:
     'Checks the attributes of a model against the standard dictionary (words, terms, domains) and gives the rate of those that comply and the violations, paged. Needs a model without validation errors. Writes nothing. Call lookup_term for a name that does not comply.',
   generate_ddl:
-    'Generates the DDL (CREATE TABLE, keys, foreign keys) of a model for MySQL or PostgreSQL, in pages of lines (startLine, maxLines). Needs a model without validation errors. Writes no file: the text is in the result. prerequisites names the schemas and types the database must have first. Join the pages in order for the whole text.',
+    'Generates the DDL (CREATE TABLE, keys, foreign keys) of a model for MySQL, PostgreSQL, SQL Server or Oracle, in pages of lines (startLine, maxLines). Needs a model without validation errors. Writes no file: the text is in the result. prerequisites names the schemas and types the database must have first. Join the pages in order for the whole text.',
 });

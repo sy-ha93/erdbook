@@ -118,9 +118,9 @@ const ROWS: readonly [string, string, Record<string, unknown>, unknown][] = [
     { code: 'invalid-input', message: 'rename of attribute needs entity' },
   ],
   [
-    'generate_ddl { dialect: oracle }',
+    'generate_ddl { dialect: db2 }',
     'generate_ddl',
-    { dialect: 'oracle' },
+    { dialect: 'db2' },
     {
       code: 'invalid-input',
       message: '/dialect must be equal to one of the allowed values',

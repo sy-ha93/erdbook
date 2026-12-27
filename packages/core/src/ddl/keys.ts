@@ -77,6 +77,7 @@ export function tableKeys(
     index: [],
     foreignKey: [],
   };
+  const paths = new Map<DdlKey, { path: string; object: string }>();
   const warned = new Set<string>();
   const unique: { path: string; object: string; columns: DdlColumn[] }[] = [];
   for (const [i, key] of indexed(field(data, 'keys'))) {
@@ -153,12 +154,25 @@ export function tableKeys(
         });
       }
     }
-    if (kind === 'uniqueKey' && dialect.singleNullInUnique) {
+    if (
+      kind === 'uniqueKey' &&
+      (dialect.singleNullInUnique ||
+        (dialect.partialNullInUnique && held.length > 1))
+    ) {
       unique.push({ path: `/keys/${i}`, object, columns: held });
     }
     const built: DdlKey = { name, columns };
+    paths.set(built, { path: `/keys/${i}`, object });
     const comment = readText(field(key, 'physical'), 'comment');
-    if (comment !== undefined) {
+    if (comment !== undefined && dialect.noKeyComment) {
+      issues.push({
+        code: 'key-comment-not-written',
+        severity: 'warning',
+        file: place.file,
+        path: `/keys/${i}/physical/comment`,
+        message: `${object}: ${dialect.id} has no comment for a key or an index; it is not written`,
+      });
+    } else if (comment !== undefined) {
       built.comment = comment;
       checkComment(
         dialect,
@@ -172,6 +186,38 @@ export function tableKeys(
     else if (kind === 'uniqueKey') out.uniqueKeys.push(built);
     else out.indexes.push(built);
   }
+  if (dialect.oneIndexPerColumns) {
+    const first = new Map<string, string>();
+    /** Whether it is the first over its columns; one that is not is left out. */
+    const isFirst = (key: DdlKey, kind: 'uniqueKey' | 'index'): boolean => {
+      const columns = JSON.stringify(key.columns);
+      const { path, object } = paths.get(key)!;
+      const other = first.get(columns);
+      // A key with a logical column has an error of its own.
+      if (other === undefined || key.columns.length === 0) {
+        first.set(columns, object);
+        return true;
+      }
+      named[kind] = named[kind].filter((one) => one.path !== path);
+      issues.push({
+        code: 'index-not-written',
+        severity: 'warning',
+        file: place.file,
+        path,
+        message: `${object}: ${dialect.id} takes one index over the same columns, and ${other} has them; it is not written`,
+      });
+      return false;
+    };
+    const { primaryKey } = out;
+    if (primaryKey !== undefined) {
+      first.set(
+        JSON.stringify(primaryKey.columns),
+        paths.get(primaryKey)!.object,
+      );
+    }
+    out.uniqueKeys = out.uniqueKeys.filter((key) => isFirst(key, 'uniqueKey'));
+    out.indexes = out.indexes.filter((key) => isFirst(key, 'index'));
+  }
   // Once the primary key has made its columns NOT NULL.
   for (const { path, object, columns } of unique) {
     const open = columns.filter(({ notNull }) => !notNull);
@@ -181,7 +227,11 @@ export function tableKeys(
       severity: 'warning',
       file: place.file,
       path,
-      message: `${object}: ${dialect.id} takes one row with NULL in a unique key, and ${open.map(({ name }) => `"${cite(name)}"`).join(', ')} allows NULL`,
+      message: `${object}: ${
+        dialect.singleNullInUnique
+          ? `${dialect.id} takes one row with NULL in a unique key`
+          : `${dialect.id} takes one row with the same values and NULL in a unique key of several columns`
+      }, and ${open.map(({ name }) => `"${cite(name)}"`).join(', ')} allows NULL`,
     });
   }
   // FR-06 3: in the order of the text, whatever the order of the key list.

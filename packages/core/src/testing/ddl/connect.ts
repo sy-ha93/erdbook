@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import sqlserver from 'mssql';
 import mysql from 'mysql2/promise';
+import oracledb from 'oracledb';
 import pg from 'pg';
 import { expect } from 'vitest';
 
@@ -28,6 +29,11 @@ export const SQLSERVER_PASSWORD = 'Erdbook-test-1';
 export const sqlserverUrl = (): string =>
   process.env.ERDBOOK_TEST_SQLSERVER_URL ??
   `mssql://sa:${SQLSERVER_PASSWORD}@localhost:51433/master`;
+
+/** The administrator address of Oracle: the variable or the compose port. */
+export const oracleUrl = (): string =>
+  process.env.ERDBOOK_TEST_ORACLE_URL ??
+  `oracle://system:${TEST_PASSWORD}@localhost:51521/FREEPDB1`;
 
 /** The limit of one connection attempt. */
 export const CONNECT_TIMEOUT_MS = 2_000;
@@ -341,5 +347,108 @@ export function openSqlserver(ledger: Ledger): Promise<SqlserverSession> {
     expect(server!.version).toMatch(/^16\./);
     expect(server!.collation).toMatch(/_CI_AS$/);
     return { hex, database: name, batch };
+  });
+}
+
+/** A test file's Oracle user, whose schema is its database, and the connection to it. */
+export interface OracleSession {
+  hex: string;
+  /** The user: `erdbook_<hex>`, in small letters. */
+  database: string;
+  /** Runs one statement and gives its rows. */
+  query<T = unknown>(text: string): Promise<T[]>;
+  /** Runs every statement of a script, each ended by `;` at a line's end. */
+  script(text: string): Promise<void>;
+  /** Runs one statement as the administrator. */
+  admin(text: string): Promise<void>;
+}
+
+/** The statements of a script: a `;` at a line's end out of quotes ends one. */
+export function oracleStatements(text: string): string[] {
+  const pieces =
+    text.match(/(?:'[^']*'|"[^"]*"|--[^\n]*\n|;(?!\n|$)|[^'";-]|-)+(?:;|$)/g) ??
+    [];
+  return pieces
+    .map((one) =>
+      one
+        .replace(/^(?:\s*--[^\n]*\n)+/, '')
+        .replace(/;$/, '')
+        .trim(),
+    )
+    .filter((one) => one !== '');
+}
+
+async function connectOracle(
+  url: string,
+  user?: string,
+): Promise<oracledb.Connection> {
+  const { hostname, port, username, password, pathname } = new URL(url);
+  return oracledb.getConnection({
+    user: user === undefined ? decodeURIComponent(username) : `"${user}"`,
+    password: user === undefined ? decodeURIComponent(password) : TEST_PASSWORD,
+    connectString: `${hostname}:${port || 1521}${pathname}`,
+    transportConnectTimeout: CONNECT_TIMEOUT_MS / 1000,
+  });
+}
+
+/**
+ * Waits for Oracle, creates the file's user, connects as it and prints the
+ * version. Everything is written in `ledger`; when a step fails, `ledger`
+ * is cleaned first.
+ */
+export function openOracle(ledger: Ledger): Promise<OracleSession> {
+  return cleaningOnFailure(ledger, async () => {
+    const url = oracleUrl();
+    const admin = await waitFor(url, () => connectOracle(url));
+    ledger.admin(() => admin.close());
+    const { hex, name } = newDatabaseName();
+    await admin.execute(
+      `CREATE USER "${name}" IDENTIFIED BY "${TEST_PASSWORD}"`,
+    );
+    // Every user the test made, its own and `erdbook_<hex>_…`.
+    ledger.database(name, async () => {
+      const { rows = [] } = await admin.execute<[string]>(
+        `SELECT username FROM all_users WHERE username LIKE '${name}%' ORDER BY username DESC`,
+      );
+      for (const [user] of rows) {
+        await admin.execute(`DROP USER "${user}" CASCADE`);
+      }
+    });
+    await admin.execute(`GRANT DBA, UNLIMITED TABLESPACE TO "${name}"`);
+    console.log(`oracle user: ${name}`);
+    const client = await connectOracle(url, name);
+    ledger.work(() => client.close());
+    const query = async <T>(text: string): Promise<T[]> =>
+      ((
+        await client.execute(text, [], {
+          outFormat: oracledb.OUT_FORMAT_OBJECT,
+          autoCommit: true,
+          fetchTypeHandler: ({ dbType }) =>
+            dbType === oracledb.DB_TYPE_CLOB
+              ? { type: oracledb.STRING }
+              : undefined,
+        })
+      ).rows ?? []) as T[];
+    const [server] = await query<{ version: string; charset: string }>(
+      `SELECT (SELECT version_full FROM product_component_version FETCH FIRST 1 ROW ONLY) AS "version",
+         (SELECT value FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET') AS "charset"
+       FROM dual`,
+    );
+    console.log(`oracle version: ${server!.version}`);
+    expect(server!.version).toMatch(/^23\./);
+    expect(server!.charset).toBe('AL32UTF8');
+    const script = async (text: string) => {
+      for (const one of oracleStatements(text)) {
+        try {
+          await client.execute(one);
+        } catch (error) {
+          throw new Error(`${describeError(error)}\n${one}`, { cause: error });
+        }
+      }
+    };
+    const asAdmin = async (text: string) => {
+      await admin.execute(text);
+    };
+    return { hex, database: name, query, script, admin: asAdmin };
   });
 }

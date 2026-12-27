@@ -4,7 +4,7 @@ import type { DataType, DefaultValue } from '../model/types.js';
 import { field } from '../validate/plain.js';
 import { type AttributePlace, columnType } from './column-type.js';
 import type { CheckedDialect } from './dialect-check.js';
-import { checkIdentifier } from './names.js';
+import { checkIdentifier, utf8Length } from './names.js';
 import { physicalNameOf } from './read.js';
 import {
   attributeObject,
@@ -46,17 +46,20 @@ export function checkComment(
   );
   const max = dialect.commentLimit?.[limit];
   if (max === undefined) return;
+  const unit = dialect.commentLimit?.unit;
   const length =
-    dialect.commentLimit?.unit === 'utf16'
+    unit === 'utf16'
       ? comment.text.length
-      : codePoints(comment.text);
+      : unit === 'bytes'
+        ? utf8Length(comment.text)
+        : codePoints(comment.text);
   if (length <= max) return;
   issues.push({
     code: 'comment-too-long',
     severity: 'error',
     file: at.file,
     path: `${at.path}/${comment.field}`,
-    message: `${at.object}: the ${comment.field === 'name' ? 'name' : 'comment'} is ${length} characters long; ${dialect.id} allows a comment of ${max}`,
+    message: `${at.object}: the ${comment.field === 'name' ? 'name' : 'comment'} is ${length} ${unit === 'bytes' ? 'bytes' : 'characters'} long; ${dialect.id} allows a comment of ${max}`,
   });
 }
 

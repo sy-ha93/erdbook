@@ -1,5 +1,6 @@
 import type { DataType, ReferentialAction } from '../model/types.js';
 import type {
+  DdlColumn,
   DdlDialect,
   DdlForeignKey,
   DdlNameKind,
@@ -26,9 +27,14 @@ const MEMBERS = [
   'singleCascadePath',
   'singleNullInUnique',
   'setDefaultNeedsDefault',
+  'oneIndexPerColumns',
+  'noKeyComment',
+  'oneForeignKeyPerColumns',
+  'partialNullInUnique',
   'nameKey',
   'identifierProblem',
   'mapType',
+  'defaultProblem',
   'foreignKeyType',
   'comparableType',
   'referentialAction',
@@ -81,7 +87,9 @@ const SHAPES: Partial<Record<Member, Check>> = {
     const { table, column, key, unit } = value;
     if (!isCount(table) || !isCount(column)) return undefined;
     if (key !== undefined && !isCount(key)) return undefined;
-    if (unit !== undefined && unit !== 'utf16') return undefined;
+    if (unit !== undefined && unit !== 'utf16' && unit !== 'bytes') {
+      return undefined;
+    }
     return kept({
       table,
       column,
@@ -113,6 +121,14 @@ const SHAPES: Partial<Record<Member, Check>> = {
   singleCascadePath: flag,
   singleNullInUnique: flag,
   setDefaultNeedsDefault: flag,
+  oneIndexPerColumns: flag,
+  noKeyComment: flag,
+  oneForeignKeyPerColumns: flag,
+  partialNullInUnique: flag,
+  defaultProblem: (value) =>
+    value === undefined || typeof value === 'function'
+      ? kept(value)
+      : undefined,
 };
 
 /** What each function must return (FR-02), as a copy; `undefined` when it does not. */
@@ -120,6 +136,8 @@ const RESULTS = {
   nameKey: (value: unknown) =>
     typeof value === 'string' ? kept(value) : undefined,
   identifierProblem: (value: unknown) =>
+    value === undefined || typeof value === 'string' ? kept(value) : undefined,
+  defaultProblem: (value: unknown) =>
     value === undefined || typeof value === 'string' ? kept(value) : undefined,
   mapType: (value: unknown) => {
     if (!isObject(value)) return undefined;
@@ -285,6 +303,20 @@ export function checkDialect(
       }),
       ...(values.get('setDefaultNeedsDefault') === true && {
         setDefaultNeedsDefault: true,
+      }),
+      ...(values.get('oneIndexPerColumns') === true && {
+        oneIndexPerColumns: true,
+      }),
+      ...(values.get('noKeyComment') === true && { noKeyComment: true }),
+      ...(values.get('oneForeignKeyPerColumns') === true && {
+        oneForeignKeyPerColumns: true,
+      }),
+      ...(values.get('partialNullInUnique') === true && {
+        partialNullInUnique: true,
+      }),
+      ...(values.get('defaultProblem') !== undefined && {
+        defaultProblem: (column: DdlColumn) =>
+          call('defaultProblem', [column]) as string | undefined,
       }),
       ...(defaultSchema !== undefined && { defaultSchema }),
     },

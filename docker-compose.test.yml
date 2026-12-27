@@ -53,3 +53,17 @@ services:
       interval: 3s
       timeout: 5s
       retries: 60
+
+  # Oracle Database 23 Free under Oracle's Free Use Terms, for tests only.
+  # The image has a healthcheck of its own. Pinned by digest.
+  oracle:
+    image: gvenzl/oracle-free@sha256:cebd977833411a42170777d8e9ccf616a028a2bb137ae96498354ab6c7510268
+    environment:
+      ORACLE_PASSWORD: erdbook-test
+    ports:
+      - '127.0.0.1:51521:1521'
+    healthcheck:
+      test: ['CMD-SHELL', 'healthcheck.sh']
+      interval: 3s
+      timeout: 5s
+      retries: 100

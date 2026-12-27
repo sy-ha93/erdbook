@@ -104,6 +104,91 @@ function sqlserverType(
     : { type: column.type, text };
 }
 
+const ORACLE_TYPE =
+  /^([a-z]\w*(?: day)?)(?: ?\( ?(\d+) ?(?:, ?(-?\d+) ?)?(?:(?:char|byte) ?)?\))?((?: to second(?: ?\( ?\d ?\))?| with(?: local)? time zone)?)$/;
+
+/** An Oracle type, and its text where the logical type gives another (`docs/specs/ddl-oracle.md`). */
+function oracleType(
+  given: string,
+): { type: DataType; text?: string } | undefined {
+  const [, name = '', a, b, tail = ''] = ORACLE_TYPE.exec(given) ?? [];
+  const n = a === undefined ? undefined : Number(a);
+  if (tail !== '' && name !== 'timestamp' && name !== 'interval day') {
+    return undefined;
+  }
+  if (n === 0 && name !== 'interval day' && name !== 'timestamp') {
+    return undefined;
+  }
+  const sized = n === undefined ? {} : { length: n };
+  const text = given;
+  switch (name) {
+    case 'bigint':
+      return n === undefined
+        ? { type: { base: 'integer' }, text: 'number(19)' }
+        : undefined;
+    case 'number': {
+      if (n !== undefined && n > 38) return undefined;
+      if (b?.startsWith('-')) return { type: { base: 'decimal' }, text };
+      return {
+        type: {
+          base: 'decimal',
+          ...(n !== undefined && { precision: n }),
+          ...(b !== undefined && { scale: Number(b) }),
+        },
+      };
+    }
+    case 'timestamptz':
+      return n === undefined
+        ? { type: { base: 'datetime' }, text: 'timestamp with time zone' }
+        : undefined;
+    case 'varchar2':
+      // In bytes, when it says so.
+      return n === undefined || n > 4000
+        ? undefined
+        : {
+            type: { base: 'string', ...sized },
+            ...(/byte/.test(given) && { text }),
+          };
+    case 'nvarchar2':
+      return n === undefined
+        ? undefined
+        : { type: { base: 'string', ...sized }, text };
+    case 'char':
+    case 'nchar':
+      return { type: { base: 'string', length: n ?? 1 }, text };
+    case 'clob':
+      return { type: { base: 'string' } };
+    case 'nclob':
+    case 'long':
+      return { type: { base: 'string' }, text };
+    case 'blob':
+      return { type: { base: 'binary' } };
+    case 'raw':
+      return n === undefined || n > 2000
+        ? undefined
+        : { type: { base: 'binary', ...sized } };
+    case 'binary_double':
+      return { type: { base: 'float' } };
+    case 'binary_float':
+      return { type: { base: 'float' }, text };
+    case 'timestamp':
+      if (tail.startsWith(' to')) return undefined;
+      return {
+        type: {
+          base: 'datetime',
+          ...(n !== undefined && n > 0 && { precision: n }),
+        },
+        ...((tail !== '' || n === 0) && { text }),
+      };
+    case 'interval day':
+      return tail.startsWith(' to')
+        ? { type: { base: 'time' }, text }
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
 const DIALECTS: readonly Dialect[] = ['postgresql', 'mysql'];
 
 /** An SQL type and no more: words, numbers in brackets, words. */
@@ -119,6 +204,32 @@ const COLUMN_WORDS =
  * logical type alone would give another type in the DDL.
  */
 function sqlType(
+  model: ReadonlyModel,
+  text: string,
+): { type: DataType; types?: Record<string, string> } | undefined {
+  const read = otherType(model, text);
+  const targets = (model.manifest?.data.targets ?? []).map(({ dbms }) => dbms);
+  if (!targets.includes('oracle')) return read;
+  const oracle = oracleType(text.trim().replace(/\s+/g, ' ').toLowerCase());
+  if (oracle === undefined) return read;
+  // Another DBMS of the model has its own reading of a name both have.
+  const type = read && targets.length > 1 ? read.type : oracle.type;
+  // Only PostgreSQL has a zone in these words, and `local` is Oracle's alone.
+  const zoned = /time zone/i.test(text);
+  const others = Object.fromEntries(
+    Object.entries(read?.types ?? {}).filter(
+      ([dbms]) => !zoned || (dbms === 'postgresql' && !/\blocal\b/i.test(text)),
+    ),
+  );
+  const types = {
+    ...(targets.length > 1 ? others : undefined),
+    ...(oracle.text !== undefined && { oracle: oracle.text }),
+  };
+  return Object.keys(types).length === 0 ? { type } : { type, types };
+}
+
+/** The type for the model's DBMSs but Oracle. */
+function otherType(
   model: ReadonlyModel,
   text: string,
 ): { type: DataType; types?: Record<string, string> } | undefined {

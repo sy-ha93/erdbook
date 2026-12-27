@@ -80,8 +80,8 @@ describe('입력 검사 (FR-11, 부록 C.3)', () => {
     );
   });
 
-  test('generate_ddl { dialect: oracle }', () => {
-    expect(checkInput('generate_ddl', { dialect: 'oracle' })).toBe(
+  test('generate_ddl { dialect: db2 }', () => {
+    expect(checkInput('generate_ddl', { dialect: 'db2' })).toBe(
       '/dialect must be equal to one of the allowed values',
     );
   });

@@ -68,6 +68,8 @@ interface BuiltForeignKey {
   link: string;
   named: NamedForeignKey;
   foreignKey?: DdlForeignKey;
+  /** Left out, its name with it: another does the same. */
+  left?: true;
 }
 
 /** FR-07: the four keys of `referentialIntegrity` no DDL writes, in the order of the format. */
@@ -367,13 +369,56 @@ export function linkForeignKeys(
   }
   built.sort(compareForeignKeys);
   if (dialect.singleCascadePath) onePath(dialect, built, issues);
+  if (dialect.oneForeignKeyPerColumns) onePerColumns(dialect, built, issues);
   const foreignKeys: DdlForeignKey[] = [];
   const named: NamedForeignKey[] = [];
   for (const one of built) {
+    if (one.left) continue;
     named.push(one.named);
     if (one.foreignKey !== undefined) foreignKeys.push(one.foreignKey);
   }
   return { foreignKeys, named, cells: cells + reader.cells };
+}
+
+/**
+ * For a DBMS that refuses a second foreign key over the same pairs of
+ * columns, in whatever order: the first in the order of the text is kept.
+ */
+function onePerColumns(
+  dialect: CheckedDialect,
+  built: readonly BuiltForeignKey[],
+  issues: DdlIssue[],
+): void {
+  const first = new Map<string, BuiltForeignKey>();
+  for (const one of built) {
+    const { foreignKey, named } = one;
+    if (foreignKey === undefined || foreignKey.columns.length === 0) continue;
+    const { table, references, columns, referencedColumns } = foreignKey;
+    const key = JSON.stringify([
+      table.schema,
+      table.name,
+      references.schema,
+      references.name,
+      ...columns
+        .map((name, i) => JSON.stringify([name, referencedColumns[i]]))
+        .sort(compareCodeUnits),
+    ]);
+    const other = first.get(key);
+    if (other === undefined) {
+      first.set(key, one);
+      continue;
+    }
+    one.left = true;
+    const kept = other.foreignKey!.onDelete ?? 'NO ACTION';
+    const lost = foreignKey.onDelete ?? 'NO ACTION';
+    issues.push({
+      code: 'foreign-key-not-written',
+      severity: 'warning',
+      file: named.file,
+      path: named.path,
+      message: `${named.object}: ${dialect.id} takes one foreign key over the same columns, and ${other.named.object} has them; it is not written${kept === lost ? '' : `, nor its ON DELETE ${lost}: the one written has ${kept}`}`,
+    });
+  }
 }
 
 /**
