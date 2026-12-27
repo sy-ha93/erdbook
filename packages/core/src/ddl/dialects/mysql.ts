@@ -3,6 +3,7 @@ import type {
   DdlColumn,
   DdlDialect,
   DdlForeignKey,
+  DdlKey,
   DdlNameKind,
   DdlTable,
   DdlTypeMapping,
@@ -161,17 +162,27 @@ function columnLine(column: DdlColumn): string {
     : `${line} COMMENT ${literal(column.comment)}`;
 }
 
+/** What follows the columns of a key. */
+const keyComment = ({ comment }: DdlKey): string =>
+  comment === undefined ? '' : ` COMMENT ${literal(comment)}`;
+
 function createTable(table: DdlTable): string[] {
   const lines: string[] = [];
   for (const column of table.columns) lines.push(`  ${columnLine(column)}`);
   if (table.primaryKey !== undefined) {
-    lines.push(`  PRIMARY KEY (${list(table.primaryKey.columns)})`);
+    lines.push(
+      `  PRIMARY KEY (${list(table.primaryKey.columns)})${keyComment(table.primaryKey)}`,
+    );
   }
   for (const key of table.uniqueKeys) {
-    lines.push(`  CONSTRAINT ${quote(key.name)} UNIQUE (${list(key.columns)})`);
+    lines.push(
+      `  CONSTRAINT ${quote(key.name)} UNIQUE (${list(key.columns)})${keyComment(key)}`,
+    );
   }
   for (const index of table.indexes) {
-    lines.push(`  INDEX ${quote(index.name)} (${list(index.columns)})`);
+    lines.push(
+      `  INDEX ${quote(index.name)} (${list(index.columns)})${keyComment(index)}`,
+    );
   }
   return [
     `CREATE TABLE ${qualified(table)} (\n${lines.join(',\n')}\n)${table.comment === '' ? '' : ` COMMENT = ${literal(table.comment)}`}`,
@@ -266,13 +277,14 @@ export const mysqlWords = {
   list,
   defaultText,
   columnLine,
+  keyComment,
 };
 
 /** The built-in MySQL 8.4 dialect (F06). */
 export const mysql: DdlDialect = {
   id: 'mysql',
   identifierLimit: { max: 64, unit: 'characters' },
-  commentLimit: { table: 2048, column: 1024 },
+  commentLimit: { table: 2048, column: 1024, key: 1024 },
   nameGroups: [
     { within: 'schema', kinds: ['table'] },
     { within: 'schema', kinds: ['foreignKey'] },

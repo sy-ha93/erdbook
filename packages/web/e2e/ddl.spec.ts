@@ -76,9 +76,12 @@ test('U-01·U-03·U-05: the type, default and index changed on the screen reach 
   await page.getByTestId('attr-row-email').click();
   await page.getByTestId('attr-field-default').fill('none');
   await page.getByTestId('attr-field-default').press('Enter');
+  await page.getByTestId('attr-field-comment').fill('받는 사람의 메일');
+  await page.getByTestId('attr-field-comment').press('Control+Enter');
   await page.getByTestId('key-add').click();
   await page.getByTestId('key-column-email').click();
   await page.getByTestId('key-physical-name').fill('ix_invoice_email');
+  await page.getByTestId('key-comment').fill('메일로 찾기');
   await page.getByTestId('key-save').click();
   await expect(page.getByTestId('key-form')).toHaveCount(0);
   await whenIdle(page);
@@ -88,6 +91,8 @@ test('U-01·U-03·U-05: the type, default and index changed on the screen reach 
   const ddl = page.getByTestId('ddl-text');
   await expect(ddl).toHaveValue(/"email" varchar\(320\) DEFAULT 'none'/);
   await expect(ddl).toHaveValue(/CREATE INDEX "ix_invoice_email"/);
+  await expect(ddl).toHaveValue(/"email" IS '받는 사람의 메일'/);
+  await expect(ddl).toHaveValue(/"ix_invoice_email" IS '메일로 찾기'/);
   await expect(page.getByTestId('ddl-prerequisites')).toContainText(
     'CREATE SCHEMA IF NOT EXISTS "billing"',
   );

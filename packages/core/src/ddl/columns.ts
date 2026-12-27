@@ -34,22 +34,29 @@ export function checkText(
 /** `comment-too-long` when `name` has more code points than `max` (FR-05). */
 export function checkComment(
   dialect: CheckedDialect,
-  name: string,
-  limit: 'table' | 'column',
+  comment: Comment,
+  limit: 'table' | 'column' | 'key',
   at: { file: string; path: string; object: string },
   issues: DdlIssue[],
 ): void {
+  checkText(
+    comment.text,
+    { ...at, path: `${at.path}/${comment.field}`, field: comment.field },
+    issues,
+  );
   const max = dialect.commentLimit?.[limit];
   if (max === undefined) return;
   const length =
-    dialect.commentLimit?.unit === 'utf16' ? name.length : codePoints(name);
+    dialect.commentLimit?.unit === 'utf16'
+      ? comment.text.length
+      : codePoints(comment.text);
   if (length <= max) return;
   issues.push({
     code: 'comment-too-long',
     severity: 'error',
     file: at.file,
-    path: at.path,
-    message: `${at.object}: the name is ${length} characters long; ${dialect.id} allows a comment of ${max}`,
+    path: `${at.path}/${comment.field}`,
+    message: `${at.object}: the ${comment.field === 'name' ? 'name' : 'comment'} is ${length} characters long; ${dialect.id} allows a comment of ${max}`,
   });
 }
 
@@ -201,9 +208,22 @@ export class DomainUses {
  */
 export type ComparedType = { raw: string } | { known: string };
 
-/** The logical name as a comment; none when it says no more than the name itself. */
-export const commentOf = (logical: string | undefined, name: string): string =>
-  logical === undefined || logical === name ? '' : logical;
+/** The text of a comment, and the field it is from. */
+export interface Comment {
+  text: string;
+  field: 'name' | 'physical/comment';
+}
+
+/** The comment written for it; else the logical name, unless it says no more than the name itself. */
+export function commentOf(data: unknown, name: string): Comment {
+  const own = readText(field(data, 'physical'), 'comment');
+  if (own !== undefined) return { text: own, field: 'physical/comment' };
+  const logical = readText(data, 'name');
+  return {
+    text: logical === undefined || logical === name ? '' : logical,
+    field: 'name',
+  };
+}
 
 /** A column and what its keys and foreign keys need to know of it. */
 export interface BuiltColumn {
@@ -266,13 +286,12 @@ export function buildColumn(
     }
   }
 
-  const comment = commentOf(readText(attribute, 'name'), name);
-  checkText(comment, where('name'), issues);
+  const comment = commentOf(attribute, name);
   checkComment(
     dialect,
     comment,
     'column',
-    { file: place.file, path: `${at}/name`, object },
+    { file: place.file, path: at, object },
     issues,
   );
 
@@ -280,7 +299,7 @@ export function buildColumn(
     name,
     type: type?.text ?? '',
     notNull: field(attribute, 'nullable') === false,
-    comment,
+    comment: comment.text,
   };
   if (type?.mapped !== undefined) column.mapped = type.mapped;
 

@@ -1,6 +1,11 @@
 import { ddlDialects } from '../ddl/dialects/index.js';
 import { exportPhysical, type Physical } from '../ddl/export.js';
-import type { DdlColumn, DdlExport, DdlForeignKey } from '../ddl/types.js';
+import type {
+  DdlColumn,
+  DdlExport,
+  DdlForeignKey,
+  DdlKey,
+} from '../ddl/types.js';
 import type { ReadonlyModel } from '../model/types.js';
 import type { FilePositions } from '../validate/issues.js';
 
@@ -109,22 +114,26 @@ function dbmlText({ modelId, dialect, tables, foreignKeys }: Physical): string {
     const named =
       key !== undefined && !mysql && key.name !== `${table.name}_pk`;
     const inline =
-      key?.columns.length === 1 && !named ? key.columns[0] : undefined;
+      key?.columns.length === 1 && !named && key.comment === undefined
+        ? key.columns[0]
+        : undefined;
     lines.push('', `Table ${place(table)} {`);
     for (const column of table.columns) {
       lines.push(columnLine(column, mysql, column.name === inline));
     }
     const indexes: string[] = [];
-    const add = (columns: readonly string[], settings: string[]) =>
-      indexes.push(`    ${columnList(columns)} [${settings.join(', ')}]`);
+    const add = ({ columns, comment }: DdlKey, settings: string[]) =>
+      indexes.push(
+        `    ${columnList(columns)} [${[...settings, ...(comment === undefined ? [] : [`note: ${string(comment)}`])].join(', ')}]`,
+      );
     if (key !== undefined && inline === undefined) {
-      add(key.columns, named ? ['pk', `name: ${string(key.name)}`] : ['pk']);
+      add(key, named ? ['pk', `name: ${string(key.name)}`] : ['pk']);
     }
     for (const unique of table.uniqueKeys) {
-      add(unique.columns, ['unique', `name: ${string(unique.name)}`]);
+      add(unique, ['unique', `name: ${string(unique.name)}`]);
     }
     for (const index of table.indexes) {
-      add(index.columns, [`name: ${string(index.name)}`]);
+      add(index, [`name: ${string(index.name)}`]);
     }
     if (indexes.length > 0) lines.push('', '  indexes {', ...indexes, '  }');
     if (table.comment !== '')

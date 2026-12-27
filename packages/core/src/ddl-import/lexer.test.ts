@@ -942,7 +942,7 @@ describe('렉서와 문장: 분류', () => {
     }
   });
 
-  test('postgresql: COMMENT ON TABLE and COLUMN are read, other COMMENT ON skipped', () => {
+  test('postgresql: COMMENT ON TABLE, COLUMN and INDEX are read, other COMMENT ON skipped', () => {
     expect(classified("COMMENT ON TABLE t IS 'x'", pg)).toEqual({
       type: 'read',
       read: 'comment-on',
@@ -952,6 +952,10 @@ describe('렉서와 문장: 분류', () => {
       read: 'comment-on',
     });
     expect(classified("COMMENT ON INDEX i IS 'x'", pg)).toEqual({
+      type: 'read',
+      read: 'comment-on',
+    });
+    expect(classified("COMMENT ON CONSTRAINT i ON t IS 'x'", pg)).toEqual({
       type: 'ignored',
     });
   });

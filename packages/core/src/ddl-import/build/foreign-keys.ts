@@ -275,6 +275,8 @@ export function dropForeignKeyIndexes(
       keyed.get(child)!.filter((key) => {
         work.steps += 1;
         if (key.kind !== 'inversion' || key.name === undefined) return true;
+        // One with a comment says more than the FK does.
+        if (key.written?.comment !== undefined) return true;
         const list = names.get(catalog.columnKey(key.name));
         return !list?.some(
           (children) =>

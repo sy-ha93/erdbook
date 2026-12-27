@@ -1,6 +1,6 @@
 import { readText } from '../command/dictionary/read.js';
 import { field, indexed } from '../validate/plain.js';
-import { checkText, type ComparedType } from './columns.js';
+import { checkComment, checkText, type ComparedType } from './columns.js';
 import type { CheckedDialect } from './dialect-check.js';
 import { checkIdentifier, type NamedObject } from './names.js';
 import { physicalNameOf, scopeOf } from './read.js';
@@ -157,6 +157,17 @@ export function tableKeys(
       unique.push({ path: `/keys/${i}`, object, columns: held });
     }
     const built: DdlKey = { name, columns };
+    const comment = readText(field(key, 'physical'), 'comment');
+    if (comment !== undefined) {
+      built.comment = comment;
+      checkComment(
+        dialect,
+        { text: comment, field: 'physical/comment' },
+        'key',
+        at,
+        issues,
+      );
+    }
     if (kind === 'primaryKey') out.primaryKey = built;
     else if (kind === 'uniqueKey') out.uniqueKeys.push(built);
     else out.indexes.push(built);

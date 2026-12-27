@@ -57,19 +57,27 @@ export function buildEntities(
     }
     const attributeIds = new IdNamespace(false);
     const attributes = table.columns.map((column): AttributeData => {
+      const named = logicalName(column.comment, column.name);
       const attribute: AttributeData = {
         id: attributeIds.give(slugify(column.name) || 'attribute'),
-        ...logicalName(column.comment, column.name),
+        name: named.name,
+        nameSource: named.nameSource,
       };
       if (required(column)) attribute.nullable = false;
       attribute.physical = { name: column.name };
+      if (named.description !== undefined) {
+        attribute.physical.comment = named.description;
+      }
       return attribute;
     });
     const physical: EntityData['physical'] = { name: table.name };
     if (schema !== undefined) physical.schema = schema;
+    const named = logicalName(table.comment, table.name);
+    if (named.description !== undefined) physical.comment = named.description;
     const entity: EntityData = {
       id: entityIds.give(base),
-      ...logicalName(table.comment, table.name),
+      name: named.name,
+      nameSource: named.nameSource,
       physical,
       attributes,
     };

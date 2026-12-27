@@ -95,7 +95,9 @@ export function AttrForm({
       {(id) => (
         <EditableCell
           id={id}
-          kind={field === 'definition' || field === 'note' ? 'text' : 'field'}
+          kind={
+            ['definition', 'note', 'comment'].includes(field) ? 'text' : 'field'
+          }
           testId={`attr-field-${field}`}
           errorTestId={`attr-field-${field}-error`}
           label={label}
@@ -248,6 +250,12 @@ export function AttrForm({
         </FormField>
         {text('definition', '정의', attribute.definition ?? '', false)}
         {text('note', '메모', attribute.note ?? '', false)}
+        {text(
+          'comment',
+          'DB 주석 (비우면 논리명)',
+          attribute.physical?.comment ?? '',
+          false,
+        )}
       </div>
       <AttrNaming model={model} entity={entity.id} attribute={attribute.id} />
       <AttrFacts model={model} attribute={attribute} />

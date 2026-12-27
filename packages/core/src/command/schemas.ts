@@ -54,6 +54,11 @@ const ENTITY_PHYSICAL: CommandSchema = {
   properties: {
     name: { type: 'string', minLength: 1 },
     schema: { type: 'string' },
+    comment: {
+      type: 'string',
+      minLength: 1,
+      description: 'Comment of the table in the DDL. Absent: the logical name.',
+    },
   },
 };
 
@@ -83,6 +88,12 @@ const ATTRIBUTE_PHYSICAL: CommandSchema = {
   properties: {
     name: { type: 'string', minLength: 1 },
     types: ref('physicalTypes'),
+    comment: {
+      type: 'string',
+      minLength: 1,
+      description:
+        'Comment of the column in the DDL. Absent: the logical name.',
+    },
   },
 };
 
@@ -109,6 +120,11 @@ const KEY_PHYSICAL: CommandSchema = {
   required: [],
   properties: {
     name: { type: 'string', minLength: 1 },
+    comment: {
+      type: 'string',
+      minLength: 1,
+      description: 'Comment of the index in the DDL. Absent: none.',
+    },
   },
 };
 
@@ -493,6 +509,7 @@ export const commandSchemas: { readonly [T in CommandType]: CommandSchema } =
         'physical',
         'physical.name',
         'physical.schema',
+        'physical.comment',
         'ext',
       ]),
     }),
@@ -536,6 +553,7 @@ export const commandSchemas: { readonly [T in CommandType]: CommandSchema } =
         'physical',
         'physical.name',
         'physical.types',
+        'physical.comment',
         'nameSource',
         'ext',
       ]),
@@ -571,7 +589,14 @@ export const commandSchemas: { readonly [T in CommandType]: CommandSchema } =
         physical: KEY_PHYSICAL,
         ext: EXT,
       }),
-      unset: unset(['name', 'scope', 'physical', 'physical.name', 'ext']),
+      unset: unset([
+        'name',
+        'scope',
+        'physical',
+        'physical.name',
+        'physical.comment',
+        'ext',
+      ]),
     }),
     'key.delete': command('key.delete', ['entity', 'id'], {
       entity: ID,

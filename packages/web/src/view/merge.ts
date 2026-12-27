@@ -18,6 +18,7 @@ export const MERGE_KIND: Record<MergeItem['kind'], string> = {
 const FIELD: Readonly<Record<string, string>> = {
   'physical.name': '이름',
   'physical.schema': '스키마',
+  'physical.comment': 'DB 주석',
   type: '타입',
   notNull: 'NOT NULL',
   nullable: 'NULL 허용',

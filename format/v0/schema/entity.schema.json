@@ -46,6 +46,11 @@
         },
         "schema": {
           "type": "string"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Comment of the table in the DDL. Absent: the logical name."
         }
       }
     },
@@ -129,6 +134,11 @@
             },
             "types": {
               "$ref": "urn:erdmaker:format:0.1:common#/$defs/physicalTypes"
+            },
+            "comment": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Comment of the column in the DDL. Absent: the logical name."
             }
           }
         },
@@ -227,6 +237,11 @@
             "name": {
               "type": "string",
               "minLength": 1
+            },
+            "comment": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Comment of the index in the DDL. Absent: none."
             }
           }
         },

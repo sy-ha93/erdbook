@@ -38,6 +38,8 @@ export interface AttributeFacts {
   validValues: string;
   definition: string;
   note: string;
+  /** What is written for the DDL's comment. */
+  comment: string;
 }
 
 export interface EntityFacts {
@@ -50,6 +52,7 @@ export interface EntityFacts {
   linked: boolean;
   definition: string;
   note: string;
+  comment: string;
   /** The subject areas it is in. */
   areas: string[];
   /** The areas' groups, each once. */
@@ -63,6 +66,7 @@ export interface IndexFacts {
   id: string;
   physicalName: string;
   unique: boolean;
+  comment: string;
   /** Its columns' names, in order. */
   columns: string[];
   names: string[];
@@ -267,6 +271,7 @@ export function createFacts(
         validValues: validValuesText(one.validValues ?? domain?.validValues),
         definition: one.definition ?? '',
         note: one.note ?? '',
+        comment: one.physical?.comment ?? '',
       };
     });
     const schema = data.physical?.schema ?? '';
@@ -279,6 +284,7 @@ export function createFacts(
       linked: linked.has(schema),
       definition: data.definition ?? '',
       note: data.note ?? '',
+      comment: data.physical?.comment ?? '',
       areas: areas.map(({ name }) => name),
       groups: [
         ...new Set(
@@ -300,6 +306,7 @@ export function createFacts(
               key.physical?.name ||
               `${data.physical?.name || data.id}_${key.id}`,
             unique: key.kind === 'alternate',
+            comment: key.physical?.comment ?? '',
             columns: columns.map((one) => one.physicalName),
             names: columns.map((one) => one.name),
           };

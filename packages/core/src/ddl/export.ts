@@ -296,15 +296,8 @@ function exportChecked(
         issues,
       );
     }
-    const comment = commentOf(readText(data, 'name'), name);
-    checkText(comment, at('/name', 'name'), issues);
-    checkComment(
-      dialect,
-      comment,
-      'table',
-      { file, path: '/name', object },
-      issues,
-    );
+    const comment = commentOf(data, name);
+    checkComment(dialect, comment, 'table', { file, path: '', object }, issues);
     const built: DdlColumn[] = [];
     const columnNames: NamedColumn[] = [];
     const byId = new Map<string, KeyAttribute>();
@@ -363,7 +356,7 @@ function exportChecked(
     objects += keys.cells;
     const table: DdlTable = {
       name,
-      comment,
+      comment: comment.text,
       columns: built,
       uniqueKeys: keys.uniqueKeys,
       indexes: keys.indexes,

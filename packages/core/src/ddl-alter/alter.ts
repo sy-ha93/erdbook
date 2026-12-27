@@ -498,6 +498,22 @@ class Draft {
         addKeys,
       }),
     );
+    for (const [x, y] of [...pair.sameKeys, ...pair.renameKeys]) {
+      if ((x.comment ?? '') === (y.comment ?? '')) continue;
+      const { text, apart } = this.words.commentKey(table, y);
+      if (!apart) {
+        this.#run(text);
+        continue;
+      }
+      const name = y.kind === 'primary' ? 'PRIMARY' : y.name;
+      this.warn(
+        'key-comment',
+        label,
+        `${label}: only the comment of the index ${name} changes; ${this.dialect} makes the index anew for it`,
+        { name },
+      );
+      this.#comment(text);
+    }
   }
 
   #dropColumns(pair: TablePair, aside: readonly Aside[]): void {

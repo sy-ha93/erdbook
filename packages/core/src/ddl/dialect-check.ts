@@ -78,10 +78,16 @@ const SHAPES: Partial<Record<Member, Check>> = {
   commentLimit: (value) => {
     if (value === undefined) return kept(undefined);
     if (!isObject(value)) return undefined;
-    const { table, column, unit } = value;
+    const { table, column, key, unit } = value;
     if (!isCount(table) || !isCount(column)) return undefined;
-    if (unit === undefined) return kept({ table, column });
-    return unit === 'utf16' ? kept({ table, column, unit }) : undefined;
+    if (key !== undefined && !isCount(key)) return undefined;
+    if (unit !== undefined && unit !== 'utf16') return undefined;
+    return kept({
+      table,
+      column,
+      ...(key !== undefined && { key }),
+      ...(unit !== undefined && { unit }),
+    });
   },
   nameGroups: (value) => {
     if (!Array.isArray(value)) return undefined;

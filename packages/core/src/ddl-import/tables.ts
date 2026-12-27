@@ -122,6 +122,12 @@ export class Catalog {
   private created = 0;
   private foreignKeyCount = 0;
   readonly sequences = new Map<string, SequenceOwner>();
+  /** `COMMENT ON INDEX`, in order: an index has its name once the text is read. */
+  private readonly indexComments: {
+    index: QualifiedRef;
+    searchPath: readonly string[];
+    comment?: string;
+  }[] = [];
   private readonly fold: (name: string) => string;
 
   constructor(
@@ -320,6 +326,15 @@ export class Catalog {
         return;
       case 'comment-on':
         this.commentOn(statement);
+        return;
+      case 'comment-on-index':
+        this.indexComments.push({
+          index: statement.index,
+          searchPath: this.current,
+          ...(statement.comment !== undefined && {
+            comment: statement.comment,
+          }),
+        });
         return;
       case 'drop-table':
         for (const name of statement.tables) {
@@ -538,6 +553,42 @@ export class Catalog {
           break;
         }
       }
+    }
+  }
+
+  /**
+   * Gives the keys of `tables` their `COMMENT ON INDEX`, by the names of a
+   * schema's indexes; a primary key without a name has the one PostgreSQL
+   * makes. One of an index that is not there is told.
+   */
+  commentIndexes(tables: readonly Table[]): void {
+    if (this.indexComments.length === 0) return;
+    const keys = new Map<string, KeyDef>();
+    const at = (schema: string | undefined, name: string) =>
+      JSON.stringify([schema ?? null, name]);
+    for (const table of tables) {
+      for (const key of table.keys) {
+        const name =
+          key.name ?? (key.kind === 'primary' ? `${table.name}_pkey` : '');
+        const place = at(table.schema, name);
+        if (name !== '' && !keys.has(place)) keys.set(place, key);
+      }
+    }
+    for (const { index, searchPath, comment } of this.indexComments) {
+      const schemas =
+        index.schema === undefined
+          ? [...searchPath, undefined]
+          : [index.schema];
+      const found = schemas.find((schema) => keys.has(at(schema, index.table)));
+      const key = keys.get(at(found, index.table));
+      if (key === undefined || (index.schema !== undefined && !found)) {
+        this.warn(
+          'option-ignored',
+          index.first.start,
+          `COMMENT ON INDEX: no imported table has the index ${quote(labelOf(index))}`,
+        );
+      } else if (comment === undefined) delete key.comment;
+      else key.comment = comment;
     }
   }
 

@@ -20,7 +20,7 @@ interface EntityFields {
   note?: string;
   scope?: Scope;
   nameSource?: NameSource;
-  physical?: { name?: string; schema?: string };
+  physical?: { name?: string; schema?: string; comment?: string };
   ext?: Ext;
 }
 
@@ -43,6 +43,7 @@ export interface EntityUpdateCommand {
     | 'physical'
     | 'physical.name'
     | 'physical.schema'
+    | 'physical.comment'
     | 'ext'
   )[];
 }
@@ -66,7 +67,7 @@ interface AttributeFields {
   nullable?: boolean;
   default?: DefaultValue;
   validValues?: readonly ValidValue[];
-  physical?: { name?: string; types?: PhysicalTypes };
+  physical?: { name?: string; types?: PhysicalTypes; comment?: string };
   nameSource?: NameSource;
   ext?: Ext;
 }
@@ -109,6 +110,7 @@ export interface AttributeUpdateCommand {
     | 'physical'
     | 'physical.name'
     | 'physical.types'
+    | 'physical.comment'
     | 'nameSource'
     | 'ext'
   )[];
@@ -132,7 +134,7 @@ interface KeyFields {
   name?: string;
   attributes: readonly string[];
   scope?: Scope;
-  physical?: { name?: string };
+  physical?: { name?: string; comment?: string };
   ext?: Ext;
 }
 
@@ -148,7 +150,9 @@ export interface KeyUpdateCommand {
   entity: string;
   id: string;
   set?: Partial<KeyFields>;
-  unset?: readonly ('name' | 'scope' | 'physical' | 'physical.name' | 'ext')[];
+  unset?: readonly (
+    'name' | 'scope' | 'physical' | 'physical.name' | 'physical.comment' | 'ext'
+  )[];
 }
 
 export interface KeyDeleteCommand {

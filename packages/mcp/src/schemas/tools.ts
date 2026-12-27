@@ -252,7 +252,8 @@ const ENTITY_TEXTS: Readonly<Record<string, string>> = {
   scope:
     'both (logical and physical, the default), logical (logical model only) or physical (physical model only).',
   nameSource: 'Where the logical name came from.',
-  physical: 'Physical side: the table name and the database schema.',
+  physical:
+    'Physical side: the table name, the database schema and the comment of the table in the DDL (the logical name when left out).',
   ext: 'Free-form data kept as it is.',
   subjectArea: 'A subject area to put the new entity in.',
 };
@@ -319,7 +320,8 @@ const KEY_TEXTS: Readonly<Record<string, string>> = {
   id: 'Key id. Made by the core when left out; never changes afterwards.',
   name: 'Logical name of the key.',
   scope: 'both (the default), logical or physical.',
-  physical: 'Physical side: the constraint or index name.',
+  physical:
+    'Physical side: the constraint or index name and the comment of the index in the DDL.',
   ext: 'Free-form data kept as it is.',
   before: 'Id of the key to put the new one before. Left out: last.',
 };

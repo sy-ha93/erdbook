@@ -113,6 +113,7 @@ const NO_ENTITY: EntityFacts = {
   linked: false,
   definition: '',
   note: '',
+  comment: '',
   areas: [],
   groups: [],
   attributes: [],
@@ -122,6 +123,7 @@ const NO_INDEX: IndexFacts = {
   id: '',
   physicalName: '',
   unique: false,
+  comment: '',
   columns: [],
   names: [],
 };
@@ -143,6 +145,7 @@ const NO_ATTRIBUTE: AttributeFacts = {
   validValues: '',
   definition: '',
   note: '',
+  comment: '',
 };
 
 /** The names of the entities on the other side of each entity's relationships. */
@@ -193,6 +196,7 @@ function templateData(
       ...entityFields(entity),
       physicalName: entity.physicalName,
       schema: entity.schema,
+      comment: entity.comment,
       columns: columns.length,
       primaryKey: comma(
         columns.filter(({ primary }) => primary).map((one) => one.physicalName),
@@ -275,6 +279,7 @@ function templateData(
           order,
           physicalName: column.physicalName,
           physicalType: column.physicalType,
+          comment: column.comment,
         }),
         { column: NO_ATTRIBUTE, order: 0, table: 0 },
         { within: ['table'], of: ({ table }) => tableRows.rows[table]! },
@@ -291,6 +296,7 @@ function templateData(
           unique: index.id === '' ? '' : index.unique ? 'Y' : 'N',
           columns: comma(index.columns),
           names: comma(index.names),
+          comment: index.comment,
         }),
         { index: NO_INDEX, table: 0 },
         { within: ['table'], of: ({ table }) => tableRows.rows[table]! },

@@ -36,6 +36,7 @@ import {
   relationship,
   table,
   typed,
+  commentedModel,
 } from './models.js';
 import { linkedSchemaName, tableModel } from './table-model.js';
 
@@ -428,6 +429,27 @@ describe('실제 DB: SQL Server의 까다로운 것', () => {
       expect(comments[`h]a'rd.t${i}`]).toBe(noted(text));
     });
     expect((row!.raw as Buffer).toString('utf8')).toBe('é');
+    await empty();
+  });
+
+  test('keeps the comments written for a table, a column and every kind of key', async () => {
+    await rows(ddlOf(commentedModel()));
+    expect(
+      await rows(
+        `SELECT p.class_desc AS class, COALESCE(i.name, c.name, N'') AS name, CAST(p.value AS nvarchar(3750)) AS comment
+           FROM sys.extended_properties p
+           LEFT JOIN sys.indexes i ON p.class = 7 AND i.object_id = p.major_id AND i.index_id = p.minor_id
+           LEFT JOIN sys.columns c ON p.class = 1 AND c.object_id = p.major_id AND c.column_id = p.minor_id
+          WHERE p.major_id = OBJECT_ID(N'dbo.commented') ORDER BY 1 DESC, 2`,
+      ),
+    ).toEqual([
+      { class: 'OBJECT_OR_COLUMN', name: '', comment: "table's\ncomment" },
+      { class: 'OBJECT_OR_COLUMN', name: 'a', comment: 'column comment' },
+      { class: 'OBJECT_OR_COLUMN', name: 'b', comment: 'B 열' },
+      { class: 'INDEX', name: 'c_ix', comment: "it's an index" },
+      { class: 'INDEX', name: 'c_pk', comment: '기본 키' },
+      { class: 'INDEX', name: 'c_uq', comment: 'unique' },
+    ]);
     await empty();
   });
 

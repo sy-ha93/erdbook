@@ -93,6 +93,8 @@ export interface DdlColumn {
 export interface DdlKey {
   name: string;
   columns: string[];
+  /** Absent: none. */
+  comment?: string;
 }
 
 /** A table the export creates (FR-02). */
@@ -139,6 +141,8 @@ export interface DdlDialect {
   readonly commentLimit?: {
     readonly table: number;
     readonly column: number;
+    /** None when absent. */
+    readonly key?: number;
     readonly unit?: 'utf16';
   };
   /** The groups of names that must differ. A kind of name in no group is not used by this dialect. */

@@ -520,6 +520,7 @@ export function keyCommand(
     kind: 'alternate' | 'inversion';
     attributes: readonly string[];
     physicalName: string;
+    comment: string;
   },
 ): Command | null {
   const { kind, attributes } = fields;
@@ -527,14 +528,31 @@ export function keyCommand(
   // A name not typed in stays as it is, a space at its end too.
   const name =
     fields.physicalName === before ? before : fields.physicalName.trim();
-  const physical = name === '' ? {} : { physical: { name } };
+  const old = key?.physical?.comment ?? '';
+  const comment = fields.comment.trim() === '' ? '' : fields.comment;
+  const inner = {
+    ...(name === '' || (key && name === before) ? {} : { name }),
+    ...(comment === '' || (key && comment === old) ? {} : { comment }),
+  };
+  const physical = Object.keys(inner).length === 0 ? {} : { physical: inner };
   if (key === undefined) {
     return { type: 'key.create', entity, kind, attributes, ...physical };
   }
   const sameAttributes =
     key.attributes.length === attributes.length &&
     key.attributes.every((id, at) => id === attributes[at]);
-  if (key.kind === kind && sameAttributes && before === name) return null;
+  if (
+    key.kind === kind &&
+    sameAttributes &&
+    before === name &&
+    old === comment
+  ) {
+    return null;
+  }
+  const unset = [
+    ...(name === '' && before !== '' ? (['physical.name'] as const) : []),
+    ...(comment === '' && old !== '' ? (['physical.comment'] as const) : []),
+  ];
   return {
     type: 'key.update',
     entity,
@@ -542,9 +560,9 @@ export function keyCommand(
     set: {
       ...(key.kind === kind ? {} : { kind }),
       ...(sameAttributes ? {} : { attributes }),
-      ...(before === name ? {} : physical),
+      ...physical,
     },
-    ...(name === '' && before !== '' ? { unset: ['physical.name'] } : {}),
+    ...(unset.length === 0 ? {} : { unset }),
   };
 }
 
@@ -621,7 +639,13 @@ export function typeCommand(
 
 /** The entity form's fields (appendix D `entity-field-<필드>`). */
 export type EntityField =
-  'name' | 'physical-name' | 'schema' | 'scope' | 'definition' | 'note';
+  | 'name'
+  | 'physical-name'
+  | 'schema'
+  | 'scope'
+  | 'definition'
+  | 'note'
+  | 'comment';
 
 /**
  * An entity form field (FR-14, appendix C.2): `set` the value, `unset`
@@ -660,6 +684,14 @@ export function entityFieldCommand(
             : { ...update, set: { scope } },
       };
     }
+    case 'comment':
+      return value.trim() === ''
+        ? entity.physical?.comment === undefined
+          ? NOTHING
+          : { command: { ...update, unset: ['physical.comment'] } }
+        : value === entity.physical?.comment
+          ? NOTHING
+          : { command: { ...update, set: { physical: { comment: value } } } };
     case 'definition':
     case 'note':
       if (value === (entity[field] ?? '')) return NOTHING;
@@ -674,7 +706,7 @@ export function entityFieldCommand(
 
 /** The attribute form's text and choice fields (appendix D `attr-field-<필드>`). */
 export type AttributeField =
-  'name' | 'physical-name' | 'scope' | 'definition' | 'note';
+  'name' | 'physical-name' | 'scope' | 'definition' | 'note' | 'comment';
 
 /**
  * An attribute form field (FR-14, appendix C.2). `scope` `''` follows the
@@ -704,6 +736,14 @@ export function attributeFieldCommand(
             ? { ...update, unset: ['scope'] }
             : { ...update, set: { scope: value as Scope } },
       };
+    case 'comment':
+      return value.trim() === ''
+        ? attribute.physical?.comment === undefined
+          ? NOTHING
+          : { command: { ...update, unset: ['physical.comment'] } }
+        : value === attribute.physical?.comment
+          ? NOTHING
+          : { command: { ...update, set: { physical: { comment: value } } } };
     case 'definition':
     case 'note':
       if (value === (attribute[field] ?? '')) return NOTHING;

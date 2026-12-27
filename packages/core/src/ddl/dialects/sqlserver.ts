@@ -7,6 +7,7 @@ import type {
   DdlTable,
   DdlTypeMapping,
 } from '../types.js';
+import { keysIn } from './keys-in.js';
 import { asciiLower, asWritten, trimSpaces, untouchable } from './raw-type.js';
 
 /** The words of a type that makes its own values. */
@@ -201,9 +202,13 @@ function columnLine(column: DdlColumn): string {
   return line;
 }
 
-/** The statement that keeps a table's or column's comment, as SSMS shows it. */
-const describe = (table: DdlTable, comment: string, column?: string): string =>
-  `EXEC sys.sp_addextendedproperty N'MS_Description', ${literal(comment)}, N'SCHEMA', ${literal(table.schema ?? DEFAULT_SCHEMA)}, N'TABLE', ${literal(table.name)}${column === undefined ? '' : `, N'COLUMN', ${literal(column)}`}`;
+/** The statement that keeps a comment of a table, or of a column or index of it, as SSMS shows it. */
+const describe = (
+  table: DdlTable,
+  comment: string,
+  inside?: { kind: 'COLUMN' | 'INDEX'; name: string },
+): string =>
+  `EXEC sys.sp_addextendedproperty N'MS_Description', ${literal(comment)}, N'SCHEMA', ${literal(table.schema ?? DEFAULT_SCHEMA)}, N'TABLE', ${literal(table.name)}${inside === undefined ? '' : `, N'${inside.kind}', ${literal(inside.name)}`}`;
 
 function createTable(table: DdlTable): string[] {
   const name = qualified(table);
@@ -224,8 +229,15 @@ function createTable(table: DdlTable): string[] {
     );
   }
   if (table.comment !== '') statements.push(describe(table, table.comment));
-  for (const { name: column, comment } of table.columns) {
-    if (comment !== '') statements.push(describe(table, comment, column));
+  for (const { name, comment } of table.columns) {
+    if (comment !== '') {
+      statements.push(describe(table, comment, { kind: 'COLUMN', name }));
+    }
+  }
+  for (const { name, comment } of keysIn(table)) {
+    if (comment !== undefined) {
+      statements.push(describe(table, comment, { kind: 'INDEX', name }));
+    }
   }
   return statements;
 }
@@ -297,7 +309,7 @@ export const sqlserver: DdlDialect = {
   id: 'sqlserver',
   identifierLimit: { max: 128, unit: 'characters' },
   // 7,500 bytes of UTF-16.
-  commentLimit: { table: 3750, column: 3750, unit: 'utf16' },
+  commentLimit: { table: 3750, column: 3750, key: 3750, unit: 'utf16' },
   nameGroups: [
     {
       within: 'schema',

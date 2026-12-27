@@ -62,6 +62,7 @@ export type ParsedStatement =
       /** `undefined`: `IS NULL` or an empty text, no comment. */
       comment?: string;
     }
+  | { kind: 'comment-on-index'; index: QualifiedRef; comment?: string }
   | { kind: 'drop-table'; tables: QualifiedRef[] }
   | {
       kind: 'alter-sequence';
@@ -398,10 +399,10 @@ function alterColumn(c: Cursor): AlterAction {
 function commentOn(c: Cursor): ParsedStatement {
   c.expect('comment');
   c.expect('on');
-  const what = keyword(c.expect('table', 'column'));
+  const what = keyword(c.expect('table', 'column', 'index'));
   let table: QualifiedRef;
   let column: NameRef | undefined;
-  if (what === 'table') table = c.qualified();
+  if (what !== 'column') table = c.qualified();
   else ({ table, column } = c.columnPath());
   c.expect('is');
   const value = c.next();
@@ -419,6 +420,13 @@ function commentOn(c: Cursor): ParsedStatement {
     throw unexpected(value);
   }
   c.end();
+  if (what === 'index') {
+    return {
+      kind: 'comment-on-index',
+      index: table,
+      ...(comment !== undefined && { comment }),
+    };
+  }
   const out: ParsedStatement = { kind: 'comment-on', table };
   if (column) out.column = column;
   if (comment !== undefined) out.comment = comment;

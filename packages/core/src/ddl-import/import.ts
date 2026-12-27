@@ -207,6 +207,7 @@ export function importDdl(
     return { issues: issues.sort(compareImportIssues), counts };
   }
 
+  catalog.commentIndexes(remaining);
   // Step 2: the keys, with the columns at the end of the text.
   const keyed = new Map<Table, ImportedKey[]>();
   const inPrimaryKey = new Set<Column>();

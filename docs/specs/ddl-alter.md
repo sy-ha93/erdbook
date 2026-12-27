@@ -45,6 +45,7 @@
 | `zeros-added` | PostgreSQL의 `bit(n)`이 길어진다. 오른쪽에 0이 붙는다 |
 | `add-unique`, `add-foreign-key` | 겹치는 값, 부모 없는 행이 있으면 실패한다 |
 | `auto-increment` | 자동 증가가 생기거나 없어진다 |
+| `key-comment` | MySQL에서 인덱스의 주석만 바뀐다. 인덱스를 다시 만드는 문장을 주석으로 둔다 |
 | `name-in-use` | 없어질 것의 이름을 바꿔 두었다 |
 | `prerequisite` | 새 스키마나 사용자 타입. 초안은 만들지 않는다 |
 
