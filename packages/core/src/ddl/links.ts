@@ -554,12 +554,16 @@ function compareTypes(
   const parent = parentOf('raw' in child);
   if (parent === undefined) return undefined;
   if ('known' in child && 'known' in parent) return undefined;
-  const childForm = comparable(
-    'raw' in child ? dialect.comparableType(child.raw) : child.known,
-  );
-  const parentForm = comparable(
-    'raw' in parent ? dialect.comparableType(parent.raw) : parent.known,
-  );
+  const form = (type: ComparedType) =>
+    comparable(
+      'raw' in type
+        ? dialect.comparableType(type.raw)
+        : dialect.comparesClasses
+          ? dialect.comparableType(type.known)
+          : type.known,
+    );
+  const childForm = form(child);
+  const parentForm = form(parent);
   return childForm === parentForm
     ? undefined
     : { child: childForm, parent: parentForm };

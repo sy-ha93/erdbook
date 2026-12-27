@@ -117,7 +117,7 @@
   - DDL, 엑셀 정의서, Mermaid에서 SQLite를 고를 수 있다. `ALTER` 초안은 아직이다.
   - 외래 키는 연결할 때마다 `PRAGMA foreign_keys = ON`을 실행해야 검사된다.
   - `varchar(20)`이라고 써도 SQLite는 길이를 검사하지 않는다.
-  - 주석은 `CREATE TABLE` 안의 `--` 줄로 쓴다. DB에도 남는다.
+  - 주석은 `CREATE TABLE` 안에 `/* 주문번호 */`로 쓴다. DB에도 남는다.
 - **확인할 것**: SQLite를 쓰는 프로그램이 있으면 그 모델로 내보내 본다.
 
 ### Oracle `ALTER` 초안 (12-27, PR #55)

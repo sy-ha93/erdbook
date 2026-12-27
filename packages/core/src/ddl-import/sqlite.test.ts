@@ -71,26 +71,29 @@ test('the golden file comes back to the byte', () => {
   ).toMatchObject({ name: '주문', nameSource: 'comment' });
 });
 
-test('large and changed models come back to the byte', () => {
-  let ran = 0;
-  for (let seed = 1; seed <= 25; seed += 1) {
-    const first = importDdl(
-      syntheticDdl(syntheticSchema(seed, 14), 'postgresql'),
-      'postgresql',
-      { subjectAreas: false },
-    ).model!;
-    const editor = createEditor(first);
-    changeAtRandom(editor, seed, 40, true);
-    const text = again(editor.model);
-    if (text === '') continue;
-    ran += 1;
-    const { model, counts } = read(text);
-    expect(counts.statements.unparsed).toBe(0);
-    const next = again(model).split('\n').slice(3).join('\n');
-    expect(catalog(next)).toEqual(catalog(text));
-  }
-  expect(ran).toBeGreaterThan(10);
-});
+test.each([1, 6, 11, 16, 21])(
+  'changed models make the same schema again, from seed %i',
+  (from) => {
+    let ran = 0;
+    for (let seed = from; seed < from + 5; seed += 1) {
+      const first = importDdl(
+        syntheticDdl(syntheticSchema(seed, 14), 'postgresql'),
+        'postgresql',
+        { subjectAreas: false },
+      ).model!;
+      const editor = createEditor(first);
+      changeAtRandom(editor, seed, 40, true);
+      const text = again(editor.model);
+      if (text === '') continue;
+      ran += 1;
+      const { model, counts } = read(text);
+      expect(counts.statements.unparsed).toBe(0);
+      const next = again(model).split('\n').slice(3).join('\n');
+      expect(catalog(next)).toEqual(catalog(text));
+    }
+    expect(ran).toBeGreaterThan(1);
+  },
+);
 
 test('a script as people write one', () => {
   const text = `
@@ -224,7 +227,7 @@ COMMIT;
   db.exec(again(model));
 });
 
-test('comments of several lines come back; those of no column are left', () => {
+test('comments of several lines come back; those of no column, and tags, are left', () => {
   const model = ddlModel({
     entities: [
       table(
@@ -296,4 +299,42 @@ test('a text default of a column of bytes stays a text', () => {
     return db.prepare('SELECT * FROM t').get();
   };
   expect(of(again(model))).toEqual(of(text));
+});
+
+test('what the review found', () => {
+  // CRLF, and a bare line of dashes below a comment.
+  const crlf = read(
+    `CREATE TABLE t (\r\n  a int, -- 에이\r\n  --\r\n  -- part\r\n  b int /* 비\r\n둘 */\r\n);`,
+  );
+  expect(crlf.model!.entities[0]!.data.attributes).toMatchObject([
+    { name: '에이' },
+    { name: 'b', physical: { comment: '비\r\n둘' } },
+  ]);
+  expect(
+    read(GOLDEN.replaceAll('\n', '\r\n')).model!.entities.map(
+      ({ data }) => data.name,
+    ),
+  ).toEqual(read(GOLDEN).model!.entities.map(({ data }) => data.name));
+  // Rails' tag.
+  const [tagged] = read(
+    `CREATE TABLE u (id integer, "email" varchar /*application='Blog',action='x'*/)`,
+  ).model!.entities;
+  expect(tagged!.data.attributes[1]!.name).toBe('email');
+  // Types and defaults that keep a text.
+  const text = `CREATE TABLE p (id integer PRIMARY KEY);
+CREATE TABLE t (a long varchar DEFAULT '007', b text DEFAULT '007' REFERENCES p(id) ON INSERT CASCADE, c real DEFAULT 5., d blob DEFAULT x'6162', e bigint REFERENCES p);`;
+  const { model } = read(text);
+  const row = (sql: string) => {
+    const db = new DatabaseSync(':memory:');
+    db.exec(`PRAGMA foreign_keys = OFF; ${sql}`);
+    db.exec('INSERT INTO t DEFAULT VALUES');
+    return db.prepare('SELECT * FROM t').get();
+  };
+  const back = exportDdl(model!, ddlDialects.sqlite);
+  expect(row(back.text)).toEqual(row(text));
+  expect(model!.entities[1]!.data.attributes[3]!.default).toBe('ab');
+  // `bigint` and `integer` hold the same values; a text is another matter.
+  expect(
+    back.issues.filter(({ code }) => code === 'foreign-key-type'),
+  ).toHaveLength(1);
 });

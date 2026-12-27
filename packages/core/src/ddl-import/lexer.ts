@@ -109,9 +109,8 @@ export class Lexer {
   private readonly sqlplus?: SqlplusReader;
   /** SQLite only: the statements inside a trigger. */
   private readonly trigger?: TriggerReader;
-  /** SQLite: the token a comment on its line is of, and where that comment goes on. */
+  /** SQLite: the token a comment on its line is of. */
   private commented: Token | undefined;
-  private commentLine = -1;
 
   constructor(
     private readonly text: string,
@@ -188,7 +187,6 @@ export class Lexer {
     if (this.trigger) {
       this.trigger.take(token);
       this.commented = token;
-      this.commentLine = -1;
     }
     if (this.sqlplus) {
       if (this.first && this.sqlplus.isCommand(token)) {
@@ -366,34 +364,21 @@ export class Lexer {
 
   /**
    * SQLite has no other place for a comment, and keeps these. `text[at..end)`
-   * is one: the first on the line of the token before it is of that token;
-   * lines of `--` and three spaces below go on with it, as the export writes them.
+   * is one: that which starts on the line of the token before it is of that
+   * token. `key='value'` is a tag Rails writes after a statement.
    */
   private keepComment(at: number, end: number): void {
     const token = this.commented;
     if (token === undefined) return;
+    this.commented = undefined;
     const { text } = this;
-    const block = text.charCodeAt(at) === 0x2f;
-    const said = text.slice(at + 2, block ? end - 2 : end);
-    if (this.commentLine >= 0) {
-      const line = said.trimEnd();
-      if (
-        !block &&
-        (line === '' || line.startsWith('   ')) &&
-        trimSpaces(text.slice(this.commentLine, at)) === ''
-      ) {
-        token.comment += `\n${line.slice(3)}`;
-        this.commentLine = end;
-      } else this.commented = undefined;
-      return;
+    if (/[\r\n]/.test(text.slice(token.end, at))) return;
+    const said = text
+      .slice(at + 2, text.charCodeAt(at) === 0x2f ? end - 2 : end)
+      .trim();
+    if (!/^[\w.%-]+='[^']*'(?:,[\w.%-]+='[^']*')*$/.test(said)) {
+      token.comment = said;
     }
-    if (/[\r\n]/.test(text.slice(token.end, at)) || /[\r\n]./s.test(said)) {
-      this.commented = undefined;
-      return;
-    }
-    token.comment = said.trim();
-    if (block) this.commented = undefined;
-    else this.commentLine = end;
   }
 
   private skipLine(): void {
@@ -538,9 +523,9 @@ export class Lexer {
 
   private number(start: number): Token {
     let p = this.numberEnd(start);
-    // SQL Server's `1.`.
+    // SQL Server's and SQLite's `1.`.
     if (
-      this.batch !== undefined &&
+      (this.batch !== undefined || this.trigger !== undefined) &&
       this.text[p] === '.' &&
       !this.text.slice(start, p).includes('.')
     ) {

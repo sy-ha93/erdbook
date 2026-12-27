@@ -178,14 +178,15 @@ function defaultText({ default: given, mapped }: DdlColumn): string {
   }
 }
 
-/** A comment to the end of its line; more lines of it stand alone below, three spaces in, which tells the import they go on. SQLite keeps them in the table's text. */
+/**
+ * A comment right after what it is of, before the comma: SQLite keeps it in
+ * the text of the table, and there it stays with its column when
+ * `ALTER TABLE` adds or drops one.
+ */
 const comment = (text: string | undefined): string =>
-  text === undefined || text === ''
+  text === undefined || text.trim() === ''
     ? ''
-    : ` ${text
-        .split(/\r\n|\r|\n/)
-        .map((line, at) => `--${at === 0 ? ' ' : '   '}${line}`.trimEnd())
-        .join('\n  ')}`;
+    : ` /* ${text.replace(/\r\n?/g, '\n').replaceAll('*/', '* /')} */`;
 
 const columnLine = (column: DdlColumn): string =>
   `${quote(column.name)} ${bareType(column.type)}` +
@@ -224,14 +225,12 @@ function createTable(
   for (const key of foreignKeys) lines.push([foreignKeyLine(key), undefined]);
   const body = lines.map(
     ([line, text], at) =>
-      `  ${line}${at < lines.length - 1 ? ',' : ''}${comment(text)}\n`,
+      `  ${line}${comment(text)}${at < lines.length - 1 ? ',' : ''}\n`,
   );
   return [
     `CREATE TABLE ${quote(table.name)} (${comment(table.comment)}\n${body.join('')})`,
     ...table.indexes.map((index) => {
-      const said = comment(index.comment);
-      const columns = list(index.columns);
-      return `CREATE INDEX ${quote(index.name)} ON ${quote(table.name)} (${said === '' ? columns : `${said}\n  ${columns}\n`})`;
+      return `CREATE INDEX ${quote(index.name)} ON ${quote(table.name)} (${list(index.columns)}${comment(index.comment)})`;
     }),
   ];
 }
@@ -255,6 +254,7 @@ export const sqlite: DdlDialect = {
   ],
   foreignKeysInTable: true,
   noSchemas: true,
+  comparesClasses: true,
   nameKey: asciiLower,
   identifierProblem: (name, kind) =>
     (kind === 'table' || kind === 'index') &&

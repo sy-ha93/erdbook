@@ -9,6 +9,15 @@ describe('guessDialect', () => {
     ['CREATE TABLE a (b int)\r\nGO\r\n', 'sqlserver'],
     ['CREATE TABLE `a` (b INTEGER PRIMARY KEY AUTOINCREMENT)', 'sqlite'],
     ['PRAGMA foreign_keys=OFF;\nCREATE TABLE a (b int);', 'sqlite'],
+    [
+      'create table a (b varchar2(9));\ncreate trigger t before insert on a declare\n  pragma autonomous_transaction;\nbegin null; end;',
+      'oracle',
+    ],
+    ['CREATE TABLE `a` (`autoincrement` int)', 'mysql'],
+    [
+      "CREATE TABLE a (b int) ENGINE=InnoDB;\nINSERT INTO a VALUES ('it\\'s', 'autoincrement', 'b');",
+      'mysql',
+    ],
     ['CREATE TABLE a (b int); -- no autoincrement', 'postgresql'],
     ['-- model: a\n-- dialect: sqlite\n\nCREATE TABLE a (b int)', 'sqlite'],
     ['CREATE TABLE [a] (b int)', 'sqlserver'],

@@ -455,6 +455,10 @@ function references(c: Cursor, fk: ForeignKeyDef): void {
       const upper = asciiUpper(kind.text);
       if (upper === 'FULL' || upper === 'PARTIAL')
         fk.options.push(`MATCH ${upper}`);
+    } else if (word === 'on' && c.reading.sqlite && c.word(1) === 'insert') {
+      // Read there, and of no effect.
+      c.i += 2;
+      referentialAction(c, fk);
     } else if (
       word === 'on' &&
       (c.word(1) === 'delete' || c.word(1) === 'update')
@@ -1496,9 +1500,12 @@ export function createIndex(c: Cursor): { table: QualifiedRef; key: KeyDef } {
   if (oracle && c.word() === 'cluster') throw unexpected(c.peek()!);
   const table = c.qualified();
   if (c.take('using')) method(c, key.options);
-  const said = c.reading.sqlite ? storable(c.peek()) : undefined;
-  if (said !== undefined) key.comment = said;
+  const open = c.peek();
   key.elements = keyElements(c);
+  if (c.reading.sqlite) {
+    const said = storable(c.tokens[c.i - 2]) ?? storable(open);
+    if (said !== undefined) key.comment = said;
+  }
   keyTail(c, key, true);
   return { table, key };
 }

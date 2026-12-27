@@ -58,7 +58,7 @@ const ORACLE_MARKS =
 
 /** What only SQLite's scripts have. */
 const SQLITE_MARKS =
-  /\bautoincrement\b|\bwithout\s+rowid\b|^\s*pragma\s|\bsqlite_/im;
+  /\bautoincrement\b|\bwithout\s+rowid\b|^[ \t]*pragma[ \t]+(?:\w+\.)?(?:application_id|auto_vacuum|defer_foreign_keys|encoding|foreign_keys|journal_mode|legacy_alter_table|page_size|recursive_triggers|synchronous|user_version|writable_schema)\b|\bsqlite_(?:schema|master|sequence|stat\d)\b/im;
 
 /** The line this program writes over a DDL. */
 const OWN_MARK = /^-- dialect: (\w+)\r?$/m;
@@ -73,9 +73,10 @@ export function guessDialect(text: string): ExportDialect {
     return own as ExportDialect;
   }
   const code = text.replace(TEXTS, ' ');
-  if (SQLITE_MARKS.test(code)) return 'sqlite';
-  if (/`|\bengine\s*=/i.test(text)) return 'mysql';
+  if (/\)[^;()']*\bengine\s*=/i.test(text)) return 'mysql';
   if (ORACLE_MARKS.test(code)) return 'oracle';
+  if (SQLITE_MARKS.test(code.replace(/`[^`]*`/g, ' '))) return 'sqlite';
+  if (/`|\bengine\s*=/i.test(text)) return 'mysql';
   return SQLSERVER_MARKS.test(text) ? 'sqlserver' : 'postgresql';
 }
 

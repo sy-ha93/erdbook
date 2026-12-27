@@ -34,6 +34,7 @@ const MEMBERS = [
   'partialNullInUnique',
   'foreignKeysInTable',
   'noSchemas',
+  'comparesClasses',
   'nameKey',
   'identifierProblem',
   'mapType',
@@ -134,6 +135,7 @@ const SHAPES: Partial<Record<Member, Check>> = {
   partialNullInUnique: flag,
   foreignKeysInTable: flag,
   noSchemas: flag,
+  comparesClasses: flag,
   typeProblem: optional,
   defaultProblem: optional,
 };
@@ -331,6 +333,7 @@ export function checkDialect(
         foreignKeysInTable: true,
       }),
       ...(values.get('noSchemas') === true && { noSchemas: true }),
+      ...(values.get('comparesClasses') === true && { comparesClasses: true }),
       ...(values.get('typeProblem') !== undefined && {
         typeProblem: (column: DdlColumn, primaryKey: DdlKey | undefined) =>
           call('typeProblem', [column, primaryKey]) as string | undefined,

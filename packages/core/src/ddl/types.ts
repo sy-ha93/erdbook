@@ -175,6 +175,8 @@ export interface DdlDialect {
   readonly foreignKeysInTable?: true;
   /** A database has no schemas: tables are written without, with a warning. */
   readonly noSchemas?: true;
+  /** `comparableType` gives a class of types, so it is asked of mapped types too. */
+  readonly comparesClasses?: true;
   /** The key under which two names are the same name in this DBMS. */
   nameKey(name: string): string;
   /** Why the name cannot be used even quoted (FR-06), or `undefined`. */
