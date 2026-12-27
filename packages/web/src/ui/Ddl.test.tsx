@@ -159,6 +159,10 @@ describe('DDL 가져오기 (ddl-screen)', () => {
     await waitFor(() =>
       expect(by('ddl-problem').textContent).toContain('UTF-8'),
     );
+    give(new File(['CREATE TABLE `a` (`b` int);'], 'my shop.sql'));
+    await waitFor(() => expect(text('ddl-input')).toContain('`a`'));
+    expect(text('ddl-model-name')).toBe('my shop');
+    expect(by('ddl-dialect-mysql').getAttribute('aria-checked')).toBe('true');
     // As SQL Server Management Studio saves a script.
     const script =
       '\ufeffCREATE TABLE [dbo].[고객](\r\n\t[Id] [int] NULL\r\n)\r\nGO\r\n';
@@ -174,10 +178,6 @@ describe('DDL 가져오기 (ddl-screen)', () => {
     );
     fireEvent.click(by('ddl-read'));
     expect(by('ddl-counts').textContent).toContain('엔터티 1');
-    give(new File(['CREATE TABLE `a` (`b` int);'], 'my shop.sql'));
-    await waitFor(() => expect(text('ddl-input')).toContain('`a`'));
-    expect(text('ddl-model-name')).toBe('my shop');
-    expect(by('ddl-dialect-mysql').getAttribute('aria-checked')).toBe('true');
   });
 
   /** A file whose bytes come when they are let go. */
