@@ -87,11 +87,70 @@ describe('SQL Server 내보내기', () => {
     ['bigint IDENTITY(1,1)', 'bigint'],
     ['int identity', 'int'],
     ['decimal(9,0)IDENTITY (10, -5) NOT FOR REPLICATION', 'decimal(9,0)'],
-    ['rowversion', 'binary(8)'],
-    [' TIMESTAMP ', 'binary(8)'],
     ['varchar(20)', 'varchar(20)'],
   ])('a child of %s has %s', (parent, child) => {
     expect(sqlserver.foreignKeyType(parent)).toEqual({ text: child });
+  });
+
+  test('a child of a rowversion keeps the type, with a warning', () => {
+    for (const text of ['rowversion', ' TIMESTAMP ']) {
+      expect(sqlserver.foreignKeyType(text)).toEqual({ text, identity: true });
+    }
+  });
+
+  test('a table with no schema is in dbo: one there of its name is an error, one elsewhere is nothing', () => {
+    const with_ = (schema: string) =>
+      codes(
+        ddlModel({
+          entities: [
+            table('a', [typed('c', { base: 'integer' })]),
+            table('b', [typed('c', { base: 'integer' })], {
+              physical: { name: 'a', schema },
+            }),
+          ],
+        }),
+      );
+    expect(with_('DBO')).toEqual([['duplicate-name', 'error', '']]);
+    expect(with_('sales')).toEqual([]);
+    expect(with_('sys')).toEqual([
+      ['identifier-not-allowed', 'error', '/physical/schema'],
+    ]);
+  });
+
+  test('a unique key over a column of the primary key allows no NULL', () => {
+    const model = ddlModel({
+      entities: [
+        table(
+          't',
+          [
+            typed('c', { base: 'integer' }, { nullable: false }),
+            typed('d', { base: 'integer' }),
+          ],
+          {
+            keys: [
+              { id: 'ak', kind: 'alternate', attributes: ['c', 'd'] },
+              ...primaryKey('c', 'd'),
+            ],
+          },
+        ),
+      ],
+    });
+    expect(codes(model).map(([code]) => code)).toEqual([
+      'nullable-primary-key',
+    ]);
+  });
+
+  test('a comment is counted in UTF-16 units', () => {
+    const named = (name: string) =>
+      codes(
+        ddlModel({
+          entities: [table('t', [typed('c', { base: 'integer' })], { name })],
+        }),
+      );
+    expect(named('가'.repeat(3750))).toEqual([]);
+    expect(named('😀'.repeat(1876))).toEqual([
+      ['comment-too-long', 'error', '/name'],
+    ]);
   });
 
   test('NULL is written but after a type that makes its values or says it', () => {
@@ -135,6 +194,12 @@ describe('SQL Server 내보내기', () => {
       ['あ', 'ア'],
       ['가', '가'.normalize('NFD')],
       ['a', 'a '],
+      ['ｱ', 'ア'],
+      ['ß', 'ss'],
+      ['Æ', 'ae'],
+      ['ﬁ', 'fi'],
+      ['ς', 'σ'],
+      ['😀', '😁'],
     ] as const) {
       expect(nameKey(a), `${a} ${b}`).toBe(nameKey(b));
     }
@@ -240,6 +305,20 @@ describe('한 테이블에 이르는 연쇄 경로 하나', () => {
       '[c_r2] FOREIGN KEY ([f2])\n  REFERENCES [dbo].[a] ([id])\n  ON DELETE NO ACTION;',
     );
     expect(exportDdl(model, ddlDialects.postgresql).issues).toEqual([]);
+  });
+
+  test('SET DEFAULT over a NOT NULL column needs a default', () => {
+    const model = (more: object) => {
+      const made = structuredClone(linked([['a', 'b', 'set-default']]));
+      const child = made.entities[1]!.data.attributes[1]!;
+      Object.assign(child, more);
+      return codes(made);
+    };
+    expect(model({})).toEqual([]);
+    expect(model({ nullable: false, default: 1 })).toEqual([]);
+    expect(model({ nullable: false })).toEqual([
+      ['unsupported-action', 'error', '/referentialIntegrity/parentDelete'],
+    ]);
   });
 
   test('a table to itself has none; the delete is kept before the update', () => {

@@ -217,6 +217,56 @@ describe('타입 칸의 문법 (FR-13, AC-08, 부록 C.3)', () => {
     expect(typeEditText(model, lost)).toBe('nowhere');
   });
 
+  test('a SQL Server model keeps its own types, and what the logical type says is not written', async () => {
+    const files = tinyDictionaryless();
+    const model = async (targets: string) =>
+      read({
+        ...files,
+        'model.yaml': files['model.yaml']!.replace(
+          /targets:\n(?: +-? .*\n)+/,
+          targets,
+        ),
+      });
+    const only = await model('targets:\n  - dbms: sqlserver\n');
+    const of = (type: object, text?: string) => ({
+      kind: 'type',
+      type,
+      ...(text === undefined ? {} : { types: { sqlserver: text } }),
+    });
+    for (const [text, edit] of [
+      ['bigint', of({ base: 'integer' }, 'bigint')],
+      [
+        'BIGINT identity(1, 1)',
+        of({ base: 'integer' }, 'bigint identity(1, 1)'),
+      ],
+      ['int', of({ base: 'integer' })],
+      ['nvarchar(50)', of({ base: 'string', length: 50 })],
+      ['nvarchar(max)', of({ base: 'string' })],
+      ['varchar(50)', of({ base: 'string', length: 50 }, 'varchar(50)')],
+      ['datetime2(3)', of({ base: 'datetime', precision: 3 })],
+      ['datetimeoffset', of({ base: 'datetime' }, 'datetimeoffset')],
+      ['bit', of({ base: 'boolean' })],
+      ['uniqueidentifier', of({ base: 'uuid' })],
+      ['money', of({ base: 'decimal' }, 'money')],
+      // Not a point in time there.
+      ['timestamp', of({ base: 'datetime' })],
+      ['bigint not null', { kind: 'invalid' }],
+    ] as const) {
+      expect(parseTypeText(only, text), text).toEqual(edit);
+    }
+    const both = await model(
+      'targets:\n  - dbms: postgresql\n  - dbms: sqlserver\n',
+    );
+    expect(parseTypeText(both, 'varchar(50)')).toEqual(
+      of({ base: 'string', length: 50 }),
+    );
+    expect(parseTypeText(both, 'bigint')).toEqual({
+      kind: 'type',
+      type: { base: 'integer' },
+      types: { postgresql: 'bigint', sqlserver: 'bigint' },
+    });
+  });
+
   test('the datalist offers the domain names in dictionary order, once each', async () => {
     expect(domainChoices(await read(withSecondDictionary()))).toEqual([
       '번호',

@@ -35,12 +35,14 @@ export function checkText(
 export function checkComment(
   dialect: CheckedDialect,
   name: string,
-  max: number | undefined,
+  limit: 'table' | 'column',
   at: { file: string; path: string; object: string },
   issues: DdlIssue[],
 ): void {
+  const max = dialect.commentLimit?.[limit];
   if (max === undefined) return;
-  const length = codePoints(name);
+  const length =
+    dialect.commentLimit?.unit === 'utf16' ? name.length : codePoints(name);
   if (length <= max) return;
   issues.push({
     code: 'comment-too-long',
@@ -269,7 +271,7 @@ export function buildColumn(
   checkComment(
     dialect,
     comment,
-    dialect.commentLimit?.column,
+    'column',
     { file: place.file, path: `${at}/name`, object },
     issues,
   );

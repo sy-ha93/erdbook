@@ -224,6 +224,7 @@ export function linkForeignKeys(
     const columns: string[] = [];
     const referenced: string[] = [];
     const notNull: string[] = [];
+    const noDefault: string[] = [];
     let complete = true;
     const targets = child.migrated.get(link.id);
     for (const attribute of key.attributes) {
@@ -256,7 +257,10 @@ export function linkForeignKeys(
       }
       columns.push(column.name);
       referenced.push(parentColumn.name);
-      if (column.notNull) notNull.push(column.name);
+      if (column.notNull) {
+        notNull.push(column.name);
+        if (column.default === undefined) noDefault.push(column.name);
+      }
       const mismatch = compareTypes(
         dialect,
         target.compared,
@@ -276,6 +280,20 @@ export function linkForeignKeys(
     if (link.relationship !== undefined) {
       const integrity = field(link.relationship, 'referentialIntegrity');
       for (const [name] of EXPRESSED) {
+        if (
+          field(integrity, name) === 'set-default' &&
+          dialect.setDefaultNeedsDefault
+        ) {
+          for (const one of noDefault) {
+            issues.push({
+              code: 'unsupported-action',
+              severity: 'error',
+              file: link.file,
+              path: `/referentialIntegrity/${name}`,
+              message: `relationship "${cite(link.id)}": ${name} is set-default, but column "${cite(one)}" of entity "${cite(child.id)}" is NOT NULL and has no default; ${dialect.id} refuses this`,
+            });
+          }
+        }
         if (field(integrity, name) !== 'set-null') continue;
         for (const one of notNull) {
           issues.push({

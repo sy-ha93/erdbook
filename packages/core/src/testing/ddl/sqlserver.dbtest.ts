@@ -342,6 +342,36 @@ describe('실제 DB: SQL Server 표 모델', () => {
 describe('실제 DB: SQL Server의 까다로운 것', () => {
   afterAll(() => empty());
 
+  test('names it takes for the same are the same for the server', async () => {
+    const pairs = [
+      ['Order', 'ORDER'],
+      ['Ａ', 'a'],
+      ['あ', 'ア'],
+      ['ｱ', 'ア'],
+      ['é', 'é'.normalize('NFD')],
+      ['a', 'a '],
+      ['ß', 'ss'],
+      ['Æ', 'ae'],
+      ['ﬁ', 'fi'],
+      ['ς', 'σ'],
+      ['²', '2'],
+      ['a　b', 'a b'],
+      ['😀', '😁'],
+      ['é', 'e'],
+      ['a', 'b'],
+    ] as const;
+    for (const [a, b] of pairs) {
+      const [row] = await rows<{ same: number }>(
+        `SELECT CASE WHEN N'${a}' = N'${b}' THEN 1 ELSE 0 END AS same`,
+      );
+      expect([a, b, row!.same === 1]).toEqual([
+        a,
+        b,
+        sqlserver.nameKey(a) === sqlserver.nameKey(b),
+      ]);
+    }
+  });
+
   test('keeps a backslash before every kind of line break, and bytes of a text default', async () => {
     const texts = [
       'a\\\nb',
@@ -350,7 +380,10 @@ describe('실제 DB: SQL Server의 까다로운 것', () => {
       'a\\\\\n\\\n',
       "\\'\n]",
       '😀',
+      // Over the 4,000 characters of a joined text.
+      `${'x'.repeat(3000)}\\\n${'y'.repeat(3000)}`,
     ];
+    const noted = (text: string) => text.slice(0, 3003);
     const model = ddlModel({
       entities: [
         table(
@@ -358,7 +391,11 @@ describe('실제 DB: SQL Server의 까다로운 것', () => {
           [
             typed('id', { base: 'integer' }, { nullable: false }),
             ...texts.map((text, i) =>
-              typed(`t${i}`, { base: 'string' }, { name: text, default: text }),
+              typed(
+                `t${i}`,
+                { base: 'string' },
+                { name: noted(text), default: text },
+              ),
             ),
             ...texts.map((text, i) =>
               typed(`b${i}`, { base: 'binary' }, { default: text }),
@@ -388,7 +425,7 @@ describe('실제 DB: SQL Server의 까다로운 것', () => {
     texts.forEach((text, i) => {
       expect(row![`t${i}`]).toBe(text);
       expect((row![`b${i}`] as Buffer).toString('utf8')).toBe(text);
-      expect(comments[`h]a'rd.t${i}`]).toBe(text);
+      expect(comments[`h]a'rd.t${i}`]).toBe(noted(text));
     });
     expect((row!.raw as Buffer).toString('utf8')).toBe('é');
     await empty();

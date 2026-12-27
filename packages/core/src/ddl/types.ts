@@ -135,17 +135,25 @@ export interface DdlDialect {
     readonly max: number;
     readonly unit: 'bytes' | 'characters';
   };
-  /** The limits of a comment in code points; none when absent. */
-  readonly commentLimit?: { readonly table: number; readonly column: number };
+  /** The limits of a comment, in code points unless `unit` says UTF-16 units; none when absent. */
+  readonly commentLimit?: {
+    readonly table: number;
+    readonly column: number;
+    readonly unit?: 'utf16';
+  };
   /** The groups of names that must differ. A kind of name in no group is not used by this dialect. */
   readonly nameGroups: readonly {
     readonly within: 'schema' | 'table';
     readonly kinds: readonly DdlNameKind[];
   }[];
+  /** The schema the dialect writes for a table that names none: two such names clash for certain. */
+  readonly defaultSchema?: string;
   /** A delete or an update may reach a table by one path only: an action that makes a second is written as `NO ACTION`, with a warning. */
   readonly singleCascadePath?: true;
   /** A unique key takes one NULL only: one over a nullable column gets a warning. */
   readonly singleNullInUnique?: true;
+  /** A `SET DEFAULT` over a NOT NULL column without a default is refused. */
+  readonly setDefaultNeedsDefault?: true;
   /** The key under which two names are the same name in this DBMS. */
   nameKey(name: string): string;
   /** Why the name cannot be used even quoted (FR-06), or `undefined`. */

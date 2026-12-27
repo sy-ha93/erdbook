@@ -163,9 +163,8 @@ export function checkNameGroups(
   const walked: Walked[] = [];
   tables.forEach((table, t) => {
     if (!tableOf.has(table.entity)) tableOf.set(table.entity, t);
-    schemaKeys.push(
-      table.schema === undefined ? undefined : dialect.nameKey(table.schema),
-    );
+    const schema = table.schema ?? dialect.defaultSchema;
+    schemaKeys.push(schema === undefined ? undefined : dialect.nameKey(schema));
     for (const object of table.objects) walked.push({ object, table: t });
   });
   for (const foreignKey of foreignKeys) {
@@ -204,6 +203,9 @@ export function checkNameGroups(
       message: `${object.object}: name "${cite(object.name)}" is already used by ${walked[earliest]!.object.object}`,
     });
   });
+
+  // The dialect writes the schema itself: the clashes are all found above.
+  if (dialect.defaultSchema !== undefined) return lookups;
 
   // Decision 38: against the first of each name in a table with a schema.
   const scoped = new Map<string, number>();

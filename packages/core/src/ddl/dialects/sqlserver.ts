@@ -95,9 +95,9 @@ const IDENTITY =
 function foreignKeyType(text: string): { text: string; identity?: true } {
   if (untouchable(text)) return asWritten(text, IDENTITY_WORDS);
   const name = asciiLower(trimSpaces(text));
-  // The server writes a rowversion itself; a copy of one is eight bytes.
+  // The server writes a rowversion itself, and takes no other type for a reference to one.
   if (name === 'rowversion' || name === 'timestamp') {
-    return { text: 'binary(8)' };
+    return { text, identity: true };
   }
   const rest = trimSpaces(text.replace(IDENTITY, ''));
   return rest !== trimSpaces(text) && rest !== ''
@@ -120,13 +120,14 @@ const literal = (text: string): string =>
 /**
  * A text default. The server keeps its words and reads them again for each
  * row, so what `literal` writes twice would be taken out twice: the text is
- * parted between the backslash and the break instead.
+ * parted between the backslash and the break instead. The cast keeps the
+ * joined text from being cut at 4,000 characters.
  */
 const textDefault = (text: string): string => {
   const parts = text.split(/(?<=\\)(?=[\r\n])/);
   return parts.length === 1
     ? literal(text)
-    : `(${parts.map(literal).join(' + ')})`;
+    : `(CAST(${literal(parts[0]!)} AS nvarchar(max)) + ${parts.slice(1).map(literal).join(' + ')})`;
 };
 
 /** The UTF-8 bytes of `text` as `0x…`: a text is not converted to a binary type by itself. */
@@ -261,6 +262,9 @@ function identifierProblem(
   if (name.length > 128 && [...name].length <= 128) {
     return 'is over 128 UTF-16 units long';
   }
+  if (kind === 'schema' && /^(?:sys|information_schema)$/i.test(name)) {
+    return 'is a schema of the server itself';
+  }
   if (name.startsWith('#')) {
     if (kind === 'table') return 'starts with #, the mark of a temporary table';
     if (kind !== 'schema' && kind !== 'column' && kind !== 'index') {
@@ -276,14 +280,16 @@ function identifierProblem(
  */
 const nameKey = (name: string): string =>
   name
-    .normalize('NFC')
-    .replace(/[\uff01-\uff5e]/g, (one) =>
-      String.fromCharCode(one.charCodeAt(0) - 0xfee0),
-    )
+    .normalize('NFKC')
     .replace(/[\u30a1-\u30f6]/g, (one) =>
       String.fromCharCode(one.charCodeAt(0) - 0x60),
     )
     .toLowerCase()
+    .replaceAll('ß', 'ss')
+    .replaceAll('æ', 'ae')
+    .replaceAll('ς', 'σ')
+    // Every character outside the first plane has the same weight, none.
+    .replace(/[\u{10000}-\u{10ffff}]/gu, '\u{10000}')
     .replace(/ +$/, '');
 
 /** The built-in SQL Server 2022 dialect (`docs/specs/ddl-sqlserver.md`). */
@@ -291,7 +297,7 @@ export const sqlserver: DdlDialect = {
   id: 'sqlserver',
   identifierLimit: { max: 128, unit: 'characters' },
   // 7,500 bytes of UTF-16.
-  commentLimit: { table: 3750, column: 3750 },
+  commentLimit: { table: 3750, column: 3750, unit: 'utf16' },
   nameGroups: [
     {
       within: 'schema',
@@ -299,8 +305,10 @@ export const sqlserver: DdlDialect = {
     },
     { within: 'table', kinds: ['primaryKey', 'uniqueKey', 'index'] },
   ],
+  defaultSchema: DEFAULT_SCHEMA,
   singleCascadePath: true,
   singleNullInUnique: true,
+  setDefaultNeedsDefault: true,
   nameKey,
   identifierProblem,
   mapType,
