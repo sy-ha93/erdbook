@@ -68,6 +68,12 @@ describe('도구 상자 (화면의 AI 대화)', () => {
     expect(model.entities).toEqual([]);
     const proposal = await box.proposal();
     if (!proposal?.ok) throw new Error('no proposal');
+    expect(
+      proposal.after.entities.map(({ data }) => [
+        data.id,
+        data.attributes.length,
+      ]),
+    ).toEqual([['customer', customer.attributes.length + 1]]);
     expect(proposal.changes).toEqual([
       {
         change: 'added',

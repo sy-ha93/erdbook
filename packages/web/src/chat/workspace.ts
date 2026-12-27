@@ -11,6 +11,11 @@ import {
   type ToolboxTool,
 } from '@erdmaker/mcp/toolbox';
 
+/** The proposal and the model on screen it was last checked against. */
+export type ShownProposal =
+  | (Extract<Proposal, { ok: true }> & { before: ReadonlyModel })
+  | Extract<Proposal, { ok: false }>;
+
 /**
  * Where the chat's tools work: a copy in memory of the model on screen,
  * edits not yet written included. Nothing here reaches the folder; the
@@ -19,7 +24,7 @@ import {
 export interface Workspace {
   readonly tools: readonly ToolboxTool[];
   call(name: string, input: unknown): Promise<ToolboxResult>;
-  proposal(): Promise<Proposal | null>;
+  proposal(): Promise<ShownProposal | null>;
   discard(): Promise<void>;
 }
 
@@ -73,7 +78,15 @@ export function createWorkspace(
       return toolbox().tools;
     },
     call: (name, input) => inTurn(() => toolbox().call(name, input)),
-    proposal: () => inTurn(() => toolbox().proposal()),
+    proposal: () =>
+      inTurn(async () => {
+        const before = copied;
+        const proposal = await toolbox().proposal();
+        if (!proposal?.ok || before === undefined) {
+          return proposal?.ok ? null : proposal;
+        }
+        return { ...proposal, before };
+      }),
     discard: () => inTurn(() => toolbox().discard()),
   };
 }

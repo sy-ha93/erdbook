@@ -15,7 +15,8 @@ import { refusalText } from '../../view/refusal-text';
 import { STOPPED_LABEL } from '../../view/stopped-merge';
 import { UNTITLED } from './untitled';
 import { focusNext } from '../right/focus-next';
-import { useApp } from '../store-context';
+import { useApp, useAppStore } from '../store-context';
+import { goToFirst } from './go-to-first';
 
 /** The most changes drawn at once. */
 const ITEM_LIMIT = 300;
@@ -285,6 +286,7 @@ function Changesets() {
 }
 
 function ChangesetCard({ file: { id, text } }: { file: ChangesetFile }) {
+  const store = useAppStore();
   const model = useApp((state) => state.loaded!.model);
   const shown = useApp(
     ({ compare }) => compare?.kind === 'changeset' && compare.id === id,
@@ -306,26 +308,6 @@ function ChangesetCard({ file: { id, text } }: { file: ChangesetFile }) {
   const run = evaluateChangeset(model, id, text, takenFiles);
   const { changeset } = run;
   const locked = working || !canWrite;
-  const revealEntity = useApp((state) => state.revealEntity);
-  const revealRelationship = useApp((state) => state.revealRelationship);
-  const openTab = useApp((state) => state.openTab);
-  /** To the first thing it changes: the tab shown may hold none of it (U-16). */
-  const goToFirst = () => {
-    if (!run.ok) return;
-    const { items } = comparisonFor(model, run.after, model).diff;
-    const entity = items.find(({ kind }) => kind === 'entity');
-    const link = items.find(({ kind }) => kind === 'relationship');
-    if (entity !== undefined) revealEntity(entity.id);
-    else if (link !== undefined) revealRelationship(link.id);
-    else {
-      const area = items.find(
-        ({ kind, id }) =>
-          kind === 'subject-area' &&
-          model.subjectAreas.some(({ data }) => data.id === id),
-      );
-      if (area !== undefined) openTab(area.id);
-    }
-  };
   const work = (action: () => Promise<void>) => {
     if (locked) return;
     setWorking(true);
@@ -407,7 +389,10 @@ function ChangesetCard({ file: { id, text } }: { file: ChangesetFile }) {
                   onClick={() => {
                     if (shown) return end();
                     preview(id);
-                    goToFirst();
+                    goToFirst(
+                      comparisonFor(model, run.after, model).diff.items,
+                      store.getState(),
+                    );
                   }}
                 >
                   {shown ? '그만 보기' : '미리 보기'}

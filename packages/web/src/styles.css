@@ -2254,10 +2254,11 @@ textarea.input {
 }
 
 /* The AI chat tab: a head, the log that scrolls, the proposal, the composer. */
+/* It scrolls itself only when the window is too short for all four. */
 .panel-content:has(> .chat) {
   display: flex;
   min-height: 0;
-  overflow: hidden;
+  overflow: hidden auto;
 }
 
 .chat {
@@ -2371,9 +2372,30 @@ textarea.input {
 
 .chat-change {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  line-height: 18px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+button.chat-change {
+  cursor: pointer;
+}
+
+button.chat-change:hover {
+  background: var(--hover);
+}
+
+button.chat-change:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
 .chat-change-name {

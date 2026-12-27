@@ -20,6 +20,7 @@ function titleOf({
 }: AppState): string {
   if (compare === null || loaded === null) return '';
   if (compare.kind === 'version') return `${compare.name} 버전과 비교 중`;
+  if (compare.kind === 'proposal') return 'AI의 제안 미리 보기';
   const file = changesets.find(({ id }) => id === compare.id);
   const title =
     file &&
@@ -56,7 +57,7 @@ export function CompareBand() {
             focusNext('canvas');
           }}
         >
-          비교 끝내기
+          {kind === 'proposal' ? '그만 보기' : '비교 끝내기'}
         </button>
       </div>
     )

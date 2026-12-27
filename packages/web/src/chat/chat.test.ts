@@ -9,6 +9,7 @@ import {
   streamed,
   type FakeCall,
 } from '../testing/llm';
+import { comparisonOf } from '../view/compare';
 import { createChat, MAX_REPLIES } from './chat';
 import {
   CHAT_KEY,
@@ -196,6 +197,130 @@ describe('대화', () => {
     await expect.poll(() => s.chat.getState().proposal?.ok).toBe(true);
   });
 
+  test('the preview shows the proposal on the canvas, follows it and the model, and ends with it', async () => {
+    const s = await start(
+      reply('', [create('a1')]),
+      reply('a'),
+      reply('', [create('b1')]),
+      reply('b'),
+      reply('', [create('c1')]),
+      reply('c'),
+    );
+    const { getState } = s.h.store;
+    const shown = () =>
+      comparisonOf(getState())?.diff.items.map(
+        ({ change, kind, id }) => `${change} ${kind} ${id}`,
+      );
+    s.chat.getState().preview();
+    expect(getState().compare).toBeNull();
+    await s.say('a');
+    expect(getState().compare).toBeNull();
+    s.chat.getState().preview();
+    // Nothing else differs between the tools' copy and the model on screen.
+    expect(shown()).toEqual(['added entity a1']);
+    expect(has(s, 'a1')).toBe(false);
+    const edit = { type: 'entity.create', id: 'mine', name: 'mine' };
+    expect((await getState().execute(edit)).ok).toBe(false);
+
+    await s.say('b');
+    expect(shown()).toEqual(['added entity a1', 'added entity b1']);
+    getState().select({ entity: 'b1' });
+    await s.chat.getState().discard();
+    expect(getState().compare).toBeNull();
+    expect(getState().selection).toBeNull();
+
+    await s.say('c');
+    s.chat.getState().preview();
+    await s.chat.getState().apply();
+    await s.idle();
+    expect(getState().compare).toBeNull();
+    expect(has(s, 'c1')).toBe(true);
+    expect((await getState().execute(edit)).ok).toBe(true);
+  });
+
+  test('a preview follows a change outside, keeps what is chosen in it, and ends when the proposal no longer fits', async () => {
+    const s = await start(reply('', [create('memo')]), reply('a'));
+    await s.say('a');
+    s.chat.getState().preview();
+    const { getState } = s.h.store;
+    getState().revealEntity('memo');
+    const [root, fs] = [...s.h.adapters][0]!;
+    const write = async (id: string) => {
+      const text = await fs.readText('entities/tag.yaml');
+      await fs.writeText(
+        `entities/${id}.yaml`,
+        text.replace(/^id: .*$/m, `id: ${id}`),
+      );
+      s.h.watchOf(root).signal();
+      await s.idle();
+    };
+    await write('other');
+    expect(has(s, 'other')).toBe(true);
+    expect(
+      comparisonOf(getState())?.diff.items.map(
+        ({ change, id }) => `${change} ${id}`,
+      ),
+    ).toEqual(['added memo']);
+    expect(getState().selection).toEqual({ entity: 'memo' });
+    await write('memo');
+    expect(s.chat.getState().proposal?.ok).toBe(false);
+    expect(getState().compare).toBeNull();
+  });
+
+  test('applying ends any comparison and keeps what was chosen; meanwhile no preview begins', async () => {
+    const s = await start(reply('', [create('memo')]), reply('a'));
+    await s.say('a');
+    const { getState } = s.h.store;
+    s.chat.getState().preview();
+    getState().revealEntity('memo');
+    const applied = s.chat.getState().apply();
+    s.chat.getState().preview();
+    expect(getState().compare).toBeNull();
+    await applied;
+    await s.idle();
+    expect(has(s, 'memo')).toBe(true);
+    expect(getState().selection).toEqual({ entity: 'memo' });
+
+    const t = await start(reply('', [create('memo')]), reply('a'));
+    await t.say('a');
+    const before = t.h.store.getState().loaded!.model;
+    t.h.store.setState({ compare: { kind: 'version', name: 'v', before } });
+    await t.chat.getState().apply();
+    await t.idle();
+    expect(has(t, 'memo')).toBe(true);
+    expect(t.h.store.getState().compare).toBeNull();
+  });
+
+  test('a preview lets go of what the AI takes back, and only its start puts a dictionary item away', async () => {
+    const s = await start(
+      reply('', [create('memo')]),
+      reply('a'),
+      reply('', [create('b1')]),
+      reply('b'),
+      reply('', [
+        {
+          id: 'd',
+          name: 'delete_object',
+          input: { kind: 'entity', id: 'memo' },
+        },
+      ]),
+      reply('c'),
+    );
+    const { getState } = s.h.store;
+    await s.say('a');
+    const item = { create: '' };
+    getState().openDictionary('word', item);
+    s.chat.getState().preview();
+    expect(getState().dictionary.item).toBeNull();
+    getState().openDictionary('word', item);
+    await s.say('b');
+    expect(getState().dictionary.item).toEqual(item);
+    getState().revealEntity('memo');
+    await s.say('c');
+    expect(getState().compare).not.toBeNull();
+    expect(getState().selection).toBeNull();
+  });
+
   test('nothing is sent while a proposal is being applied, so no edit goes missing', async () => {
     const s = await start(reply('', [create('memo')]), reply('a'));
     await s.say('a');
@@ -209,8 +334,10 @@ describe('대화', () => {
   });
 
   test('another model in the same folder begins another conversation', async () => {
-    const s = await start(reply('네'));
+    const s = await start(reply('', [create('memo')]), reply('네'));
     await s.say('안녕');
+    s.chat.getState().preview();
+    expect(s.h.store.getState().compare).not.toBeNull();
     const { loaded } = s.h.store.getState();
     const { manifest } = loaded!.model;
     s.h.store.setState({
@@ -226,6 +353,7 @@ describe('대화', () => {
       },
     });
     expect(texts(s.chat)).toEqual(['다른 모델을 열어 새 대화를 시작합니다.']);
+    expect(s.h.store.getState().compare).toBeNull();
   });
 
   test('a failure can be tried again; the message is not sent twice', async () => {

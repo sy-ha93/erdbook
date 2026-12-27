@@ -195,11 +195,18 @@ export type LeftTab = 'model' | 'dictionary' | 'changes';
 
 /**
  * What the canvas compares (F14): the open model with an earlier version of
- * it, or with what a changeset would make of it.
+ * it, or with what a changeset or the chat's proposal would make of it.
  */
 export type Compare =
   | { kind: 'version'; name: string; before: ReadonlyModel }
-  | { kind: 'changeset'; id: string };
+  | { kind: 'changeset'; id: string }
+  | ({ kind: 'proposal' } & ProposedModel);
+
+/** What the chat proposes: the model it was checked against, and with it applied. */
+export interface ProposedModel {
+  before: ReadonlyModel;
+  after: ReadonlyModel;
+}
 
 /** A changeset file as read. */
 export interface ChangesetFile {
@@ -388,6 +395,11 @@ export interface AppState extends AppActions {
   closeRolenames(): void;
   /** Shows on the canvas what a changeset changes (F14). */
   previewChangeset(id: string): void;
+  /**
+   * Shows on the canvas what the chat proposes, or what it proposes now;
+   * `null` ends that, and leaves another comparison alone.
+   */
+  showProposal(proposed: ProposedModel | null): void;
   /** Back to the model as it is. */
   endCompare(): void;
   /** Opens or closes the dialog that settles the stopped merge. */
@@ -620,6 +632,25 @@ export function createAppStore(deps: AppStoreDeps): AppStore {
           compareError: null,
           newEntity: null,
           dictionary: canvasShown(),
+        });
+        keepSelection();
+      },
+
+      showProposal(proposed) {
+        const shown = get().compare?.kind === 'proposal';
+        if (proposed === null) {
+          if (shown) get().endCompare();
+          return;
+        }
+        const { before, after } = proposed;
+        set({
+          compare: { kind: 'proposal', before, after },
+          // Only at first: what is opened over it later stays.
+          ...(!shown && {
+            compareError: null,
+            newEntity: null,
+            dictionary: canvasShown(),
+          }),
         });
         keepSelection();
       },
