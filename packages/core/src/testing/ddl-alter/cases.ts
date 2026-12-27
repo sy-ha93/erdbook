@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { createEditor } from '../../command/editor.js';
 import { ddlAlter } from '../../ddl-alter/alter.js';
+import type { DdlAlterDialect } from '../../ddl-alter/types.js';
 import { ddlDialects } from '../../ddl/dialects/index.js';
 import { keysOf } from '../../ddl-alter/pairs.js';
 import { exportDdl, exportPhysical } from '../../ddl/export.js';
@@ -9,14 +10,14 @@ import type { ReadonlyModel } from '../../model/types.js';
 import { syntheticDdl, syntheticSchema } from '../ddl-import/synthetic.js';
 import { changeAtRandom } from '../random-changes.js';
 
-type Dialect = 'mysql' | 'postgresql' | 'sqlserver' | 'oracle';
+type Dialect = DdlAlterDialect;
 
 /** Whether the model has DDL, and MySQL takes it: one counting column at most, which starts a key, and no text is in one. */
 function loads(model: ReadonlyModel, dialect: Dialect): boolean {
   let fits = false;
   exportPhysical(model, ddlDialects[dialect], ({ tables }) => {
     fits = true;
-    if (dialect === 'postgresql') return '';
+    if (dialect === 'postgresql' || dialect === 'sqlite') return '';
     if (dialect === 'sqlserver' || dialect === 'oracle') {
       // One counting column in a table, and no key over 900 bytes or (max).
       fits = tables.every(
@@ -50,7 +51,7 @@ export function versions(
   dialect: Dialect,
   seed: number,
 ): { before: ReadonlyModel; after: ReadonlyModel } {
-  const apart = dialect === 'sqlserver' || dialect === 'oracle';
+  const apart = dialect !== 'mysql' && dialect !== 'postgresql';
   const written = apart ? 'mysql' : dialect;
   let { model } = importDdl(
     syntheticDdl(syntheticSchema(seed, 12), written),

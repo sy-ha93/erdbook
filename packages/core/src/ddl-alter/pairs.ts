@@ -33,6 +33,8 @@ export function alterSide(
   model: ReadonlyModel,
   tables: readonly DdlTable[],
   foreignKeys: readonly DdlForeignKey[],
+  /** The DDL has no schemas: the tables are known by their names. */
+  noSchemas = false,
 ): AlterSide {
   const entities = new Map<string, EntityData>();
   for (const item of model.entities) {
@@ -41,7 +43,7 @@ export function alterSide(
     const place: { schema?: string; name: string } = {
       name: data.physical?.name ?? data.id,
     };
-    if (data.physical?.schema !== undefined)
+    if (!noSchemas && data.physical?.schema !== undefined)
       place.schema = data.physical.schema;
     entities.set(placeKey(place), data);
   }

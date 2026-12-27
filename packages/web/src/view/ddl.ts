@@ -19,8 +19,6 @@ import {
 export type Dialect = 'postgresql' | 'mysql';
 /** The dialects whose DDL is written and read. */
 export type ExportDialect = keyof typeof ddlDialects;
-/** Those an `ALTER` is drafted for. */
-export type AlterDialect = Exclude<ExportDialect, 'sqlite'>;
 
 const isDialect = (name: string): name is Dialect =>
   name === 'postgresql' || name === 'mysql';
@@ -39,10 +37,6 @@ export function exportDialectOf(
   }
   return 'postgresql';
 }
-
-/** The dialect of the `ALTER` draft when the model's is `dialect`. */
-export const alterDialectFor = (dialect: ExportDialect): AlterDialect =>
-  dialect === 'sqlite' ? 'postgresql' : dialect;
 
 /** The dialect DBML is written in when the DDL's is `dialect`. */
 export const dbmlDialectFor = (dialect: ExportDialect): Dialect =>

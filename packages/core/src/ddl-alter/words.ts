@@ -1,8 +1,9 @@
 import { mysql, mysqlWords } from '../ddl/dialects/mysql.js';
 import { postgresql, postgresqlWords } from '../ddl/dialects/postgresql.js';
 import type { DdlColumn, DdlForeignKey, DdlTable } from '../ddl/types.js';
-import type { AlterWarningCode } from './types.js';
+import type { AlterWarningCode, DdlAlterDialect } from './types.js';
 import { oracleAlter } from './oracle.js';
+import { sqliteAlter } from './sqlite.js';
 import { sqlserverAlter } from './sqlserver.js';
 import {
   type AlterKey,
@@ -48,6 +49,10 @@ export interface TableChange {
 
 /** What `ALTER` needs of a DBMS. Statements come without the ending `;`. */
 export interface AlterWords {
+  /** Most changes make the table anew (`sqliteStatements`). */
+  remakes?: true;
+  /** Whether the DBMS numbers the rows by the column, whatever its type says. */
+  numbers?(table: DdlTable, column: DdlColumn): boolean;
   /** Keys are dropped before any name changes, on their own. */
   keysFirst: boolean;
   /** `CREATE TABLE` makes one key of two over the same columns. */
@@ -534,11 +539,10 @@ const mysqlAlter: AlterWords = {
   },
 };
 
-export const alterWords: Readonly<
-  Record<'mysql' | 'postgresql' | 'sqlserver' | 'oracle', AlterWords>
-> = {
+export const alterWords: Readonly<Record<DdlAlterDialect, AlterWords>> = {
   postgresql: postgresqlAlter,
   mysql: mysqlAlter,
   sqlserver: sqlserverAlter,
   oracle: oracleAlter,
+  sqlite: sqliteAlter,
 };

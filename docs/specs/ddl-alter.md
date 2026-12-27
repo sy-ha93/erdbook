@@ -2,11 +2,11 @@
 
 모델의 두 버전에서 앞의 DB를 뒤의 DB로 바꾸는 SQL의 **초안**을 만든다. 실행하지 않는다. 2단계의 셋째다(2026-12-26).
 
-SQL Server에서 다른 것은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.md)에, Oracle에서 다른 것은 [`ddl-oracle-alter.md`](./ddl-oracle-alter.md)에 있다.
+SQL Server에서 다른 것은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.md)에, Oracle에서 다른 것은 [`ddl-oracle-alter.md`](./ddl-oracle-alter.md)에, SQLite에서 다른 것은 [`ddl-sqlite-alter.md`](./ddl-sqlite-alter.md)에 있다.
 
 ## 1. 규칙
 
-### FR-01 `ddlAlter(전, 후, 'mysql' | 'postgresql' | 'sqlserver' | 'oracle')`
+### FR-01 `ddlAlter(전, 후, 'mysql' | 'postgresql' | 'sqlserver' | 'oracle' | 'sqlite')`
 
 순수 함수다. `text`, 실행할 문장의 수(`statements`), 주석으로 둔 문장의 수(`commented`), `warnings`, 두 쪽의 내보내기 문제(`issues`)를 낸다. 어느 쪽이든 `exportDdl`의 오류가 있으면 `text`는 `''`이다. 같은 입력이면 바이트까지 같은 글이다.
 
@@ -52,12 +52,16 @@ SQL Server에서 다른 것은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.
 | `needs-empty` | Oracle에서 컬럼에 값이 하나라도 있으면 거부된다 |
 | `computed-anew` | Oracle의 가상 컬럼을 새로 계산한다. 타입에 들어가지 않는 값이 있으면 읽을 때 실패한다 |
 | `table-not-moved` | Oracle은 테이블을 다른 스키마로 옮기지 못한다. 빈 테이블을 새로 만든다 |
+| `table-remade` | SQLite에서 테이블을 새로 만들어 행을 옮긴다. 모델에 없는 트리거, CHECK 등은 사라진다 |
+| `now-computed` | SQLite에서 저장하던 컬럼이 계산 컬럼이 된다. 있던 값은 사라진다 |
+| `parent-key-gone` | SQLite에서 없어질 테이블의 외래 키가 없어진 키를 가리킨다. 지우기 전까지 부모의 행을 고칠 수 없다 |
+| `text-only` | SQLite에서 주석이나 제약의 이름만 바뀐다. 그대로 둔다 |
 | `key-not-made` | 컬럼을 그대로 두어 그 컬럼의 새 키나 외래 키를 만들지 않았다 |
 | `converted` | SQL Server나 Oracle에서 종류가 다른 타입이 된다. 오류 없이 달라지는 값도, 실패하는 값도 있다 |
 | `name-in-use` | 없어질 것의 이름을 바꿔 두었다 |
 | `prerequisite` | 새 스키마나 사용자 타입. 초안은 만들지 않는다 |
 
-### FR-05 명령줄: `erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle>`
+### FR-05 명령줄: `erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle|sqlite>`
 
 - `<a>`와 `<b>`(없으면 현재 폴더)는 `erdbook diff`와 같이 폴더나 Git 버전이다. 양쪽에 모델이 하나씩이어야 한다.
 - 초안은 stdout, 주의는 stderr에 `warning: <문구> [<code>]`다. 양쪽 DDL의 경고도 함께 낸다. 문제의 줄은 앞에 `<쪽>: `이 붙는다.

@@ -193,10 +193,17 @@ const columnLine = (column: DdlColumn): string =>
   (column.notNull ? ' NOT NULL' : '') +
   (column.default === undefined ? '' : ` DEFAULT ${defaultText(column)}`);
 
-const foreignKeyLine = (key: DdlForeignKey): string =>
-  `CONSTRAINT ${quote(key.name)} FOREIGN KEY (${list(key.columns)}) REFERENCES ${quote(key.references.name)} (${list(key.referencedColumns)})` +
+const createIndex = (table: string, index: DdlKey): string =>
+  `CREATE INDEX ${quote(index.name)} ON ${quote(table)} (${list(index.columns)}${comment(index.comment)})`;
+
+/** A foreign key, of `(…)` or of the column it is written with. */
+const references = (key: DdlForeignKey, columns = ''): string =>
+  `CONSTRAINT ${quote(key.name)} ${columns}REFERENCES ${quote(key.references.name)} (${list(key.referencedColumns)})` +
   (key.onDelete === undefined ? '' : ` ON DELETE ${key.onDelete}`) +
   (key.onUpdate === undefined ? '' : ` ON UPDATE ${key.onUpdate}`);
+
+const foreignKeyLine = (key: DdlForeignKey): string =>
+  references(key, `FOREIGN KEY (${list(key.columns)}) `);
 
 function createTable(
   table: DdlTable,
@@ -229,9 +236,7 @@ function createTable(
   );
   return [
     `CREATE TABLE ${quote(table.name)} (${comment(table.comment)}\n${body.join('')})`,
-    ...table.indexes.map((index) => {
-      return `CREATE INDEX ${quote(index.name)} ON ${quote(table.name)} (${list(index.columns)}${comment(index.comment)})`;
-    }),
+    ...table.indexes.map((index) => createIndex(table.name, index)),
   ];
 }
 
@@ -242,6 +247,19 @@ const ACTIONS: Readonly<Record<ReferentialAction, string>> = {
   'set-default': 'SET DEFAULT',
   none: 'NO ACTION',
 };
+
+export const sqliteWords = {
+  quote,
+  list,
+  literal,
+  defaultText,
+  columnLine,
+  bareType,
+  counts,
+  comment,
+  createIndex,
+  references,
+} as const;
 
 /** The built-in SQLite dialect (`docs/specs/ddl-sqlite.md`). */
 export const sqlite: DdlDialect = {

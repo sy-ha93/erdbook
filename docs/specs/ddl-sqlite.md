@@ -1,6 +1,6 @@
 # SQLite
 
-SQLite를 다섯 번째 DBMS로 더한다. 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나누고, 지금은 가져오기까지다. 공통 규칙은 [`ddl-export.md`](./ddl-export.md)이고 여기에는 다른 것만 적는다. 코드는 `packages/core/src/ddl/dialects/sqlite.ts`다.
+SQLite를 다섯 번째 DBMS로 더한다. 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나눴고 셋 다 된다([가져오기](./ddl-sqlite-import.md), [`ALTER`](./ddl-sqlite-alter.md)). 공통 규칙은 [`ddl-export.md`](./ddl-export.md)이고 여기에는 다른 것만 적는다. 코드는 `packages/core/src/ddl/dialects/sqlite.ts`다.
 
 ## 1. 되는 것과 아직인 것
 

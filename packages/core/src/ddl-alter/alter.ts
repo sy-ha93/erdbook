@@ -16,7 +16,19 @@ import {
   placeKey,
   required,
 } from './pairs.js';
-import type { AlterWarning, AlterWarningCode, DdlAlter } from './types.js';
+import {
+  isRemade,
+  oldNames,
+  type SqliteChange,
+  SqliteChecks,
+  sqliteStatements,
+} from './sqlite.js';
+import type {
+  AlterWarning,
+  AlterWarningCode,
+  DdlAlter,
+  DdlAlterDialect,
+} from './types.js';
 import {
   type AlterLimit,
   type AlterWords,
@@ -61,7 +73,7 @@ const sameList = (a: readonly string[], b: readonly string[]) =>
 export function ddlAlter(
   before: ReadonlyModel,
   after: ReadonlyModel,
-  dialect: 'mysql' | 'postgresql' | 'sqlserver' | 'oracle',
+  dialect: DdlAlterDialect,
 ): DdlAlter {
   const of = (model: ReadonlyModel) => {
     let side: AlterSide = { tables: [], foreignKeys: [] };
@@ -69,7 +81,12 @@ export function ddlAlter(
       model,
       ddlDialects[dialect],
       ({ tables, foreignKeys }) => {
-        side = alterSide(model, tables, foreignKeys);
+        side = alterSide(
+          model,
+          tables,
+          foreignKeys,
+          ddlDialects[dialect].noSchemas,
+        );
         return '';
       },
     );
@@ -115,7 +132,7 @@ class Draft {
 
   constructor(
     private readonly words: AlterWords,
-    private readonly dialect: 'mysql' | 'postgresql' | 'sqlserver' | 'oracle',
+    private readonly dialect: DdlAlterDialect,
   ) {}
 
   warn(
@@ -131,7 +148,8 @@ class Draft {
   #run(...statements: string[]): void {
     for (const statement of statements) {
       this.#lines.push(`${statement};`);
-      this.statements += 1;
+      // What SQLite's draft writes for itself is no change.
+      if (!/\btemp\.erdbook_check/.test(statement)) this.statements += 1;
     }
   }
 
@@ -181,8 +199,22 @@ class Draft {
     const laterOf = new Map(pairs.map((pair) => [pair.before.key, pair]));
     const links = this.#foreignKeys(before, after, laterOf);
 
+    const remade = words.remakes
+      ? this.#remade(pairs, links, after)
+      : new Map<TablePair, SqliteChange>();
+    const start = this.#lines.length;
+    const usedNames = new Set(
+      [before, after].flatMap((side) =>
+        side.tables.flatMap(({ table }) =>
+          [table, ...keysOf(table)].map(({ name }) => words.nameKey(name)),
+        ),
+      ),
+    );
+    const checks = new SqliteChecks(usedNames);
+    const passing = oldNames([...remade.values()], usedNames);
+
     // 1. What stands in the way, under the earlier names.
-    for (const { key, implicit } of links.drop) {
+    for (const { key, implicit } of words.remakes ? [] : links.drop) {
       this.#run(words.dropForeignKey(key.table, key.name));
       if (implicit) this.#run(words.dropIndex(key.table, key.name));
     }
@@ -232,6 +264,10 @@ class Draft {
       there,
       labelOf,
     );
+    const renamed = words.remakes
+      ? this.#renamedColumns(pairs, tables.removed, tablesAside)
+      : [];
+    if (renamed.length > 0) this.#run(checks.before(renamed));
     this.#rename(
       [
         ...pairs.map(({ before: x, after: y }) => ({
@@ -267,6 +303,21 @@ class Draft {
         (from, to) => [words.renameColumn(table, from.name, to.name)],
       );
     }
+    if (renamed.length > 0) {
+      // Removed columns that made way have their passing names by now.
+      this.#run(
+        checks.named(
+          renamed.map(([table, column, to, name]) => [
+            table!,
+            column!,
+            to!,
+            [...columnsAside]
+              .find(([pair]) => pair.after.table.name === to)?.[1]
+              .find(({ from }) => from.name === column)?.to.name ?? name!,
+          ]),
+        ),
+      );
+    }
     for (const {
       after: { table },
       renameKeys,
@@ -277,7 +328,7 @@ class Draft {
         this.#run(...words.renameKey(table, x, y.name));
       }
     }
-    for (const { table, key } of after.tables) {
+    for (const { table, key } of words.remakes ? [] : after.tables) {
       const own = pairs.find(({ after: one }) => one.key === key);
       const renames = [
         ...(words.renamesForeignKey ? (own?.renameKeys ?? []) : []).filter(
@@ -303,20 +354,57 @@ class Draft {
     }
 
     // 3. Tables, columns, keys.
-    for (const { table } of tables.added) {
+    for (const { table } of words.remakes ? [] : tables.added) {
       this.#run(...ddlDialects[this.dialect].createTable(table));
     }
     for (const pair of pairs) this.#alter(pair, columnsAside.get(pair)!);
+    if (words.remakes) {
+      this.#linkWarnings(links, pairs, remade);
+      this.#parentKeysGone(before, laterOf);
+      for (const [pair, change] of remade) {
+        change.kept = pair.removed.map((column) => ({
+          ...column,
+          name: laterName(column, columnsAside.get(pair)!),
+          notNull: required(pair.before.table, column),
+        }));
+      }
+      this.#run(
+        ...sqliteStatements(
+          tables.added.map(({ table, key }) => [
+            table,
+            after.foreignKeys.filter((one) => placeKey(one.table) === key),
+          ]),
+          [...remade.values()],
+          passing,
+          checks,
+        ),
+      );
+    }
 
     // 4. What loses data.
     for (const pair of pairs) this.#dropColumns(pair, columnsAside.get(pair)!);
     this.#dropTables(
       tables.removed,
       tablesAside,
-      before.foreignKeys.filter(
+      (words.remakes ? [] : before.foreignKeys).filter(
         (key) => !links.drop.some((link) => link.key === key),
       ),
     );
+
+    if (words.remakes) {
+      if (this.statements > 0) {
+        this.#checked(
+          start,
+          checks,
+          before,
+          after,
+          tables.added,
+          remade,
+          passing,
+        );
+      }
+      return;
+    }
 
     // 5. Foreign keys, once every column has its type.
     const old = new Set(pairs.map(({ after: { key } }) => key));
@@ -331,24 +419,240 @@ class Draft {
         );
         continue;
       }
-      // Both sides changing alike still fit.
-      const apart = key.columns.some((name, at) => {
-        const parent = key.referencedColumns[at]!;
-        const [x, y] = [
-          columnNow(pairs, key.table, name),
-          columnNow(pairs, key.references, parent),
-        ].map((one) => one !== undefined && this.#other.has(one));
-        return x !== y;
-      });
-      if ((!again || apart) && old.has(placeKey(key.table))) {
-        this.warn(
-          'add-foreign-key',
-          label,
-          `${label}: the foreign key ${key.name} fails if a row has no parent in ${labelOf(key.references)}`,
-          { name: key.name },
-        );
+      if (
+        (!again || this.#unlike(key, pairs)) &&
+        old.has(placeKey(key.table))
+      ) {
+        this.#parentless(key);
       }
       this.#run(...ddlDialects[this.dialect].addForeignKey(key));
+    }
+  }
+
+  /** Whether the values of one side change and the other's do not: both changing alike still fit. */
+  #unlike(key: DdlForeignKey, pairs: readonly TablePair[]): boolean {
+    return key.columns.some((name, at) => {
+      const parent = key.referencedColumns[at]!;
+      const [x, y] = [
+        columnNow(pairs, key.table, name),
+        columnNow(pairs, key.references, parent),
+      ].map((one) => one !== undefined && this.#other.has(one));
+      return x !== y;
+    });
+  }
+
+  #parentless(key: DdlForeignKey): void {
+    const label = labelOf(key.table);
+    this.warn(
+      'add-foreign-key',
+      label,
+      `${label}: the foreign key ${key.name} fails if a row has no parent in ${labelOf(key.references)}`,
+      { name: key.name },
+    );
+  }
+
+  /** SQLite: what of each table changes, and every index that goes and comes back for it. */
+  #remade(
+    pairs: readonly TablePair[],
+    links: Links,
+    after: AlterSide,
+  ): Map<TablePair, SqliteChange> {
+    const out = new Map<TablePair, SqliteChange>();
+    for (const pair of pairs) {
+      const { key, table, label } = pair.after;
+      const own = (one: DdlForeignKey) => placeKey(one.table) === key;
+      const change: SqliteChange = {
+        after: table,
+        links: after.foreignKeys.filter(own),
+        newLinks: links.add
+          .filter((link) => !link.again && own(link.key))
+          .map((link) => link.key),
+        unlinks: links.drop.some(
+          (link) => !link.again && placeKey(link.key.table) === pair.before.key,
+        ),
+        checks: false,
+        columns: pair.columns,
+        altered: pair.changes.some(
+          (one) => one.type || one.default || one.notNull,
+        ),
+        added: pair.added,
+        kept: [],
+        dropKeys: pair.dropKeys,
+        addKeys: pair.addKeys,
+      };
+      const anew = isRemade(change);
+      const textOnly =
+        pair.before.table.comment !== table.comment ||
+        pair.changes.some(({ comment }) => comment) ||
+        links.rename.some(([, one]) => own(one)) ||
+        [...pair.renameKeys, ...pair.sameKeys].some(
+          ([x, y]) =>
+            x.kind !== 'index' &&
+            (x.name !== y.name || (x.comment ?? '') !== (y.comment ?? '')),
+        );
+      if (anew) {
+        this.warn(
+          'table-remade',
+          label,
+          `${label} is made anew and its rows are copied; triggers, CHECKs, COLLATEs and indexes that are not in the model are not made again`,
+        );
+      } else if (textOnly) {
+        this.warn(
+          'text-only',
+          label,
+          `${label}: only comments or names of constraints change; sqlite keeps them in the text of the table, and they are left as they are`,
+        );
+      }
+      const goes = ([x, y]: [AlterKey, AlterKey]) =>
+        x.kind === 'index' &&
+        (anew || x.name !== y.name || (x.comment ?? '') !== (y.comment ?? ''));
+      for (const list of ['sameKeys', 'renameKeys'] as const) {
+        for (const [x, y] of pair[list].filter(goes)) {
+          pair.dropKeys.push(x);
+          pair.addKeys.push(y);
+        }
+        pair[list] = pair[list].filter(
+          (both) => !goes(both) && both[0].kind === 'index',
+        );
+      }
+      out.set(pair, change);
+    }
+    return out;
+  }
+
+  /** The columns of the tables where a name changes: `[earlier table, column, table, column]`. */
+  #renamedColumns(
+    pairs: readonly TablePair[],
+    removed: readonly AlterTable[],
+    aside: readonly Aside[],
+  ): string[][] {
+    const out: string[][] = [];
+    for (const { before, after, later } of pairs) {
+      const [x, y] = [before.table, after.table];
+      const added = new Set(
+        y.columns.map(({ name }) => this.words.nameKey(name)),
+      );
+      const stays = x.columns.every(({ name }) =>
+        later.has(name)
+          ? later.get(name) === name
+          : !added.has(this.words.nameKey(name)),
+      );
+      if (x.name === y.name && stays) continue;
+      for (const { name } of x.columns) {
+        out.push([x.name, name, y.name, later.get(name) ?? name]);
+      }
+    }
+    for (const { from, to } of aside) {
+      const table = removed.find((one) => one.table.name === from.name)!.table;
+      for (const { name } of table.columns) {
+        out.push([from.name, name, to.name, name]);
+      }
+    }
+    return out;
+  }
+
+  /** SQLite: the first and the last statements, which see that all went well. */
+  #checked(
+    start: number,
+    checks: SqliteChecks,
+    before: AlterSide,
+    after: AlterSide,
+    added: readonly AlterTable[],
+    remade: ReadonlyMap<TablePair, SqliteChange>,
+    old: ReadonlyMap<SqliteChange, string>,
+  ): void {
+    const { nameKey } = this.words;
+    const indexes = ({ table }: AlterTable) =>
+      table.indexes.map(({ name }) => name);
+    const had = new Set(
+      before.tables
+        .flatMap((one) => [one.table.name, ...indexes(one)])
+        .map(nameKey),
+    );
+    const names = after.tables.flatMap((one) => [
+      one.table.name,
+      ...indexes(one),
+    ]);
+    const known = [...remade].flatMap(([{ before: one }, change]) =>
+      old.has(change)
+        ? one.table.columns.map(({ name }) => [one.table.name, name])
+        : [],
+    );
+    this.#lines.splice(
+      start,
+      0,
+      ...checks
+        .begin(known, [
+          ...names.filter((name) => !had.has(nameKey(name))),
+          ...old.values(),
+        ])
+        .map((one) => `${one};`),
+    );
+    const touched = [
+      ...added,
+      ...[...remade]
+        .filter(
+          ([pair, change]) =>
+            old.has(change) ||
+            pair.added.length > 0 ||
+            pair.before.table.name !== pair.after.table.name ||
+            pair.columns.some(([x, y]) => x.name !== y.name),
+        )
+        .map(([pair]) => pair.after),
+    ];
+    this.#run(
+      ...checks.end(
+        touched.flatMap(({ table }) =>
+          table.columns.map(({ name }) => [table.name, name]),
+        ),
+        after.tables.flatMap((one) =>
+          indexes(one).map((name) => [one.table.name, name]),
+        ),
+      ),
+    );
+  }
+
+  /** SQLite: a removed table keeps its foreign key, whose parent may have lost the key it needs. */
+  #parentKeysGone(
+    before: AlterSide,
+    laterOf: ReadonlyMap<string, TablePair>,
+  ): void {
+    for (const key of before.foreignKeys) {
+      const parent = laterOf.get(placeKey(key.references));
+      if (laterOf.has(placeKey(key.table)) || parent === undefined) continue;
+      const columns = key.referencedColumns.map(
+        (name) => parent.later.get(name) ?? name,
+      );
+      const stands = keysOf(parent.after.table).some(
+        (one) =>
+          one.kind !== 'index' &&
+          one.columns.length === columns.length &&
+          one.columns.every((name) => columns.includes(name)),
+      );
+      if (stands) continue;
+      const [label, to] = [labelOf(key.table), parent.after.label];
+      this.warn(
+        'parent-key-gone',
+        label,
+        `${label}: its foreign key ${key.name} needs a key of ${to} that is not there any more; until ${label} is dropped, rows of ${to} cannot be changed or deleted`,
+        { name: key.name, to },
+      );
+    }
+  }
+
+  #linkWarnings(
+    links: Links,
+    pairs: readonly TablePair[],
+    remade: ReadonlyMap<TablePair, SqliteChange>,
+  ): void {
+    for (const [{ after: table }, change] of remade) {
+      for (const { key, again } of links.add) {
+        if (placeKey(key.table) !== table.key) continue;
+        // A column that is new and empty has no value to look up.
+        if (!isRemade(change) || (again && !this.#unlike(key, pairs))) continue;
+        change.checks = true;
+        this.#parentless(key);
+      }
     }
   }
 
@@ -572,13 +876,17 @@ class Draft {
         );
       }
       if (type) {
-        const kind = typeChange(
-          this.words.bareType(x.type),
-          this.words.bareType(y.type),
-          this.words.impliedSize,
-          this.words.bitsPadRight,
-          this.words.valuesOf,
-        );
+        const failing =
+          !/int/i.test(x.type) && this.words.numbers?.(table, y) === true;
+        const kind = failing
+          ? 'type-changed'
+          : typeChange(
+              this.words.bareType(x.type),
+              this.words.bareType(y.type),
+              this.words.impliedSize,
+              this.words.bitsPadRight,
+              this.words.valuesOf,
+            );
         if (kind !== 'wider' && !limit?.whole) {
           if (OTHER_VALUES.has(kind)) this.#other.add(change);
           this.warn(
@@ -613,6 +921,7 @@ class Draft {
     }
     for (const column of added) {
       if (!required(table, column) || this.#fills(column)) continue;
+      if (this.words.numbers?.(table, column)) continue;
       if (
         this.words.isAuto(column.type) &&
         !this.words.computes?.(column.type)
@@ -766,11 +1075,18 @@ class Draft {
     laterOf: ReadonlyMap<string, TablePair>,
   ): Links {
     const { words } = this;
+    const gone = new Set(
+      before.tables.map(({ key }) => key).filter((key) => !laterOf.has(key)),
+    );
     const textOf = (key: DdlForeignKey, moved: boolean) => {
-      const place = (at: DdlForeignKey['table']) =>
-        moved
-          ? (laterOf.get(placeKey(at))?.after.key ?? placeKey(at))
-          : placeKey(at);
+      // A removed table is not the later one that takes its name.
+      const place = (at: DdlForeignKey['table']) => {
+        const key = placeKey(at);
+        if (!moved) return key;
+        return gone.has(key)
+          ? `removed ${key}`
+          : (laterOf.get(key)?.after.key ?? key);
+      };
       const names = (at: DdlForeignKey['table'], list: readonly string[]) =>
         moved
           ? list.map((name) => {
@@ -910,7 +1226,11 @@ class Draft {
             Number(implicit.get(x)?.owner === x) -
             Number(implicit.get(y)?.owner === y),
         )
-        .map((key) => ({ key, implicit: implicit.get(key)?.owner === key })),
+        .map((key) => ({
+          key,
+          implicit: implicit.get(key)?.owner === key,
+          again: same.has(key),
+        })),
       add: after.foreignKeys
         .filter((key) => !kept.has(key))
         .map((key) => ({ key, again: again.has(key) })),
@@ -934,7 +1254,7 @@ const laterName = ({ name }: DdlColumn, aside: readonly Aside[]): string =>
   aside.find(({ from }) => from.name === name)?.to.name ?? name;
 
 interface Links {
-  drop: { key: DdlForeignKey; implicit: boolean }[];
+  drop: { key: DdlForeignKey; implicit: boolean; again: boolean }[];
   add: { key: DdlForeignKey; again: boolean }[];
   rename: [DdlForeignKey, DdlForeignKey][];
 }
@@ -1300,6 +1620,7 @@ const CHANGE = {
   'time-zone': "values are read or written in the session's time zone",
   'zeros-added': 'values get zeros on the right, with no error',
   'needs-empty': 'it fails if a row has a value in the column',
+  'now-computed': 'it is computed from now on, and the values there are lost',
   'computed-anew':
     'its values are computed anew; one that does not fit fails when it is read',
   converted:
@@ -1313,6 +1634,7 @@ const OTHER_VALUES: ReadonlySet<string> = new Set([
   'time-zone',
   'converted',
   'computed-anew',
+  'now-computed',
 ] satisfies (keyof typeof CHANGE)[]);
 
 /** How safe a change of type is for the values there. */
