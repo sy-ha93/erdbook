@@ -28,6 +28,7 @@ import {
   createTabViewports,
   MAX_ZOOM,
   MIN_ZOOM,
+  openReadable,
   tierOf,
   type TabViewports,
   type ViewportPlan,
@@ -135,7 +136,12 @@ function ConnectLine({
  * How "화면 맞춤" fits the drawing: a 10% margin. React Flow reads a bare
  * number as pixels, so the ratio is written with its unit.
  */
-const FIT = { padding: '10%', minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM } as const;
+const FIT_MARGIN = 10;
+const FIT = {
+  padding: `${FIT_MARGIN}%`,
+  minZoom: MIN_ZOOM,
+  maxZoom: MAX_ZOOM,
+} as const;
 
 function Flow({
   tabKey,
@@ -286,23 +292,22 @@ function Flow({
         record(rf.getViewport());
         end();
       };
-      if (plan.kind === 'fit') {
+      const width = frame.current?.clientWidth ?? 0;
+      const height = frame.current?.clientHeight ?? 0;
+      let target: Viewport | null = null;
+      if (plan.kind === 'restore') target = plan.viewport;
+      else if (plan.kind === 'center')
+        target = centerOn(plan.box, plan.zoom, width, height);
+      else if (plan.kind === 'open')
+        target = openReadable(view.nodes, width, height, FIT_MARGIN / 100);
+      if (target === null) {
         if (view.nodes.length === 0) done();
         else void rf.fitView(FIT).then(done, done);
         return;
       }
-      const target =
-        plan.kind === 'restore'
-          ? plan.viewport
-          : centerOn(
-              plan.box,
-              plan.zoom,
-              frame.current?.clientWidth ?? 0,
-              frame.current?.clientHeight ?? 0,
-            );
       void rf.setViewport(target).then(done, done);
     },
-    [rf, record, begin, view.nodes.length],
+    [rf, record, begin, view.nodes],
   );
 
   const boxOf = useCallback(
@@ -311,7 +316,7 @@ function Flow({
     [view],
   );
 
-  // Entering the tab: center a reveal, else the kept viewport, else fit
+  // Entering the tab: center a reveal, else the kept viewport, else open it
   // (FR-14); later, a reveal of an entity of this tab.
   useEffect(() => {
     const entering = !entered.current;
