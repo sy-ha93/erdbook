@@ -209,6 +209,21 @@ export function linkForeignKeys(
     if (child === undefined || child.linked) continue;
     const parent = entities.get(link.parent);
     if (parent === undefined) continue;
+    if (
+      dialect.noSchemas &&
+      parent.linked &&
+      schemaOf(parent.data) !== 'main'
+    ) {
+      // Without its schema the name may be another table's.
+      issues.push({
+        code: 'foreign-key-not-written',
+        severity: 'warning',
+        file: link.file,
+        path: link.path,
+        message: `${link.object}: the foreign key is not written; entity "${cite(parent.id)}" is in another schema, and ${dialect.id} refers to no other database`,
+      });
+      continue;
+    }
     const key = reader.key(parent, link.parentKey);
     if (key === undefined) continue;
     const at = { file: link.file, path: link.path };
@@ -668,7 +683,7 @@ class ParentReader {
     );
     table = { name };
     const schema = schemaOf(entity.data);
-    if (schema !== undefined) {
+    if (schema !== undefined && !this.dialect.noSchemas) {
       checkText(schema, at('/physical/schema', 'physical/schema'), this.issues);
       checkIdentifier(
         this.dialect,

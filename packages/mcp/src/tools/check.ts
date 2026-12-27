@@ -196,7 +196,7 @@ const generateDdlTool: ToolDefinition = {
       counts: exported.counts,
       warnings: warnings.slice(0, MAX_WARNINGS),
       warningTotal: warnings.length,
-      ...(before.schemas.length + before.types.length > 0
+      ...(before.sql !== '' || before.types.length > 0
         ? { prerequisites: before }
         : {}),
       text: shown.length === 0 ? '' : `${shown.join('\n')}\n`,

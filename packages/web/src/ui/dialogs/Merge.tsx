@@ -2,7 +2,12 @@ import { ddlMergeCommand, type MergeRename, planDdlMerge } from '@erdbook/core';
 import { useMemo, useState } from 'react';
 import { ALL_TAB } from '../../state/tabs';
 import { CHANGE_MARK, CHANGE_TEXT } from '../../view/compare';
-import { exportDialectOf, readText, type ReadText } from '../../view/ddl';
+import {
+  exportDialectOf,
+  readDialectFor,
+  readText,
+  type ReadText,
+} from '../../view/ddl';
 import {
   byTable,
   chosenItems,
@@ -37,7 +42,9 @@ export function MergeDialog() {
   >([]);
   const [said, setSaid] = useState<Said>(new Map());
   const [busy, setBusy] = useState(false);
-  const source = useSource(exportDialectOf(model), () => setRead(null));
+  const source = useSource(readDialectFor(exportDialectOf(model)), () =>
+    setRead(null),
+  );
 
   const next = read?.model;
   const plan = useMemo(

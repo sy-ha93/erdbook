@@ -10,7 +10,7 @@ export interface DdlPrerequisites {
   schemas: string[];
   /** The types that are not the DBMS's own (an enum, a domain), as written, sorted. */
   types: string[];
-  /** The statements that make the schemas; `''` with none. */
+  /** The statements that make the schemas, or let the keys work; `''` with none. */
   sql: string;
 }
 
@@ -82,7 +82,9 @@ export function ddlPrerequisites(
   const own = postgresql ? 'public' : sqlserver ? 'dbo' : undefined;
   /** Tables of a schema that one with no schema refers to: only its owner lets the user who runs the DDL do so. */
   const grants = new Set<string>();
+  let checks = false;
   exportPhysical(model, dialect, ({ tables, foreignKeys }) => {
+    checks = dialect.id === 'sqlite' && foreignKeys.length > 0;
     if (dialect.id === 'oracle') {
       for (const { table, references } of foreignKeys) {
         if (table.schema !== undefined || references.schema === undefined) {
@@ -116,15 +118,18 @@ export function ddlPrerequisites(
   return {
     schemas: sorted,
     types: [...types].sort(),
-    sql: sorted
-      .map((name) =>
-        dialect.id === 'oracle'
-          ? // A schema is a user. 19c has no `IF NOT EXISTS`.
-            `CREATE USER ${quoted(name)} NO AUTHENTICATION;\nGRANT UNLIMITED TABLESPACE TO ${quoted(name)};\n`
-          : sqlserver
-            ? // `CREATE SCHEMA` must be a batch of its own.
-              `IF SCHEMA_ID(N'${name.replaceAll("'", "''")}') IS NULL EXEC(N'CREATE SCHEMA [${name.replaceAll(']', ']]').replaceAll("'", "''")}]');\n`
-            : `CREATE SCHEMA IF NOT EXISTS ${quoted(name)};\n`,
+    // Each connection checks foreign keys only when told to.
+    sql: (checks ? ['PRAGMA foreign_keys = ON;\n'] : [])
+      .concat(
+        sorted.map((name) =>
+          dialect.id === 'oracle'
+            ? // A schema is a user. 19c has no `IF NOT EXISTS`.
+              `CREATE USER ${quoted(name)} NO AUTHENTICATION;\nGRANT UNLIMITED TABLESPACE TO ${quoted(name)};\n`
+            : sqlserver
+              ? // `CREATE SCHEMA` must be a batch of its own.
+                `IF SCHEMA_ID(N'${name.replaceAll("'", "''")}') IS NULL EXEC(N'CREATE SCHEMA [${name.replaceAll(']', ']]').replaceAll("'", "''")}]');\n`
+              : `CREATE SCHEMA IF NOT EXISTS ${quoted(name)};\n`,
+        ),
       )
       .concat(
         [...grants]

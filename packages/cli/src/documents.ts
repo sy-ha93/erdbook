@@ -37,8 +37,8 @@ import { openSides } from './sides.js';
 export const DOCUMENT_USAGE = {
   dbml: 'Usage: erdbook export dbml <dir> [--dialect <mysql|postgresql>]',
   mermaid:
-    'Usage: erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver|oracle>]',
-  docs: 'Usage: erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver|oracle>]',
+    'Usage: erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver|oracle|sqlite>]',
+  docs: 'Usage: erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver|oracle|sqlite>]',
   template: 'Usage: erdbook export template --out <file.xlsx>',
   alter:
     'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle>',
@@ -52,8 +52,10 @@ export const isDocument = (kind: string | undefined): kind is DocumentKind =>
 
 /** The dialects DBML is written and read in. */
 export type Dialect = 'mysql' | 'postgresql';
-/** Those the DDL, the workbook, the diagram and the `ALTER` draft are written in. */
+/** Those of the `ALTER` draft. */
 export type ExportDialect = Dialect | 'sqlserver' | 'oracle';
+/** Those the DDL, the workbook and the diagram are written in. */
+export type WrittenDialect = ExportDialect | 'sqlite';
 type Open = (dir: string) => FileSystemAdapter;
 
 /** A line to stop with, and exit 2. */
@@ -115,7 +117,17 @@ export const dialectOf = (
     usage,
   );
 
-/** The dialect of all but DBML. */
+/** The dialect of the workbook and the diagram. */
+const writtenOf = (options: ReadonlyMap<string, string>, usage: string) =>
+  choice<WrittenDialect>(
+    options,
+    '--dialect',
+    ['mysql', 'postgresql', 'sqlserver', 'oracle', 'sqlite'],
+    'dialect',
+    usage,
+  );
+
+/** The dialect of `export alter` and `report`. */
 export const typesOf = (options: ReadonlyMap<string, string>, usage: string) =>
   choice<ExportDialect>(
     options,
@@ -285,7 +297,7 @@ async function exportDocument(
   if (dir === undefined || rest.length > 1) throw new Refused(usage);
   if (kind === 'docs' && file === undefined) throw new Refused(usage);
   const ddl = kind === 'dbml' ? dialectOf(options, usage) : undefined;
-  const dialect = kind === 'dbml' ? undefined : typesOf(options, usage);
+  const dialect = kind === 'dbml' ? undefined : writtenOf(options, usage);
   const names = choice(
     options,
     '--names',

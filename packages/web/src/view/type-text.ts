@@ -198,6 +198,8 @@ const SQL_TYPE =
 const COLUMN_WORDS =
   /\b(?:not|null|primary|unique|key|references|check|default|comment|constraint|on|as)\b/i;
 
+const SQLITE_COUNTS = /^\s*integer(?:\s+primary\s+key)?\s+autoincrement\s*$/i;
+
 /**
  * An SQL type as the core's import reads it, for the model's DBMSs (both,
  * with none named): the logical type, and the DBMS's own text where the
@@ -207,8 +209,14 @@ function sqlType(
   model: ReadonlyModel,
   text: string,
 ): { type: DataType; types?: Record<string, string> } | undefined {
-  const read = otherType(model, text);
   const targets = (model.manifest?.data.targets ?? []).map(({ dbms }) => dbms);
+  if (targets.includes('sqlite') && SQLITE_COUNTS.test(text)) {
+    return {
+      type: { base: 'integer' },
+      types: { sqlite: 'integer autoincrement' },
+    };
+  }
+  const read = otherType(model, text);
   if (!targets.includes('oracle')) return read;
   const oracle = oracleType(text.trim().replace(/\s+/g, ' ').toLowerCase());
   if (oracle === undefined) return read;

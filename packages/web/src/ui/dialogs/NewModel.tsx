@@ -9,6 +9,7 @@ const DBMS = [
   { value: 'mysql', label: 'MySQL' },
   { value: 'sqlserver', label: 'SQL Server' },
   { value: 'oracle', label: 'Oracle' },
+  { value: 'sqlite', label: 'SQLite' },
   { value: '', label: '정하지 않음' },
 ] as const;
 

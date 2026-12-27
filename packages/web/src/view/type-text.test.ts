@@ -267,6 +267,22 @@ describe('타입 칸의 문법 (FR-13, AC-08, 부록 C.3)', () => {
     });
   });
 
+  test('a SQLite model keeps autoincrement', async () => {
+    const files = tinyDictionaryless();
+    const model = await read({
+      ...files,
+      'model.yaml': files['model.yaml']!.replace(
+        /targets:\n(?: +-? .*\n)+/,
+        'targets:\n  - dbms: sqlite\n  - dbms: mysql\n',
+      ),
+    });
+    expect(parseTypeText(model, 'INTEGER PRIMARY KEY  AUTOINCREMENT')).toEqual({
+      kind: 'type',
+      type: { base: 'integer' },
+      types: { sqlite: 'integer autoincrement' },
+    });
+  });
+
   test('an Oracle model reads its types, and keeps those the logical type does not give', async () => {
     const files = tinyDictionaryless();
     const model = async (targets: string) =>

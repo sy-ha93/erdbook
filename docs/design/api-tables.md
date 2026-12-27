@@ -721,10 +721,10 @@
 
 ### `generate_ddl`
 
-> Generates the DDL (CREATE TABLE, keys, foreign keys) of a model for MySQL, PostgreSQL, SQL Server or Oracle, in pages of lines (startLine, maxLines). Needs a model without validation errors. Writes no file: the text is in the result. prerequisites names the schemas and types the database must have first. Join the pages in order for the whole text.
+> Generates the DDL (CREATE TABLE, keys, foreign keys) of a model for MySQL, PostgreSQL, SQL Server, Oracle or SQLite, in pages of lines (startLine, maxLines). Needs a model without validation errors. Writes no file: the text is in the result. prerequisites names the schemas and types the database must have first. Join the pages in order for the whole text.
 
 | 필드 | 필수 | 값 |
 | --- | --- | --- |
-| `dialect` | 필수 | "mysql" / "postgresql" / "sqlserver" / "oracle" |
+| `dialect` | 필수 | "mysql" / "postgresql" / "sqlserver" / "oracle" / "sqlite" |
 | `startLine` |  | integer |
 | `maxLines` |  | integer |

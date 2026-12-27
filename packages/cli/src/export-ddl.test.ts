@@ -25,9 +25,9 @@ const EXAMPLE_DIR = join(REPO_DIR, EXAMPLE);
 const GOLDEN_DIR = join(REPO_DIR, 'packages/core/src/ddl/golden');
 
 const USAGE =
-  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle>';
+  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle|sqlite>';
 const COMMANDS_USAGE =
-  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle> | erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle|sqlite> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver|oracle|sqlite>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver|oracle|sqlite>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle> | erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 const MANIFEST = 'formatVersion: "0.1"\nid: m\nname: M\n';
 
 let bin = '';
@@ -206,6 +206,17 @@ describe('export ddl', () => {
     expect(
       result.stdout.equals(await readFile(join(GOLDEN_DIR, 'shop.oracle.sql'))),
     ).toBe(true);
+  });
+
+  test('--dialect sqlite: 0, its golden file and a note', async () => {
+    const result = await run('export', 'ddl', EXAMPLE, '--dialect=sqlite');
+    expect(result.code).toBe(0);
+    expect(
+      result.stdout.equals(await readFile(join(GOLDEN_DIR, 'shop.sqlite.sql'))),
+    ).toBe(true);
+    expect(result.stderr).toBe(
+      'note: foreign keys are checked only on a connection that has run: PRAGMA foreign_keys = ON;\n',
+    );
   });
 
   test('--dialect before the folder: the same', async () => {
