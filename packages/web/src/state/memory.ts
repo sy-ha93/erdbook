@@ -37,6 +37,8 @@ export interface RememberedState {
   rightPanelWidth?: number;
   /** Only `false` is written: the panel is open unless closed. */
   rightPanelOpen?: boolean;
+  /** As `rightPanelOpen`. */
+  leftPanelOpen?: boolean;
   /** The stopped merge the screen wrote: Git waits for the commit, not for this app. */
   mergeDone?: string;
   models: Record<string, RememberedModel>;
@@ -92,6 +94,7 @@ export function parseRememberedState(
       (v) => typeof v === 'number' && Number.isFinite(v),
     ) ||
     !isOptional(value.rightPanelOpen, (v) => typeof v === 'boolean') ||
+    !isOptional(value.leftPanelOpen, (v) => typeof v === 'boolean') ||
     !isOptional(value.mergeDone, isString) ||
     !isRecord(value.models) ||
     !Object.values(value.models).every(isRememberedModel)

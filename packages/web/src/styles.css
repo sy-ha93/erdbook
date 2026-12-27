@@ -500,7 +500,6 @@ button {
   flex: none;
   flex-direction: column;
   gap: 4px;
-  width: 300px;
   padding: 4px;
   overflow-y: auto;
   border-right: 1px solid var(--border);
@@ -649,7 +648,9 @@ button {
   flex: 1;
 }
 
-.right-panel-body[hidden] {
+.right-panel-body[hidden],
+.left-tabs[hidden],
+.left-panel-content[hidden] {
   display: none;
 }
 
@@ -668,6 +669,11 @@ button {
 }
 
 /* The closed panel: a strip with the button that opens it. */
+.left-panel[data-open='false'] {
+  align-items: center;
+  padding: 4px 0;
+}
+
 .right-panel[data-open='false'] {
   box-sizing: border-box;
   justify-content: center;
@@ -2717,7 +2723,9 @@ textarea.input {
 }
 
 .left-tabs {
+  display: flex;
   flex: none;
+  align-items: center;
   border-bottom: 1px solid var(--border);
 }
 

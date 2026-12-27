@@ -904,6 +904,8 @@ export function createController(deps: ControllerDeps): Controller {
     memory.rightPanelWidth = state.rightPanelWidth;
     if (state.rightPanelOpen) delete memory.rightPanelOpen;
     else memory.rightPanelOpen = false;
+    if (state.leftPanelOpen) delete memory.leftPanelOpen;
+    else memory.leftPanelOpen = false;
     const key = JSON.stringify([s.folder.kind, s.folder.name, memory]);
     if (key === lastMemoryKey) return;
     lastMemoryKey = key;
@@ -1318,6 +1320,7 @@ export function createController(deps: ControllerDeps): Controller {
             s.memory.rightPanelWidth ?? RIGHT_PANEL_WIDTH,
           ),
           rightPanelOpen: s.memory.rightPanelOpen ?? true,
+          leftPanelOpen: s.memory.leftPanelOpen ?? true,
         });
       });
       if (!begun) return;
