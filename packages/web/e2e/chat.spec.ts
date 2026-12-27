@@ -124,6 +124,68 @@ test.describe('AI 대화', () => {
     expect(await canUndo(page)).toBe(false);
   });
 
+  test('미리 보기 marks the proposal on the canvas, a row goes to its box, and applying ends it', async ({
+    page,
+  }) => {
+    await serve(page, LOCAL, [
+      compatibleReply('', [
+        MEMO,
+        {
+          id: 'c2',
+          name: 'update_entity',
+          input: { entity: 'customer', set: { name: '회원' } },
+        },
+      ]),
+      compatibleReply('제안했습니다.'),
+    ]);
+    await openChat(page);
+    await useLocal(page);
+    const before = await opfsTexts(page, EXAMPLE);
+    await say(page, '메모 테이블을 만들고 고객을 회원으로 바꿔 줘');
+    const preview = page.getByTestId('chat-preview');
+    await preview.click();
+    await expect(page.getByTestId('compare-band')).toContainText(
+      'AI의 제안 미리 보기',
+    );
+    await expect(page.getByTestId('compare-summary')).toContainText(
+      '엔터티 1개 추가',
+    );
+    const memo = page.getByTestId('node-memo');
+    await expect(memo).toHaveAttribute('data-change', 'added');
+    await expect(page.getByTestId('node-customer')).toHaveAttribute(
+      'data-change',
+      'modified',
+    );
+    // The chat stays beside it, and a row goes to its box.
+    await page
+      .getByTestId('chat-change-added')
+      .filter({ hasText: '메모' })
+      .click();
+    await expect(memo).toHaveClass(/selected/);
+    await expect(page.getByTestId('chat')).toBeVisible();
+    expect(await opfsTexts(page, EXAMPLE)).toEqual(before);
+
+    await preview.click();
+    await expect(memo).toHaveCount(0);
+    await expect(page.getByTestId('compare-band')).toHaveCount(0);
+
+    // A row alone turns it on.
+    await page
+      .getByTestId('chat-change-added')
+      .filter({ hasText: '메모' })
+      .click();
+    await expect(memo).toHaveAttribute('data-change', 'added');
+    await page.getByTestId('chat-apply').click();
+    await expect(page.getByTestId('chat-proposal')).toHaveCount(0);
+    await expect(page.getByTestId('compare-band')).toHaveCount(0);
+    await whenIdle(page);
+    await expect(memo).toBeVisible();
+    await expect(memo).not.toHaveAttribute('data-change');
+    expect((await opfsTexts(page, EXAMPLE))['entities/memo.yaml']).toContain(
+      'MEMO',
+    );
+  });
+
   test('a local server: the settings are remembered over a reload, the key only when asked', async ({
     page,
   }) => {

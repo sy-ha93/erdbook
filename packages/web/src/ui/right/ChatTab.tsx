@@ -1,12 +1,20 @@
 import type { PendingChange } from '@erdmaker/mcp/toolbox';
-import { useContext, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import {
+  useContext,
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import type { ChatItem } from '../../chat/chat';
 import { isConfigured } from '../../chat/settings';
 import { toolLabel } from '../../chat/tool-labels';
 import { proposedName } from '../../view/proposed-name';
 import { refusalText } from '../../view/refusal-text';
 import { ChatContext, useChat } from '../chat-context';
-import { useApp } from '../store-context';
+import { comparisonFor } from '../../view/compare';
+import { goToFirst } from '../changes/go-to-first';
+import { useApp, useAppStore } from '../store-context';
 import { ChatSettings } from './ChatSettings';
 import { focusNext } from './focus-next';
 
@@ -209,7 +217,22 @@ function ProposalCard() {
     ({ edit }) => edit.permission === 'granted' || edit.permission === 'prompt',
   );
   const model = useApp((state) => state.loaded?.model);
+  const store = useAppStore();
+  const preview = useChat((state) => state.preview);
+  const previewed = useApp((state) => state.compare?.kind === 'proposal');
+  const endCompare = useApp((state) => state.endCompare);
   if (proposal === null) return null;
+  /** To what a row changes, on the canvas; the preview is turned on for it. */
+  const goTo = (kind: string, id: string | undefined) => {
+    if (!proposal.ok || id === undefined) return undefined;
+    if (kind !== 'entity' && kind !== 'relationship') return undefined;
+    return () => {
+      preview();
+      const { revealEntity, revealRelationship } = store.getState();
+      if (kind === 'entity') revealEntity(id);
+      else revealRelationship(id);
+    };
+  };
   const nameOf = (kind: keyof typeof KINDS, id: string | undefined) =>
     id === undefined || model === undefined
       ? undefined
@@ -228,18 +251,16 @@ function ProposalCard() {
         <>
           <ul className="chat-changes">
             {proposal.changes.map(({ change, kind, id, file }) => (
-              <li
-                key={`${change} ${file}`}
-                className={`chat-change ${change}`}
-                data-testid={`chat-change-${change}`}
-              >
-                <span aria-hidden="true">{CHANGES[change].mark}</span>
-                <span className="chat-change-name" title={id}>
-                  {nameOf(kind, id) ?? id ?? file}
-                </span>
-                <span className="chat-change-kind">
-                  {KINDS[kind]} {CHANGES[change].text}
-                </span>
+              <li key={`${change} ${file}`}>
+                <ChangeRow change={change} go={goTo(kind, id)}>
+                  <span aria-hidden="true">{CHANGES[change].mark}</span>
+                  <span className="chat-change-name" title={id}>
+                    {nameOf(kind, id) ?? id ?? file}
+                  </span>
+                  <span className="chat-change-kind">
+                    {KINDS[kind]} {CHANGES[change].text}
+                  </span>
+                </ChangeRow>
               </li>
             ))}
           </ul>
@@ -270,6 +291,25 @@ function ProposalCard() {
         >
           적용
         </button>
+        {proposal.ok && (
+          <button
+            type="button"
+            className="button small"
+            data-testid="chat-preview"
+            aria-pressed={previewed}
+            onClick={() => {
+              if (previewed) return endCompare();
+              preview();
+              const { before, after } = proposal;
+              goToFirst(
+                comparisonFor(before, after, before).diff.items,
+                store.getState(),
+              );
+            }}
+          >
+            {previewed ? '그만 보기' : '미리 보기'}
+          </button>
+        )}
         <button
           type="button"
           className="button small"
@@ -283,6 +323,28 @@ function ProposalCard() {
         </button>
       </div>
     </section>
+  );
+}
+
+/** A change of the proposal; a button when the canvas can show it. */
+function ChangeRow({
+  change,
+  go,
+  children,
+}: {
+  change: PendingChange['change'];
+  go: (() => void) | undefined;
+  children: ReactNode;
+}) {
+  const props = {
+    className: `chat-change ${change}`,
+    'data-testid': `chat-change-${change}`,
+    children,
+  };
+  return go === undefined ? (
+    <div {...props} />
+  ) : (
+    <button type="button" title="캔버스에서 보기" onClick={go} {...props} />
   );
 }
 

@@ -272,6 +272,10 @@ export function comparisonOf(state: Shown): Comparison | null {
       ? null
       : comparisonFor(compare.before, model, model);
   }
+  // Of the model it was checked against: a newer one is checked in a moment.
+  if (compare.kind === 'proposal') {
+    return comparisonFor(compare.before, compare.after, compare.before);
+  }
   const file = changesets.find(({ id }) => id === compare.id);
   if (file === undefined) return null;
   const result = evaluateChangeset(model, file.id, file.text, takenFiles);
@@ -289,6 +293,9 @@ export function comparedModels(
   const { model } = loaded;
   if (compare.kind === 'version') {
     return { before: compare.before, after: model };
+  }
+  if (compare.kind === 'proposal') {
+    return { before: compare.before, after: compare.after };
   }
   const file = changesets.find(({ id }) => id === compare.id)!;
   const result = evaluateChangeset(model, file.id, file.text, takenFiles);

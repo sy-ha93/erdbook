@@ -1,4 +1,3 @@
-import type { Proposal } from '@erdmaker/mcp/toolbox';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { KeyValueStore } from '../state/kv';
 import type { AppStore } from '../state/store';
@@ -20,7 +19,11 @@ import {
   rememberSettings,
   type ChatSettings,
 } from './settings';
-import { createWorkspace, type Workspace } from './workspace';
+import {
+  createWorkspace,
+  type ShownProposal,
+  type Workspace,
+} from './workspace';
 
 /** One entry of the chat as shown. */
 export type ChatItem =
@@ -53,7 +56,7 @@ export interface ChatState {
   busy: boolean;
   /** The last turn failed and can be tried again. */
   canRetry: boolean;
-  proposal: Proposal | null;
+  proposal: ShownProposal | null;
   /** The proposal is being applied, or checked against a changed model. */
   settling: boolean;
 
@@ -74,6 +77,8 @@ export interface ChatState {
    */
   apply(): Promise<void>;
   discard(): Promise<void>;
+  /** Shows the proposal on the canvas, as a comparison; it follows what is added. */
+  preview(): void;
 }
 
 export type ChatStore = StoreApi<ChatState>;
@@ -243,13 +248,22 @@ export function createChat({ app, kv, fetch }: ChatDeps): ChatStore {
       }
     }
 
+    /** Takes the proposal as it is now, on the canvas too while it is shown there. */
+    function put(proposal: ShownProposal | null): void {
+      set({ proposal });
+      const { compare, showProposal } = app.getState();
+      if (compare?.kind === 'proposal') {
+        showProposal(proposal?.ok ? proposal : null);
+      }
+    }
+
     /** Looks at the proposal again, on the model as it is now. */
     async function refresh(signal?: AbortSignal): Promise<void> {
       if (deciding) return;
       const own = workspace;
       const proposal = await own.proposal();
       if (own !== workspace || deciding || signal?.aborted) return;
-      set({ proposal });
+      put(proposal);
     }
 
     /** Drops the turn under way and what the conversation holds. */
@@ -277,7 +291,8 @@ export function createChat({ app, kv, fetch }: ChatDeps): ChatStore {
         const had = get().items.length > 0 || get().proposal !== null;
         workspace = createWorkspace(model);
         forget();
-        set({ proposal: null, settling: false });
+        put(null);
+        set({ settling: false });
         if (had) {
           add({
             kind: 'note',
@@ -367,6 +382,11 @@ export function createChat({ app, kv, fetch }: ChatDeps): ChatStore {
         await run();
       },
 
+      preview() {
+        const { proposal } = get();
+        if (proposal?.ok) app.getState().showProposal(proposal);
+      },
+
       stop: () => turn?.abort(),
       startOver() {
         forget();
@@ -380,6 +400,8 @@ export function createChat({ app, kv, fetch }: ChatDeps): ChatStore {
         const own = workspace;
         deciding = true;
         set({ settling: true });
+        // Edits are not taken while comparing.
+        app.getState().showProposal(null);
         try {
           const result = await app
             .getState()
@@ -396,7 +418,7 @@ export function createChat({ app, kv, fetch }: ChatDeps): ChatStore {
           await own.discard();
           if (own !== workspace) return;
           events.push('applied');
-          set({ proposal: null });
+          put(null);
           add({
             kind: 'note',
             tone: 'info',
@@ -421,7 +443,7 @@ export function createChat({ app, kv, fetch }: ChatDeps): ChatStore {
           await own.discard();
           if (own !== workspace) return;
           events.push('discarded');
-          set({ proposal: null });
+          put(null);
           add({ kind: 'note', tone: 'info', text: '제안을 버렸습니다.' });
         } finally {
           deciding = false;

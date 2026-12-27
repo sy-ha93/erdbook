@@ -55,7 +55,13 @@ export interface ToolboxResult {
 
 /** The edits proposed so far, checked against the model as it is now. */
 export type Proposal =
-  | { ok: true; commands: readonly unknown[]; changes: PendingChange[] }
+  | {
+      ok: true;
+      commands: readonly unknown[];
+      changes: PendingChange[];
+      /** The model with them on it. */
+      after: ReadonlyModel;
+    }
   /** They no longer run on the model. */
   | { ok: false; message: string };
 
@@ -162,6 +168,7 @@ export function createToolbox(options: ToolboxOptions): Toolbox {
             ok: true,
             commands: run.pending.changeset.commands,
             changes: pendingChanges(run.before, run.after),
+            after: run.after,
           };
         } catch (error) {
           return {

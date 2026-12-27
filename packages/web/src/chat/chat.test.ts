@@ -9,6 +9,7 @@ import {
   streamed,
   type FakeCall,
 } from '../testing/llm';
+import { comparisonOf } from '../view/compare';
 import { createChat, MAX_REPLIES } from './chat';
 import {
   CHAT_KEY,
@@ -194,6 +195,84 @@ describe('대화', () => {
     expect(s.h.controller.commands()).toHaveLength(before);
     await s.h.store.getState().undo();
     await expect.poll(() => s.chat.getState().proposal?.ok).toBe(true);
+  });
+
+  test('the preview shows the proposal on the canvas, follows it and the model, and ends with it', async () => {
+    const s = await start(
+      reply('', [create('a1')]),
+      reply('a'),
+      reply('', [create('b1')]),
+      reply('b'),
+      reply('', [create('c1')]),
+      reply('c'),
+    );
+    const { getState } = s.h.store;
+    const shown = () =>
+      comparisonOf(getState())?.diff.items.map(
+        ({ change, kind, id }) => `${change} ${kind} ${id}`,
+      );
+    s.chat.getState().preview();
+    expect(getState().compare).toBeNull();
+    await s.say('a');
+    expect(getState().compare).toBeNull();
+    s.chat.getState().preview();
+    // Nothing else differs between the tools' copy and the model on screen.
+    expect(shown()).toEqual(['added entity a1']);
+    expect(has(s, 'a1')).toBe(false);
+    const edit = { type: 'entity.create', id: 'mine', name: 'mine' };
+    expect((await getState().execute(edit)).ok).toBe(false);
+
+    await s.say('b');
+    expect(shown()).toEqual(['added entity a1', 'added entity b1']);
+    getState().select({ entity: 'b1' });
+    await s.chat.getState().discard();
+    expect(getState().compare).toBeNull();
+    expect(getState().selection).toBeNull();
+
+    await s.say('c');
+    s.chat.getState().preview();
+    await s.chat.getState().apply();
+    await s.idle();
+    expect(getState().compare).toBeNull();
+    expect(has(s, 'c1')).toBe(true);
+    expect((await getState().execute(edit)).ok).toBe(true);
+  });
+
+  test('a preview follows a change outside, and ends when the proposal no longer fits', async () => {
+    const s = await start(reply('', [create('memo')]), reply('a'));
+    await s.say('a');
+    s.chat.getState().preview();
+    const { getState } = s.h.store;
+    const items = () =>
+      comparisonOf(getState())?.diff.items.map(({ id }) => id);
+    const loaded = getState().loaded!;
+    const file = (id: string) => ({
+      ...loaded.model.entities[0]!,
+      file: `entities/${id}.yaml`,
+      data: { ...loaded.model.entities[0]!.data, id },
+    });
+    const reload = (id: string) =>
+      s.h.store.setState({
+        loaded: {
+          ...loaded,
+          model: {
+            ...loaded.model,
+            entities: [...loaded.model.entities, file(id)],
+          },
+        },
+      });
+    reload('other');
+    // Until it is checked again the one before is shown, whole.
+    expect(items()).toEqual(['memo']);
+    await s.idle();
+    expect(items()).toEqual(['memo']);
+    expect(getState().compare).toMatchObject({
+      before: getState().loaded!.model,
+    });
+    reload('memo');
+    await s.idle();
+    expect(s.chat.getState().proposal?.ok).toBe(false);
+    expect(getState().compare).toBeNull();
   });
 
   test('nothing is sent while a proposal is being applied, so no edit goes missing', async () => {
