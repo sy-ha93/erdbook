@@ -15,7 +15,7 @@ import {
   slugify,
   validateProject,
   writeModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   codeOf,
   ddlIssueLine,
@@ -35,16 +35,16 @@ import { openSides } from './sides.js';
 
 /** The usage of the commands of F15 and `export alter`. */
 export const DOCUMENT_USAGE = {
-  dbml: 'Usage: erdmaker export dbml <dir> [--dialect <mysql|postgresql>]',
+  dbml: 'Usage: erdbook export dbml <dir> [--dialect <mysql|postgresql>]',
   mermaid:
-    'Usage: erdmaker export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>]',
-  docs: 'Usage: erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>]',
-  template: 'Usage: erdmaker export template --out <file.xlsx>',
-  alter: 'Usage: erdmaker export alter <a> [<b>] --dialect <mysql|postgresql>',
+    'Usage: erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>]',
+  docs: 'Usage: erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>]',
+  template: 'Usage: erdbook export template --out <file.xlsx>',
+  alter: 'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql>',
 } as const;
 export type DocumentKind = keyof typeof DOCUMENT_USAGE;
 export const IMPORT_DBML_USAGE =
-  'Usage: erdmaker import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas]';
+  'Usage: erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas]';
 
 export const isDocument = (kind: string | undefined): kind is DocumentKind =>
   kind !== undefined && Object.hasOwn(DOCUMENT_USAGE, kind);
@@ -199,7 +199,7 @@ function today(): string {
 }
 
 /**
- * `erdmaker export alter <a> [<b>]` (`docs/specs/ddl-alter.md`): the draft
+ * `erdbook export alter <a> [<b>]` (`docs/specs/ddl-alter.md`): the draft
  * that makes a database of `a` one of `b` (the current folder when absent),
  * each a folder or a version Git has, as `diff` reads them. The draft goes to
  * stdout and its warnings to stderr; nothing is run.

@@ -44,7 +44,7 @@ describe('AC-16·AC-09 시작 화면', () => {
     setUp();
     expect(screen.getByTestId('screen-start')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'erdmaker',
+      'erdbook',
     );
     expect(screen.getByTestId('open-folder').textContent).toBe('폴더 열기');
     expect(screen.getByTestId('open-example').textContent).toBe(

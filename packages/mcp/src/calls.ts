@@ -1,4 +1,4 @@
-import type { FileSystemAdapter } from '@erdmaker/core';
+import type { FileSystemAdapter } from '@erdbook/core';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import {
   guardAdapter,

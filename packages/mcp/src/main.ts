@@ -1,17 +1,17 @@
 import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import type { FileSystemAdapter } from '@erdmaker/core';
-import { createNodeFileSystem } from '@erdmaker/core/node';
+import type { FileSystemAdapter } from '@erdbook/core';
+import { createNodeFileSystem } from '@erdbook/core/node';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { createServer } from './server.js';
 import { describeError, oneLine } from './text.js';
 
-// The entry module of `erdmaker-mcp` (FR-01): the one place that touches
+// The entry module of `erdbook-mcp` (FR-01): the one place that touches
 // the process, the Node adapter and the stdio transport.
 
 /** The usage line (FR-01). */
-export const USAGE = 'Usage: erdmaker-mcp [<dir>] [--auto-apply]';
+export const USAGE = 'Usage: erdbook-mcp [<dir>] [--auto-apply]';
 
 const AUTO_APPLY = '--auto-apply';
 
@@ -105,7 +105,7 @@ async function folderProblem(
 }
 
 /**
- * `erdmaker-mcp [<dir>] [--auto-apply]` (FR-01): a start failure is one
+ * `erdbook-mcp [<dir>] [--auto-apply]` (FR-01): a start failure is one
  * stderr line and exit 2; otherwise the start line, one server object, and
  * the stdio connection, whose factory may be called more than once. The
  * process ends with 0 when stdin closes; an unexpected error is one
@@ -136,7 +136,7 @@ export async function main(
     const dir = resolve(start.dir);
     deps.onCrash(fail);
     writeError(
-      `erdmaker-mcp: serving ${dir} (auto-apply ${start.autoApply ? 'on' : 'off'})`,
+      `erdbook-mcp: serving ${dir} (auto-apply ${start.autoApply ? 'on' : 'off'})`,
     );
     const server = createServer({
       fs: deps.fileSystem(dir),

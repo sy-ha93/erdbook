@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { filteredEntities, type SchemaFilter } from './filter';
 
 type Area = ReadonlyModel['subjectAreas'][number]['data'];

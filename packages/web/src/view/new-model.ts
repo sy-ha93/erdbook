@@ -1,4 +1,4 @@
-import { slugify, type ReadonlyModel } from '@erdmaker/core';
+import { slugify, type ReadonlyModel } from '@erdbook/core';
 
 /** An empty model named `name`, for `dbms` when one is chosen: what `model.yaml` alone holds. */
 export function newModel(name: string, dbms: string): ReadonlyModel {

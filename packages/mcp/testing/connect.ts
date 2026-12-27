@@ -1,4 +1,4 @@
-import type { FileSystemAdapter } from '@erdmaker/core';
+import type { FileSystemAdapter } from '@erdbook/core';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { createServer, type ServerOptions } from '../src/index.js';

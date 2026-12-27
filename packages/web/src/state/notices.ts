@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import type { StoppedKind } from '../fs/git';
 import { normalizeSegments } from '../fs/path';
 

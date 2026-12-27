@@ -270,7 +270,7 @@ search-path   := SET search_path (= | TO) (DEFAULT | 항목 {"," 항목})   ← 
   | `product_tag_tag`             | 식별   | `tag` → `product_tag`             |                       | `parentDelete: cascade`                            |
 
 - **주제영역 1개**: `all`(`전체`), 엔터티 10개. `areaGroups`와 `schemas`가 없다. **파일 25개**: `model.yaml`, 엔터티 10, 관계 12, `subject-areas/all.yaml`, `layouts/all.json`.
-- 이 모델을 내보낸 글이 기준 DDL과 바이트까지 같다(PostgreSQL 6,560바이트, MySQL 4,767바이트).
+- 이 모델을 내보낸 글이 기준 DDL과 바이트까지 같다(PostgreSQL 6,559바이트, MySQL 4,766바이트).
 - **덤프 표본**: `mysqldump`의 글(68문장: 읽는다 20, 조용히 48)은 위와 파일이 바이트까지 같다. `pg_dump`의 글(106문장: 읽는다 81, 조용히 25)은 엔터티마다 `physical.schema: public`, `model.yaml`에 `schemas: [{ name: public }]`가 더해진 것만 다르다(단위가 하나라 `areaGroups`는 없다).
 
 `model.yaml`(PostgreSQL)과 `layouts/all.json`. `formatVersion`의 따옴표는 **큰따옴표**다(`serializeModel`과 예제 모델이 내는 글 그대로다. 이 블록은 서식 도구가 작은따옴표로 바꾸지 않게 `prettier-ignore`로 묶어 둔다):

@@ -1,4 +1,4 @@
-import type { Command, ReadonlyModel } from '@erdmaker/core';
+import type { Command, ReadonlyModel } from '@erdbook/core';
 import {
   Fragment,
   useId,

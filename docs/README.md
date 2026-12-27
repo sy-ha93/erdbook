@@ -23,7 +23,7 @@
 | [dictionary.md](./manual/dictionary.md) | 표준 담당자 | 단어·용어·도메인, 사전 파일, 엑셀·CSV로 주고받기, 준수 검사 |
 | [developer.md](./manual/developer.md) | 명령줄과 CI로 쓰는 개발자 | 설치, 새 모델, 검증, DDL과 `ALTER`, 엑셀 정의서, CI의 PR 보고서, Git의 비교와 병합 |
 | [ai.md](./manual/ai.md) | AI로 설계하는 사람 | AI 탭, MCP 연결, 개인정보와 비용 |
-| [contributor.md](./manual/contributor.md) | erdmaker를 고치는 사람 | 환경, 고칠 자리, 관문, 병합 |
+| [contributor.md](./manual/contributor.md) | erdbook을 고치는 사람 | 환경, 고칠 자리, 관문, 병합 |
 
 ## 3. 설계
 

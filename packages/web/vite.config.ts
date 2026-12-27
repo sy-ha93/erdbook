@@ -16,7 +16,7 @@ const EXAMPLE_FILE = 'example-shop.json';
 /** Serves `example-shop.json` in development and writes it into the build. */
 function example(): Plugin {
   return {
-    name: 'erdmaker-example',
+    name: 'erdbook-example',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         if (request.url?.split('?')[0]?.endsWith(`/${EXAMPLE_FILE}`)) {
@@ -41,7 +41,7 @@ function example(): Plugin {
 function viewer(): Plugin {
   const file = 'viewer.js';
   return {
-    name: 'erdmaker-viewer',
+    name: 'erdbook-viewer',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         if (!request.url?.split('?')[0]?.endsWith(`/${file}`)) return next();
@@ -65,7 +65,7 @@ function viewer(): Plugin {
 function serviceWorker(): Plugin {
   let outDir = '';
   return {
-    name: 'erdmaker-sw',
+    name: 'erdbook-sw',
     apply: 'build',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);

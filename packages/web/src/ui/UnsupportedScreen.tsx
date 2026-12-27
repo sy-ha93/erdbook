@@ -3,7 +3,7 @@ export function UnsupportedScreen() {
   return (
     <main className="start-screen" data-testid="screen-unsupported">
       <div className="card start-card">
-        <h1 className="start-title">erdmaker</h1>
+        <h1 className="start-title">erdbook</h1>
         <p className="start-lead">
           폴더를 직접 여는 기능은 데스크톱 Chrome과 Edge(122 이상)에서만 됩니다
         </p>

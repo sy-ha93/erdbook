@@ -1,4 +1,4 @@
-import { createMemoryFileSystem, type FileSystemAdapter } from '@erdmaker/core';
+import { createMemoryFileSystem, type FileSystemAdapter } from '@erdbook/core';
 import type { ReadAccess } from '../fs/open';
 import type { WriteAccess } from '../fs/permission';
 import type { RootState } from '../fs/probe';

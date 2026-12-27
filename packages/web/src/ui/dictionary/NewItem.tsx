@@ -1,8 +1,4 @@
-import {
-  decomposeTerm,
-  type Command,
-  type ReadonlyModel,
-} from '@erdmaker/core';
+import { decomposeTerm, type Command, type ReadonlyModel } from '@erdbook/core';
 import { useRef, useState, type FormEvent } from 'react';
 import {
   DOMAIN_TYPE_ERROR,

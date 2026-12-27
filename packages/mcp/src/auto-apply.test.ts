@@ -1,4 +1,4 @@
-import { createEditor, loadModel } from '@erdmaker/core';
+import { createEditor, loadModel } from '@erdbook/core';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { SaveRefused, saveModel } from './changeset/index.js';
 import { serve, type Connected } from '../testing/connect.js';
@@ -19,8 +19,8 @@ const KEYS = [
   'result',
 ];
 
-const hasErdmaker = (files: Record<string, string>) =>
-  Object.keys(files).some((path) => path.startsWith('.erdmaker/'));
+const hasErdbook = (files: Record<string, string>) =>
+  Object.keys(files).some((path) => path.startsWith('.erdbook/'));
 
 describe('AC-06 자동 적용', () => {
   let open: Connected[] = [];
@@ -35,7 +35,7 @@ describe('AC-06 자동 적용', () => {
     open = [];
   });
 
-  test('create_entity with one key attribute writes the entity file and no .erdmaker/', async () => {
+  test('create_entity with one key attribute writes the entity file and no .erdbook/', async () => {
     const c = await start();
     const result = await c.call('create_entity', {
       name: '배송',
@@ -101,7 +101,7 @@ describe('AC-06 자동 적용', () => {
     expect(c.fs.calls.filter((call) => call.startsWith('writeText'))).toEqual([
       'writeText entities/delivery.yaml',
     ]);
-    expect(hasErdmaker(await readAll(c.fs))).toBe(false);
+    expect(hasErdbook(await readAll(c.fs))).toBe(false);
   });
 
   test('add_attribute: the keys of an applied result', async () => {
@@ -174,7 +174,7 @@ describe('AC-06 자동 적용', () => {
     const after = await readAll(c.fs);
     expect(after[changesetFile('hand')]).toBe(files[changesetFile('hand')]);
     expect(
-      Object.keys(after).filter((path) => path.startsWith('.erdmaker/')),
+      Object.keys(after).filter((path) => path.startsWith('.erdbook/')),
     ).toEqual([changesetFile('hand')]);
     expect(after['entities/tag.yaml']).toContain('name: 꼬리표');
   });
@@ -253,7 +253,7 @@ describe('AC-06 자동 적용', () => {
       },
     ]);
     expect(done.written).toEqual(['entities/delivery.yaml']);
-    expect(hasErdmaker(await readAll(c.fs))).toBe(false);
+    expect(hasErdbook(await readAll(c.fs))).toBe(false);
   });
 });
 
@@ -309,7 +309,7 @@ describe('자동 적용: 6단계 리뷰', () => {
       expect(fs.counts.writeText).toBe(0);
       const files = await readAll(fs);
       expect(files[STRAY]).toBe(STRAY_TEXT);
-      expect(hasErdmaker(files)).toBe(false);
+      expect(hasErdbook(files)).toBe(false);
     } finally {
       await c.close();
     }

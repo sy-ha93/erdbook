@@ -27,7 +27,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 let root = '';
 
 beforeAll(async () => {
-  root = await fsp.mkdtemp(join(tmpdir(), 'erdmaker-node-fs-vanishing-'));
+  root = await fsp.mkdtemp(join(tmpdir(), 'erdbook-node-fs-vanishing-'));
   const racing = join(root, 'racing');
   await fsp.mkdir(join(racing, 'folder'), { recursive: true });
   await fsp.writeFile(join(racing, 'a.yaml'), 'x', 'utf8');

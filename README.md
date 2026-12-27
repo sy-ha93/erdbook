@@ -1,4 +1,4 @@
-# erdmaker
+# erdbook
 
 I can't find an ERD creation tool that I really like. Let's just make one.
 
@@ -19,7 +19,7 @@ pnpm --filter web dev      # http://localhost:4310, Chrome이나 Edge
 | 단어사전과 표준 관리 | [표준 담당자](docs/manual/dictionary.md) |
 | 명령줄, CI, Git      | [개발자](docs/manual/developer.md)       |
 | AI로 설계하기        | [AI 사용](docs/manual/ai.md)             |
-| erdmaker 고치기      | [기여자](docs/manual/contributor.md)     |
+| erdbook 고치기       | [기여자](docs/manual/contributor.md)     |
 
 지금 어디까지 됐는지는 [상태 문서](docs/status.md), 나머지는 [문서 목록](docs/README.md)에 있다.
 

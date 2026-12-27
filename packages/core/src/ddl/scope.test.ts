@@ -208,7 +208,7 @@ describe('범위와 순서', () => {
       ],
     });
     expect(exportDdl(model, custom).text).toBe(
-      '-- erdmaker DDL export\n-- model: m\n-- dialect: postgresql\n\nT - Z;\n\nT a U;\n\nT b T;\n',
+      '-- erdbook DDL export\n-- model: m\n-- dialect: postgresql\n\nT - Z;\n\nT a U;\n\nT b T;\n',
     );
   });
 
@@ -555,7 +555,7 @@ describe('범위와 순서', () => {
   test('an empty model and a model whose entities are all logical: the three header lines', () => {
     const empty = ddlModel({ id: 'shop' });
     expect(exportDdl(empty, ddlDialects.mysql)).toEqual({
-      text: '-- erdmaker DDL export\n-- model: shop\n-- dialect: mysql\n',
+      text: '-- erdbook DDL export\n-- model: shop\n-- dialect: mysql\n',
       issues: [],
       counts: ZERO,
     });
@@ -563,7 +563,7 @@ describe('범위와 순서', () => {
       entities: [table('t', [typed('a', integer)], { scope: 'logical' })],
     });
     expect(exportDdl(logical, ddlDialects.postgresql)).toEqual({
-      text: '-- erdmaker DDL export\n-- model: m\n-- dialect: postgresql\n',
+      text: '-- erdbook DDL export\n-- model: m\n-- dialect: postgresql\n',
       issues: [],
       counts: ZERO,
     });
@@ -582,7 +582,7 @@ describe('범위와 순서', () => {
       ],
     });
     expect(exportDdl(model, custom)).toEqual({
-      text: '-- erdmaker DDL export\n-- model: m\n-- dialect: mine\n\nA t;\nB\nt;\n\nA u;\nB\nu;\n',
+      text: '-- erdbook DDL export\n-- model: m\n-- dialect: mine\n\nA t;\nB\nt;\n\nA u;\nB\nu;\n',
       issues: [],
       counts: { ...ZERO, tables: 2, columns: 2 },
     });
@@ -603,7 +603,7 @@ describe('범위와 순서', () => {
     const lines = (dialect: 'postgresql' | 'mysql') =>
       exportDdl(model, ddlDialects[dialect]).text.split('\n');
     expect(lines('postgresql').slice(0, 7)).toEqual([
-      '-- erdmaker DDL export',
+      '-- erdbook DDL export',
       '-- model: m',
       '-- dialect: postgresql',
       '',

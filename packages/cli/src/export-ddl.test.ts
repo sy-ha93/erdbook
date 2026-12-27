@@ -12,8 +12,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { type DdlIssue, loadModel } from '@erdmaker/core';
-import { createNodeFileSystem } from '@erdmaker/core/node';
+import { type DdlIssue, loadModel } from '@erdbook/core';
+import { createNodeFileSystem } from '@erdbook/core/node';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { ddlIssueLine } from './main.js';
 
@@ -25,9 +25,9 @@ const EXAMPLE_DIR = join(REPO_DIR, EXAMPLE);
 const GOLDEN_DIR = join(REPO_DIR, 'packages/core/src/ddl/golden');
 
 const USAGE =
-  'Usage: erdmaker export ddl <dir> --dialect <mysql|postgresql|sqlserver>';
+  'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver>';
 const COMMANDS_USAGE =
-  'Usage: erdmaker <validate|check-naming> <dir> | erdmaker export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdmaker export dbml <dir> [--dialect <mysql|postgresql>] | erdmaker export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export template --out <file.xlsx> | erdmaker export alter <a> [<b>] --dialect <mysql|postgresql> | erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdmaker import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdmaker diff <a> [<b>] | erdmaker report <a> [<b>] [--dialect <mysql|postgresql>] | erdmaker merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql> | erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 const MANIFEST = 'formatVersion: "0.1"\nid: m\nname: M\n';
 
 let bin = '';
@@ -38,9 +38,9 @@ let goldenMysql = Buffer.alloc(0);
 beforeAll(async () => {
   const manifest = JSON.parse(
     await readFile(join(PACKAGE_DIR, 'package.json'), 'utf8'),
-  ) as { bin: { erdmaker: string } };
-  bin = join(PACKAGE_DIR, manifest.bin.erdmaker);
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-export-'));
+  ) as { bin: { erdbook: string } };
+  bin = join(PACKAGE_DIR, manifest.bin.erdbook);
+  base = await mkdtemp(join(tmpdir(), 'erdbook-export-'));
   goldenPostgresql = await readFile(join(GOLDEN_DIR, 'shop.postgresql.sql'));
   goldenMysql = await readFile(join(GOLDEN_DIR, 'shop.mysql.sql'));
 });
@@ -230,7 +230,7 @@ describe('export ddl', () => {
     expect(result.code).toBe(0);
     expect(result.stderr).toBe('');
     expect(result.stdout.toString('utf8')).toBe(
-      '-- erdmaker DDL export\n' +
+      '-- erdbook DDL export\n' +
         '-- model: m\n' +
         '-- dialect: postgresql\n' +
         '\n' +
@@ -551,7 +551,7 @@ describe('export ddl', () => {
   ])('%s: 2 and the usage of each kind of export', async (_name, args) => {
     const { code, stdout, stderr } = await runText(...args);
     expect({ code, stdout }).toEqual({ code: 2, stdout: '' });
-    expect(stderr.startsWith(`${USAGE} | erdmaker export dbml `)).toBe(true);
+    expect(stderr.startsWith(`${USAGE} | erdbook export dbml `)).toBe(true);
   });
 
   test.each([
@@ -602,17 +602,17 @@ describe('export ddl', () => {
     [
       'validate with two folders: its own usage as before',
       ['validate', 'a', 'b'],
-      'Usage: erdmaker validate <dir>\n',
+      'Usage: erdbook validate <dir>\n',
     ],
     [
       'validate with --dialect: its own usage as before',
       ['validate', 'a', '--dialect', 'mysql'],
-      'Usage: erdmaker validate <dir>\n',
+      'Usage: erdbook validate <dir>\n',
     ],
     [
       'check-naming without a folder: its own usage as before',
       ['check-naming'],
-      'Usage: erdmaker check-naming <dir>\n',
+      'Usage: erdbook check-naming <dir>\n',
     ],
   ])('%s: 2 and the line', async (_name, args, stderr) => {
     expect(await runText(...args)).toEqual({ code: 2, stdout: '', stderr });
@@ -764,6 +764,6 @@ describe('what the database must have first (U-05), and --help (U-25)', () => {
     const result = await run('--help');
     expect(result.code).toBe(0);
     expect(result.stderr).toBe('');
-    expect(result.stdout.toString()).toContain('  erdmaker validate <dir>\n');
+    expect(result.stdout.toString()).toContain('  erdbook validate <dir>\n');
   });
 });

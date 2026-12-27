@@ -4,7 +4,7 @@ import {
   loadModel,
   validateModel,
   type FileSystemAdapter,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import { serve, type Connected } from '../testing/connect.js';
 import {

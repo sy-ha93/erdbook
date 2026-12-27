@@ -1,4 +1,4 @@
-import { checkNaming, loadModel } from '@erdmaker/core';
+import { checkNaming, loadModel } from '@erdbook/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import { serve, type Connected } from '../testing/connect.js';
 import {
@@ -98,7 +98,7 @@ describe('check_naming', () => {
     open = [];
   });
 
-  test('appendix B.4: the example gives the numbers of erdmaker check-naming', async () => {
+  test('appendix B.4: the example gives the numbers of erdbook check-naming', async () => {
     const c = await start(exampleCopy());
     const result = await c.call('check_naming', {});
     expect(result.isError).toBe(false);

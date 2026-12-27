@@ -1,4 +1,4 @@
-import type { ToolName } from '@erdmaker/mcp/toolbox';
+import type { ToolName } from '@erdbook/mcp/toolbox';
 
 const LABELS: Partial<Record<ToolName, string>> = {
   list_entities: '엔터티 목록 보기',

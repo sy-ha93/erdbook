@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { useEffect, useRef, useState } from 'react';
 import { layoutGraph, type Graph, type Places } from '../layout/graph';
 import { runInWorker, type ArrangeRunner } from '../layout/run';

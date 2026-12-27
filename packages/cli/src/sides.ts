@@ -1,5 +1,5 @@
 import { stat } from 'node:fs/promises';
-import type { FileSystemAdapter } from '@erdmaker/core';
+import type { FileSystemAdapter } from '@erdbook/core';
 import { codeOf, describeError } from './common.js';
 import { openGitVersion } from './git.js';
 

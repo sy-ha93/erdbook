@@ -69,7 +69,7 @@ async function exampleFiles(): Promise<Record<string, string>> {
 let base = '';
 
 beforeAll(async () => {
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-bundle-'));
+  base = await mkdtemp(join(tmpdir(), 'erdbook-bundle-'));
 });
 
 afterAll(async () => {

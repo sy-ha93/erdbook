@@ -1,4 +1,4 @@
-import type { Command, ReadonlyModel } from '@erdmaker/core';
+import type { Command, ReadonlyModel } from '@erdbook/core';
 import { droppedTypes, NAME_EMPTY, type FieldEdit } from './edit-commands';
 import { parseTypeText } from './type-text';
 import { logicalTypeText } from './types';

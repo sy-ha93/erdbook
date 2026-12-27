@@ -102,7 +102,7 @@ function fakeFactory(options: FakeOptions = {}) {
 }
 
 describe('IndexedDB의 기억', () => {
-  test('keeps values in the store kv of the database erdmaker version 1, opened once', async () => {
+  test('keeps values in the store kv of the database erdbook version 1, opened once', async () => {
     const fake = fakeFactory();
     const kv = createIdbKeyValueStore(fake.factory);
     await expect(kv.get('folder')).resolves.toBeUndefined();
@@ -111,7 +111,7 @@ describe('IndexedDB의 기억', () => {
       kind: 'opfs',
       name: 'example-shop',
     });
-    expect(fake.log).toEqual(['open erdmaker 1', 'create kv']);
+    expect(fake.log).toEqual(['open erdbook 1', 'create kv']);
   });
 
   test.each<[string, Parameters<typeof createIdbKeyValueStore>[0]]>([

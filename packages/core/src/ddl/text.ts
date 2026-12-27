@@ -26,7 +26,7 @@ export function cite(text: string): string {
 
 /** The three lines of the header (FR-09), each with its line feed. */
 export const header = (modelId: string, dialectId: string): string =>
-  `-- erdmaker DDL export\n-- model: ${modelId}\n-- dialect: ${dialectId}\n`;
+  `-- erdbook DDL export\n-- model: ${modelId}\n-- dialect: ${dialectId}\n`;
 
 /** `<객체>` of FR-08 for an entity. */
 export const entityObject = (entity: string): string =>

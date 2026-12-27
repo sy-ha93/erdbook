@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { commandSchemas } from '@erdmaker/core';
+import { commandSchemas } from '@erdbook/core';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
@@ -30,7 +30,7 @@ describe('패키지', () => {
 
   test('has exactly the dependencies of FR-01', () => {
     expect(pkg.dependencies).toEqual({
-      '@erdmaker/core': 'workspace:*',
+      '@erdbook/core': 'workspace:*',
       '@modelcontextprotocol/server': '^2.4.0',
       ajv: '^8.20.0',
     });
@@ -45,8 +45,8 @@ describe('패키지', () => {
     expect(pkg.type).toBe('module');
   });
 
-  test('has the bin erdmaker-mcp at dist/bin.js (FR-01)', () => {
-    expect(pkg.bin).toEqual({ 'erdmaker-mcp': 'dist/bin.js' });
+  test('has the bin erdbook-mcp at dist/bin.js (FR-01)', () => {
+    expect(pkg.bin).toEqual({ 'erdbook-mcp': 'dist/bin.js' });
   });
 
   test('compiles a command schema with Ajv2020 without writing to the console', () => {

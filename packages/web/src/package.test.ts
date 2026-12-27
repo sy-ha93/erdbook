@@ -14,8 +14,8 @@ describe('패키지', () => {
   test('dependencies are the core, the MCP tools, the four FR-01 libraries, the Claude SDK, ELK and the Git reader with its Buffer', () => {
     expect(web.dependencies).toEqual({
       '@anthropic-ai/sdk': '^1.25.0',
-      '@erdmaker/core': 'workspace:*',
-      '@erdmaker/mcp': 'workspace:*',
+      '@erdbook/core': 'workspace:*',
+      '@erdbook/mcp': 'workspace:*',
       '@xyflow/react': '^13.0.3',
       buffer: '^6.0.3',
       elkjs: '^0.12.2',
@@ -48,7 +48,7 @@ describe('패키지', () => {
   });
 
   test('the package is private, Apache-2.0 and an ES module', () => {
-    expect(web.name).toBe('@erdmaker/web');
+    expect(web.name).toBe('@erdbook/web');
     expect(web.private).toBe(true);
     expect(web.license).toBe('Apache-2.0');
     expect(web.type).toBe('module');

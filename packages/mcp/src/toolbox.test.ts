@@ -6,7 +6,7 @@ import {
   createMemoryFileSystem,
   loadModel,
   type FileSystemAdapter,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
 import { createToolbox, type Toolbox } from './toolbox.js';
@@ -158,6 +158,6 @@ describe('도구 상자 (화면의 AI 대화)', () => {
       }
     };
     visit('toolbox.ts');
-    expect([...outside].sort()).toEqual(['@erdmaker/core', 'ajv/dist/2020.js']);
+    expect([...outside].sort()).toEqual(['@erdbook/core', 'ajv/dist/2020.js']);
   });
 });

@@ -1,10 +1,5 @@
-import type {
-  DiffField,
-  MergeItem,
-  MergeNote,
-  MergePlan,
-} from '@erdmaker/core';
-import { withNeeds } from '@erdmaker/core';
+import type { DiffField, MergeItem, MergeNote, MergePlan } from '@erdbook/core';
+import { withNeeds } from '@erdbook/core';
 
 /** What the merge dialog says and chooses (`docs/specs/ddl-merge.md` FR-04). */
 

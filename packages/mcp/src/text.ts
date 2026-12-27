@@ -1,4 +1,4 @@
-import type { DdlIssue, Issue } from '@erdmaker/core';
+import type { DdlIssue, Issue } from '@erdbook/core';
 
 // `oneLine`, `MAX_MESSAGE` and `describeError` are copied from
 // `packages/cli/src/main.ts` (the server may not import the CLI, FR-13 1);

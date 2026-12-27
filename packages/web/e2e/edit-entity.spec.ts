@@ -16,7 +16,7 @@ import { toNumbers } from './support/opfs';
 import { validateFiles, validateOpfs } from './support/validate';
 import { refusalText } from '../src/view/refusal-text';
 
-/** What `erdmaker validate` says of the example with `delivery` added (F10 AC-01). */
+/** What `erdbook validate` says of the example with `delivery` added (F10 AC-01). */
 const OK_WITH_DELIVERY =
   'OK: 11 entities, 11 relationships, 1 subtype clusters, 3 subject areas, 2 layouts, 5 words, 4 terms, 8 domains\n';
 

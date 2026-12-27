@@ -3,7 +3,7 @@ import {
   createMemoryFileSystem,
   listReservedFiles,
   loadModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   ACTIONS,

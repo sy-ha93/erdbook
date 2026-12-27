@@ -478,7 +478,7 @@ describe('기준 DDL 가져오기', () => {
         Buffer.from(exported.text, 'utf8').equals(Buffer.from(text, 'utf8')),
       ).toBe(true);
       expect(Buffer.byteLength(exported.text, 'utf8')).toBe(
-        dialect === 'postgresql' ? 6560 : 4767,
+        dialect === 'postgresql' ? 6559 : 4766,
       );
     },
   );

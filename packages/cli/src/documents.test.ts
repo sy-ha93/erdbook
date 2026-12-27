@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { createNodeFileSystem } from '@erdmaker/core/node';
+import { createNodeFileSystem } from '@erdbook/core/node';
 import { main } from './main.js';
 
 /** F15 (`docs/specs/export-docs.md`): the commands over the core's functions. */
@@ -22,7 +22,7 @@ const SHOP = fileURLToPath(
 );
 let base = '';
 beforeAll(async () => {
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-documents-'));
+  base = await mkdtemp(join(tmpdir(), 'erdbook-documents-'));
 });
 afterAll(() => rm(base, { recursive: true, force: true }));
 
@@ -122,26 +122,26 @@ test('docs: a template that is none is told and nothing is written', async () =>
 });
 
 test.each([
-  [['export', 'dbml'], /^Usage: erdmaker export dbml /],
-  [['export', 'dbml', SHOP, '--out', 'x'], /^Usage: erdmaker export dbml /],
+  [['export', 'dbml'], /^Usage: erdbook export dbml /],
+  [['export', 'dbml', SHOP, '--out', 'x'], /^Usage: erdbook export dbml /],
   [
     ['export', 'dbml', SHOP, '--dialect', 'oracle'],
     /^Unknown dialect: oracle\. Usage/,
   ],
   [['export', 'mermaid', SHOP, '--names=both'], /^Unknown names: both\. Usage/],
-  [['export', 'docs', SHOP], /^Usage: erdmaker export docs /],
+  [['export', 'docs', SHOP], /^Usage: erdbook export docs /],
   [
     ['export', 'docs', SHOP, '--out', 'a', '--out', 'b'],
-    /^Usage: erdmaker export docs /,
+    /^Usage: erdbook export docs /,
   ],
   [
     ['export', 'docs', SHOP, '--out', 'a', '--template', '/no/such'],
     /^Not a file: \/no\/such$/,
   ],
   [['export', 'docs', SHOP, '--out', '/no/such/a.xlsx'], /^Cannot write /],
-  [['export', 'template'], /^Usage: erdmaker export template /],
+  [['export', 'template'], /^Usage: erdbook export template /],
   [['export', 'mermaid', '/no/such'], /^Not a folder: /],
-  [['import', 'dbml', 'x'], /^Usage: erdmaker import dbml /],
+  [['import', 'dbml', 'x'], /^Usage: erdbook import dbml /],
   [['import', 'dbml', '/no/such', '--out', 'x'], /^Not a file: /],
 ])('%j: exit 2 and one line', async (args, line) => {
   const { code, out, err } = await run(...args);
@@ -164,7 +164,7 @@ test('two imports to one empty folder: one writes, the other is refused', async 
     );
     const names = await readdir(join(dir, 'entities'));
     expect(names).toHaveLength(2);
-    expect(await readdir(dir)).not.toContain('.erdmaker-import');
+    expect(await readdir(dir)).not.toContain('.erdbook-import');
   }
 });
 
@@ -191,7 +191,7 @@ test('what is exported is what was checked: each file is read once', async () =>
 });
 
 test('an output path through a link is looked at where it is written', async () => {
-  const base = await mkdtemp(join(tmpdir(), 'erdmaker-link-'));
+  const base = await mkdtemp(join(tmpdir(), 'erdbook-link-'));
   await mkdir(join(base, 'nested/child'), { recursive: true });
   await symlink(join(base, 'nested/child'), join(base, 'link'));
   await mkdir(join(base, 'out'));

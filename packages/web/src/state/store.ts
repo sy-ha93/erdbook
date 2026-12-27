@@ -5,7 +5,7 @@ import type {
   FolderMergeResult,
   Issue,
   ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import {
   isSupported,

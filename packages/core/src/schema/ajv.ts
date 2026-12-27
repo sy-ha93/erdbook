@@ -19,16 +19,16 @@ export type SchemaName =
   | 'layout'
   | 'dictionary';
 
-const URN = 'urn:erdmaker:format:0.1:';
+const URN = 'urn:erdbook:format:0.1:';
 
 /** Stands in for `uniqueItems` where Ajv would compare every pair of items. */
-const UNIQUE_ITEMS = 'erdmakerUniqueItems';
+const UNIQUE_ITEMS = 'erdbookUniqueItems';
 /**
  * Stands in for `uniqueItems` where Ajv would hash the items: its hash is a
  * plain object, which cannot hold the key `__proto__`, so two `__proto__`
  * strings passed as different.
  */
-const UNIQUE_SCALARS = 'erdmakerUniqueScalars';
+const UNIQUE_SCALARS = 'erdbookUniqueScalars';
 
 /** Keywords whose value is one schema, a list of schemas, or a map of names to schemas. */
 const ONE_SCHEMA = [

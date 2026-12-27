@@ -238,7 +238,7 @@ test.describe('AC-11·AC-24 밖에서 고치기', () => {
   test('AC-11: a dropped real folder changed by Node shows (가)~(라) within 3 s, watched by the observer', async ({
     page,
   }) => {
-    const dir = await mkdtemp(join(tmpdir(), 'erdmaker-watch-'));
+    const dir = await mkdtemp(join(tmpdir(), 'erdbook-watch-'));
     try {
       const copy = await dropCopy(page, dir);
       const navigations = countNavigations(page);
@@ -254,13 +254,13 @@ test.describe('AC-11·AC-24 밖에서 고치기', () => {
     }
   });
 
-  test('AC-11: changes under .erdmaker/, .git/ and node_modules/ read nothing again', async ({
+  test('AC-11: changes under .erdbook/, .git/ and node_modules/ read nothing again', async ({
     page,
   }) => {
     await openForChange(page);
     const before = await page.evaluate(reloads);
     for (const path of [
-      '.erdmaker/changesets/x.json',
+      '.erdbook/changesets/x.json',
       '.git/HEAD',
       'node_modules/x/index.js',
       'entities/.git/x.yaml',
@@ -305,7 +305,7 @@ test.describe('AC-11·AC-24 밖에서 고치기', () => {
     page,
   }) => {
     await withoutObserver(page);
-    const dir = await mkdtemp(join(tmpdir(), 'erdmaker-watch-'));
+    const dir = await mkdtemp(join(tmpdir(), 'erdbook-watch-'));
     try {
       const copy = await dropCopy(page, dir);
       await expectWatch(page, 'polling');
@@ -350,7 +350,7 @@ test.describe('AC-11·AC-24 밖에서 고치기', () => {
   test('AC-11: in a dropped real folder, ignored folders and the same text read no new revision', async ({
     page,
   }) => {
-    const dir = await mkdtemp(join(tmpdir(), 'erdmaker-watch-'));
+    const dir = await mkdtemp(join(tmpdir(), 'erdbook-watch-'));
     try {
       const copy = await dropCopy(page, dir);
       const before = await page.evaluate(() => {
@@ -358,7 +358,7 @@ test.describe('AC-11·AC-24 밖에서 고치기', () => {
         return { revision: state.revision, reloads: state.reloads };
       });
       for (const path of [
-        '.erdmaker/x.json',
+        '.erdbook/x.json',
         '.git/HEAD',
         'node_modules/x.js',
       ]) {

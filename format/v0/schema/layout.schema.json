@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:erdmaker:format:0.1:layout",
+  "$id": "urn:erdbook:format:0.1:layout",
   "title": "Diagram layout (layouts/*.json)",
   "description": "Presentation only. Nothing here changes the model or generated DDL. Coordinates are integers.",
   "type": "object",
@@ -14,7 +14,7 @@
       "const": "0.1"
     },
     "subjectArea": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
       "description": "Omitted for the whole-model diagram."
     },
     "display": {
@@ -41,7 +41,7 @@
     "nodes": {
       "type": "object",
       "propertyNames": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "additionalProperties": {
         "type": "object",
@@ -75,7 +75,7 @@
     "edges": {
       "type": "object",
       "propertyNames": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "additionalProperties": {
         "type": "object",
@@ -121,7 +121,7 @@
       }
     },
     "ext": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
     }
   }
 }

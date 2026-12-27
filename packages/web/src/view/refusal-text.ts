@@ -373,8 +373,8 @@ const ISSUES: readonly Rule[] = [
     (file) => `다른 모델의 안에 있는 model.yaml입니다 (${file})`,
   ),
   rule(
-    'YAML comments are not kept when erdmaker rewrites this file',
-    () => 'erdmaker가 이 파일을 다시 쓰면 YAML 주석이 없어집니다',
+    'YAML comments are not kept when erdbook rewrites this file',
+    () => 'erdbook이 이 파일을 다시 쓰면 YAML 주석이 없어집니다',
   ),
   rule(
     'dictionaries entries must be relative paths',

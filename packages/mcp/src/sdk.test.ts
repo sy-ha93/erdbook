@@ -55,7 +55,7 @@ function probe(
   validator: jsonSchemaValidator | undefined = passAll,
 ): Probe {
   const server = new McpServer(
-    { name: 'erdmaker', version: '0.0.0' },
+    { name: 'erdbook', version: '0.0.0' },
     { capabilities },
   );
   const received: unknown[] = [];

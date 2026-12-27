@@ -71,7 +71,7 @@ test('choosing an entity keeps it closed', async () => {
 test('closed, it still tells how many changesets wait', async () => {
   await shell({
     ...example(),
-    '.erdmaker/changesets/c1.json': JSON.stringify({
+    '.erdbook/changesets/c1.json': JSON.stringify({
       version: 1,
       model: 'shop',
       title: '쿠폰',

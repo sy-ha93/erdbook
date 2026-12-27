@@ -8,8 +8,8 @@ export interface PrecacheFile {
   readonly bytes: Uint8Array;
 }
 
-const VERSION_PLACEHOLDER = "'__ERDMAKER_VERSION__'";
-const FILES_PLACEHOLDER = "'__ERDMAKER_FILES__'";
+const VERSION_PLACEHOLDER = "'__ERDBOOK_VERSION__'";
+const FILES_PLACEHOLDER = "'__ERDBOOK_FILES__'";
 const WORKER = 'sw.js';
 
 const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

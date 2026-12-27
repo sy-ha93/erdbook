@@ -1,4 +1,4 @@
-import type { FileSystemAdapter } from '@erdmaker/core';
+import type { FileSystemAdapter } from '@erdbook/core';
 
 export type Operation = 'readText' | 'list' | 'writeText' | 'remove';
 

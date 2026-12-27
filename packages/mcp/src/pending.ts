@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { compareCodeUnits } from './changeset/index.js';
 
 /** One file a pending changeset would change (FR-05 `pending`). */

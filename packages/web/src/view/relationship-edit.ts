@@ -1,8 +1,4 @@
-import {
-  rolenameNeeds,
-  type Command,
-  type ReadonlyModel,
-} from '@erdmaker/core';
+import { rolenameNeeds, type Command, type ReadonlyModel } from '@erdbook/core';
 import type { Names } from '../state/memory';
 import type { FieldEdit } from './edit-commands';
 import { attributeName, type Attribute } from './names';

@@ -3,8 +3,8 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkNaming, loadModel, type NamingViolation } from '@erdmaker/core';
-import { createNodeFileSystem } from '@erdmaker/core/node';
+import { checkNaming, loadModel, type NamingViolation } from '@erdbook/core';
+import { createNodeFileSystem } from '@erdbook/core/node';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { violationLine } from './main.js';
 
@@ -16,8 +16,8 @@ const EXAMPLE_DIR = join(REPO_DIR, EXAMPLES, 'shop');
 const NAMING =
   'Naming: 4 of 27 attributes comply (14.8%), 0 not assessable, 23 violation(s)';
 const USAGE =
-  'Usage: erdmaker <validate|check-naming> <dir> | erdmaker export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdmaker export dbml <dir> [--dialect <mysql|postgresql>] | erdmaker export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdmaker export template --out <file.xlsx> | erdmaker export alter <a> [<b>] --dialect <mysql|postgresql> | erdmaker import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdmaker import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdmaker diff <a> [<b>] | erdmaker report <a> [<b>] [--dialect <mysql|postgresql>] | erdmaker merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
-const COMMAND_USAGE = 'Usage: erdmaker check-naming <dir>';
+  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql> | erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+const COMMAND_USAGE = 'Usage: erdbook check-naming <dir>';
 const MANIFEST = 'formatVersion: "0.1"\nid: m\nname: M\n';
 
 let bin = '';
@@ -26,9 +26,9 @@ let base = '';
 beforeAll(async () => {
   const manifest = JSON.parse(
     await readFile(join(PACKAGE_DIR, 'package.json'), 'utf8'),
-  ) as { bin: { erdmaker: string } };
-  bin = join(PACKAGE_DIR, manifest.bin.erdmaker);
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-naming-'));
+  ) as { bin: { erdbook: string } };
+  bin = join(PACKAGE_DIR, manifest.bin.erdbook);
+  base = await mkdtemp(join(tmpdir(), 'erdbook-naming-'));
 });
 
 afterAll(async () => {

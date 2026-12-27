@@ -57,7 +57,7 @@ describe('값의 스키마 찾기', () => {
   test('a $ref to another file is followed (dataType from common)', () => {
     const type = property(attribute(), 'type');
     expect(type.schema.schema.$ref).toBe(
-      'urn:erdmaker:format:0.1:common#/$defs/dataType',
+      'urn:erdbook:format:0.1:common#/$defs/dataType',
     );
     expect(resolveSchema(type.schema)).toEqual({
       schema: commonDef('dataType'),
@@ -187,7 +187,7 @@ describe('값의 스키마 찾기', () => {
     });
     // Through the common `scope` definition.
     expect(property(rootSchema('entity'), 'scope').schema.schema.$ref).toBe(
-      'urn:erdmaker:format:0.1:common#/$defs/scope',
+      'urn:erdbook:format:0.1:common#/$defs/scope',
     );
     expect(at(rootSchema('entity'), 'scope')).toEqual({ value: 'both' });
     expect(

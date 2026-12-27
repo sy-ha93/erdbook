@@ -43,7 +43,7 @@ describe('예제 번들', () => {
   });
 
   test('keeps a BOM, sorts nested folders by code units, and survives JSON', () => {
-    temporary = mkdtempSync(join(tmpdir(), 'erdmaker-web-example-'));
+    temporary = mkdtempSync(join(tmpdir(), 'erdbook-web-example-'));
     mkdirSync(join(temporary, 'b'));
     mkdirSync(join(temporary, 'B'));
     writeFileSync(join(temporary, 'b', 'x.yaml'), '﻿id: x\r\n');
@@ -69,7 +69,7 @@ describe('예제 번들', () => {
   });
 
   test('sorts whole paths by code units, not folder by folder or by code points', () => {
-    temporary = mkdtempSync(join(tmpdir(), 'erdmaker-web-example-'));
+    temporary = mkdtempSync(join(tmpdir(), 'erdbook-web-example-'));
     // '-' (U+002D) sorts before '/' (U+002F): a-b.yaml comes before a/x.yaml,
     // though a walk folder by folder reaches a/ first.
     mkdirSync(join(temporary, 'a'));
@@ -93,7 +93,7 @@ describe('예제 번들', () => {
       name?: string;
       configureServer?: (server: unknown) => void;
     }[];
-    const plugin = plugins.find((p) => p?.name === 'erdmaker-example');
+    const plugin = plugins.find((p) => p?.name === 'erdbook-example');
     type Handler = (
       request: { url?: string },
       response: {
@@ -153,7 +153,7 @@ describe('예제 번들', () => {
       name?: string;
       generateBundle?: (this: unknown) => void;
     }[];
-    const plugin = plugins.find((p) => p?.name === 'erdmaker-example');
+    const plugin = plugins.find((p) => p?.name === 'erdbook-example');
     expect(plugin).toBeDefined();
     const emitted: { type: string; fileName: string; source: string }[] = [];
     plugin?.generateBundle?.call({

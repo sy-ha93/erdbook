@@ -3,7 +3,7 @@ import {
   writeModel,
   type FileSystemAdapter,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 
 /** What became of making a model folder (ddl-screen FR-03). */
 export type CreateResult =
@@ -18,7 +18,7 @@ export type CreateResult =
 const alone = <T>(work: () => Promise<T>): Promise<T> => {
   // Types say it is always there; a test's page and an old browser may lack it.
   const locks = navigator.locks as LockManager | null | undefined;
-  return locks ? locks.request('erdmaker-import', work) : work();
+  return locks ? locks.request('erdbook-import', work) : work();
 };
 
 /**

@@ -27,7 +27,7 @@ const D6_VALUE: Changeset = {
   createdAt: '2026-12-01T09:30:12Z',
   updatedAt: '2026-12-01T09:30:12Z',
   author: {
-    tool: 'erdmaker-mcp',
+    tool: 'erdbook-mcp',
     toolVersion: '0.0.0',
     client: 'claude-code',
     clientVersion: '2.1.333',
@@ -329,7 +329,7 @@ describe('변경안 봉투: 쓰기 (FR-03)', () => {
   test('appendix D.6 to the byte', () => {
     const text = serializeChangeset(D6_VALUE);
     expect(text).toBe(D6_TEXT);
-    expect(Buffer.byteLength(text, 'utf8')).toBe(1484);
+    expect(Buffer.byteLength(text, 'utf8')).toBe(1483);
   });
 
   test('the keys in the order of the table, whatever order they come in', () => {
@@ -447,6 +447,6 @@ describe('변경안 봉투: 리뷰 단계 0·1에서 정한 것', () => {
     const from = start + open.length;
     const block = appendix.slice(from, appendix.indexOf('```', from));
     expect(block).toBe(D6_TEXT);
-    expect(Buffer.byteLength(block)).toBe(1484);
+    expect(Buffer.byteLength(block)).toBe(1483);
   });
 });

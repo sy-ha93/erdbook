@@ -9,7 +9,7 @@ The two files here are the golden DDL (`packages/core/src/ddl/golden/`) loaded i
 
 ## How they were made
 
-From the repository root, with the containers of `docker-compose.test.yml` up (`docker compose -f docker-compose.test.yml up -d --wait`). `<db>` is a throwaway database named `erdmaker_<12 hex digits>`, dropped at the end.
+From the repository root, with the containers of `docker-compose.test.yml` up (`docker compose -f docker-compose.test.yml up -d --wait`). `<db>` is a throwaway database named `erdbook_<12 hex digits>`, dropped at the end.
 
 ```bash
 c='docker compose -f docker-compose.test.yml exec -T'
@@ -21,10 +21,10 @@ $c postgres psql -U postgres -v ON_ERROR_STOP=1 -q -d <db> < $g/shop.postgresql.
 $c postgres pg_dump -U postgres --schema-only <db> > $f/shop.pg_dump.sql
 $c postgres psql -U postgres -q -c 'DROP DATABASE <db>'
 
-$c mysql mysql -uroot -perdmaker-test --default-character-set=utf8mb4 -e 'CREATE DATABASE <db>'
-$c mysql mysql -uroot -perdmaker-test --default-character-set=utf8mb4 <db> < $g/shop.mysql.sql
-$c mysql mysqldump -uroot -perdmaker-test --default-character-set=utf8mb4 --no-data <db> > $f/shop.mysqldump.sql
-$c mysql mysql -uroot -perdmaker-test -e 'DROP DATABASE <db>'
+$c mysql mysql -uroot -perdbook-test --default-character-set=utf8mb4 -e 'CREATE DATABASE <db>'
+$c mysql mysql -uroot -perdbook-test --default-character-set=utf8mb4 <db> < $g/shop.mysql.sql
+$c mysql mysqldump -uroot -perdbook-test --default-character-set=utf8mb4 --no-data <db> > $f/shop.mysqldump.sql
+$c mysql mysql -uroot -perdbook-test -e 'DROP DATABASE <db>'
 ```
 
 `--default-character-set=utf8mb4` is needed on both MySQL clients: without it the Korean comments are broken.

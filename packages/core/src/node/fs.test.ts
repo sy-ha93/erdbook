@@ -32,7 +32,7 @@ let base = '';
 let cases = 0;
 
 beforeAll(async () => {
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-node-fs-'));
+  base = await mkdtemp(join(tmpdir(), 'erdbook-node-fs-'));
 });
 
 afterAll(async () => {

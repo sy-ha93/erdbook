@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { commandSchemas } from '@erdmaker/core';
+import { commandSchemas } from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import { COMMON_DEFS } from './common.js';
 import { expandRefs } from './expand.js';
@@ -15,7 +15,7 @@ const COMMON_FILE = JSON.parse(
   ),
 ) as { $defs: Record<string, unknown> };
 
-const COMMON_URN = 'urn:erdmaker:format:0.1:common#/$defs/';
+const COMMON_URN = 'urn:erdbook:format:0.1:common#/$defs/';
 
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -604,7 +604,7 @@ describe('expandRefs (2단계 리뷰)', () => {
   test('a $ref inside an allOf list is expanded', () => {
     expect(
       expandRefs({
-        allOf: [{ $ref: 'urn:erdmaker:format:0.1:common#/$defs/scope' }],
+        allOf: [{ $ref: 'urn:erdbook:format:0.1:common#/$defs/scope' }],
       }),
     ).toEqual({ allOf: [COMMON_DEFS.scope] });
   });

@@ -2,7 +2,7 @@ import {
   createMemoryFileSystem,
   loadModel,
   validateModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {

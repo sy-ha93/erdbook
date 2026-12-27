@@ -46,10 +46,10 @@ AI로 설계하는 길은 둘이다.
 
 ```bash
 pnpm build
-claude mcp add erdmaker -- node <저장소>/packages/mcp/dist/bin.js <모델 폴더>
+claude mcp add erdbook -- node <저장소>/packages/mcp/dist/bin.js <모델 폴더>
 ```
 
-경로는 모두 절대 경로다. 지울 때는 `claude mcp remove erdmaker`다. 다른 클라이언트에는 명령 `node`, 인자로 그 뒤의 것을 등록한다.
+경로는 모두 절대 경로다. 지울 때는 `claude mcp remove erdbook`이다. 다른 클라이언트에는 명령 `node`, 인자로 그 뒤의 것을 등록한다.
 
 그다음 이렇게 말한다.
 
@@ -58,7 +58,7 @@ claude mcp add erdmaker -- node <저장소>/packages/mcp/dist/bin.js <모델 폴
 - 화면에 같은 폴더를 열어 두면 왼쪽 "변경 내역" 탭에 변경안이 몇 초 안에 나타난다. **미리 보기**로 캔버스에서 확인하고 **받기**나 **거절**을 누른다. 대화에서 적용하라고 해도 된다.
 - 화면에서 받거나 거절한 뒤에 에이전트가 이어서 편집하면 새 변경안이 생긴다. 거절했으면 까닭을 대화에 적어 준다.
 - 에이전트가 편집하는 동안에는 받지 않는 것이 좋다. 받는 사이에 덧붙은 것이 있으면 변경안 파일이 남고 알림이 나온다.
-- 변경안은 `<모델 폴더>/.erdmaker/changesets/`의 파일이다.
+- 변경안은 `<모델 폴더>/.erdbook/changesets/`의 파일이다.
 - 화면에 같은 폴더를 열어 두면 적용한 결과가 몇 초 안에 보인다.
 - `--auto-apply`를 끝에 붙이면 확인 없이 바로 파일을 쓴다. Git에 커밋해 둔 폴더에서만 쓰기를 권한다.
 

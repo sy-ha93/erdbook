@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:erdmaker:format:0.1:relationship",
+  "$id": "urn:erdbook:format:0.1:relationship",
   "title": "Relationship (relationships/*.yaml)",
   "type": "object",
   "additionalProperties": false,
@@ -12,7 +12,7 @@
   ],
   "properties": {
     "id": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
     },
     "kind": {
       "enum": [
@@ -22,10 +22,10 @@
       ]
     },
     "parent": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
     },
     "child": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
     },
     "name": {
       "type": "string"
@@ -96,7 +96,7 @@
       }
     },
     "parentKey": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
       "description": "Key of the parent that migrates. Defaults to the primary key."
     },
     "referentialIntegrity": {
@@ -161,11 +161,11 @@
       }
     },
     "resolvedBy": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
       "description": "many-to-many only: the association entity that resolves it in the physical model."
     },
     "scope": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/scope"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/scope"
     },
     "physical": {
       "type": "object",
@@ -180,7 +180,7 @@
       }
     },
     "ext": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
     }
   },
   "allOf": [

@@ -7,7 +7,7 @@ import type {
   DiffPart,
   ModelDiff,
   ProjectDiff,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 
 const MARK: Record<DiffChange, string> = {
   added: '+',

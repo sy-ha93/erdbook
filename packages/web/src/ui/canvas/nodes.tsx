@@ -1,4 +1,4 @@
-import type { DiffChange } from '@erdmaker/core';
+import type { DiffChange } from '@erdbook/core';
 import type { Node, NodeProps } from '@xyflow/react';
 import { memo, use, type CSSProperties } from 'react';
 import type { Names } from '../../state/memory';

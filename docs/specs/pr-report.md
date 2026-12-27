@@ -1,13 +1,13 @@
-# PR 보고서 (`erdmaker report`)
+# PR 보고서 (`erdbook report`)
 
 PR이 모델에서 무엇을 바꾸는지를 Markdown 하나로 낸다. 검토하는 사람이 저장소를 받거나 화면을 열지 않고도 판단하게 하는 것이 목적이다. 기획 3.6의 "PR 자동화"다.
 
 ## 1. 규칙
 
-### FR-01 `erdmaker report <a> [<b>] [--dialect <mysql|postgresql>]`
+### FR-01 `erdbook report <a> [<b>] [--dialect <mysql|postgresql>]`
 
-- `<a>`와 `<b>`(없으면 현재 폴더)는 `erdmaker diff`와 같이 폴더나 Git 버전이다. 모델은 `id`로 짝짓고, 양쪽에 하나씩이면 `id`와 상관없이 짝이다.
-- 보고서는 stdout이다. 첫 줄은 언제나 `<!-- erdmaker-report -->`이고, CI가 전에 쓴 댓글을 이것으로 찾는다.
+- `<a>`와 `<b>`(없으면 현재 폴더)는 `erdbook diff`와 같이 폴더나 Git 버전이다. 모델은 `id`로 짝짓고, 양쪽에 하나씩이면 `id`와 상관없이 짝이다.
+- 보고서는 stdout이다. 첫 줄은 언제나 `<!-- erdbook-report -->`이고, CI가 전에 쓴 댓글을 이것으로 찾는다.
 - 종료 코드: 0은 `<b>`에 오류가 없다, 1은 `<b>`에 검증 오류가 있다(**보고서는 그래도 낸다**), 2는 하지 못했다(stdout이 비어 있다). `<a>`의 오류는 종료 코드를 바꾸지 않는다.
 
 ### FR-02 모델마다의 내용

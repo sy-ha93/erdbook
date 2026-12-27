@@ -1,4 +1,4 @@
-import type { Command, ReadonlyModel, Scope } from '@erdmaker/core';
+import type { Command, ReadonlyModel, Scope } from '@erdbook/core';
 import type { Level, Names } from '../state/memory';
 import { ALL_TAB } from '../state/tabs';
 import type { Attribute, Entity } from './names';

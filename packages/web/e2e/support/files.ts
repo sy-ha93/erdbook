@@ -4,7 +4,7 @@ import {
   loadModel,
   type CommandResult,
   type LoadResult,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import type { Page } from '@playwright/test';
 import { readOpfsFiles, type ByteFiles } from './opfs';
 

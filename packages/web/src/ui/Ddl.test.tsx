@@ -2,7 +2,7 @@ import {
   createMemoryFileSystem,
   loadModel,
   validateModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -298,7 +298,7 @@ describe('DBML·Mermaid·엑셀 (F15)', () => {
     fireEvent.click(by('excel-template-download'));
     expect(files.map(({ name }) => name)).toEqual([
       'shop.xlsx',
-      'erdmaker-template.xlsx',
+      'erdbook-template.xlsx',
     ]);
     const give = (file: File) =>
       fireEvent.change(by('excel-template-input'), {

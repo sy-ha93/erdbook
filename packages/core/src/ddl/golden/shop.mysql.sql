@@ -1,4 +1,4 @@
--- erdmaker DDL export
+-- erdbook DDL export
 -- model: shop
 -- dialect: mysql
 

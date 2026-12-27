@@ -97,7 +97,7 @@ describe('NULL, 기본값, 주석, 글자', () => {
       expect(pg.issues).toEqual([]);
       expect(pg.text).toBe(
         [
-          '-- erdmaker DDL export',
+          '-- erdbook DDL export',
           '-- model: m',
           '-- dialect: postgresql',
           '',
@@ -113,7 +113,7 @@ describe('NULL, 기본값, 주석, 글자', () => {
       expect(my.issues).toEqual([]);
       expect(my.text).toBe(
         [
-          '-- erdmaker DDL export',
+          '-- erdbook DDL export',
           '-- model: m',
           '-- dialect: mysql',
           '',

@@ -3,7 +3,7 @@ import type { CommandType } from './types.js';
 /** A JSON Schema as written here: plain data, frozen when the module loads. */
 export type CommandSchema = { readonly [keyword: string]: unknown };
 
-const COMMON = 'urn:erdmaker:format:0.1:common#/$defs/';
+const COMMON = 'urn:erdbook:format:0.1:common#/$defs/';
 
 /** One of the common definitions a command may point at (spec FR-03). */
 type Common =

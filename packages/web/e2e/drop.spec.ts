@@ -12,7 +12,7 @@ const EXAMPLE = fileURLToPath(
 
 let temp: string;
 test.beforeEach(() => {
-  temp = mkdtempSync(join(tmpdir(), 'erdmaker-drop-'));
+  temp = mkdtempSync(join(tmpdir(), 'erdbook-drop-'));
 });
 test.afterEach(() => {
   rmSync(temp, { recursive: true, force: true });

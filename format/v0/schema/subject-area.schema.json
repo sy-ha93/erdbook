@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:erdmaker:format:0.1:subject-area",
+  "$id": "urn:erdbook:format:0.1:subject-area",
   "title": "Subject area (subject-areas/*.yaml)",
   "type": "object",
   "additionalProperties": false,
@@ -11,7 +11,7 @@
   ],
   "properties": {
     "id": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
     },
     "name": {
       "type": "string",
@@ -21,7 +21,7 @@
       "type": "string"
     },
     "group": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
       "description": "Id of an entry in the manifest's areaGroups."
     },
     "order": {
@@ -32,13 +32,13 @@
     "entities": {
       "type": "array",
       "items": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "uniqueItems": true,
       "description": "Member entity ids, sorted."
     },
     "ext": {
-      "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+      "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
     }
   }
 }

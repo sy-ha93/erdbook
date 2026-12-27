@@ -292,7 +292,7 @@ interface Pair {
 
 /**
  * Reads the models of the three versions of a folder, to merge them model by
- * model (`docs/specs/model-merge.md`): what `erdmaker merge` and the screen
+ * model (`docs/specs/model-merge.md`): what `erdbook merge` and the screen
  * both do. The adapters should give each file the same text each time.
  */
 export async function readMergeVersions(

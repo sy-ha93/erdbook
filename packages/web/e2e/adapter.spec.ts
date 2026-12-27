@@ -121,7 +121,7 @@ test.describe('AC-17 OPFS의 어댑터', () => {
       'bom',
       Object.keys(BOM_SAMPLES).map((path) => ({ op: 'readText', path })),
     );
-    const temporary = mkdtempSync(join(tmpdir(), 'erdmaker-web-bom-'));
+    const temporary = mkdtempSync(join(tmpdir(), 'erdbook-web-bom-'));
     try {
       const want = Object.entries(BOM_SAMPLES).map(([name, data]) => {
         writeFileSync(join(temporary, name), new Uint8Array(data));

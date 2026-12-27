@@ -1,4 +1,4 @@
-import { importDdl, validateModel, createEditor } from '@erdmaker/core';
+import { importDdl, validateModel, createEditor } from '@erdbook/core';
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { describe, expect, test } from 'vitest';
 import {

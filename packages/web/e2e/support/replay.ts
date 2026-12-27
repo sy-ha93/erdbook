@@ -7,7 +7,7 @@ import {
   type Editor,
   type FileSystemAdapter,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import type { TextFiles } from './files';
 import type { LogLine } from './log';
 

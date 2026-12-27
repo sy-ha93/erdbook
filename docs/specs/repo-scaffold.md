@@ -29,7 +29,7 @@
 | 항목                                   | 선택                                                                                                          | 이유                                                                                           |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | pnpm 설치                              | corepack과 루트 `packageManager` 필드. 버전은 구현 시점의 pnpm 10 안정판 하나로 고정한다                      | 전역 설치 없이 로컬과 CI가 같은 버전을 쓴다                                                    |
-| 패키지 이름                            | `@erdmaker/core`, `@erdmaker/cli`, `@erdmaker/mcp`, `@erdmaker/web`. 모두 `private: true`                     | 배포 이름은 릴리스(R)에서 정한다. `pnpm --filter web`은 스코프 없이도 `@erdmaker/web`에 맞는다 |
+| 패키지 이름                            | `@erdbook/core`, `@erdbook/cli`, `@erdbook/mcp`, `@erdbook/web`. 모두 `private: true`                     | 배포 이름은 릴리스(R)에서 정한다. `pnpm --filter web`은 스코프 없이도 `@erdbook/web`에 맞는다 |
 | 모듈 형식                              | ESM만 (`"type": "module"`)                                                                                    | 루트와 기존 도구가 이미 ESM이다                                                                |
 | 라이브러리 빌드 (`core`, `cli`, `mcp`) | `tsc`로 `dist/`에 JS와 `.d.ts`를 낸다. 번들러를 쓰지 않는다                                                   | 의존성이 늘지 않는다. 번들이 필요한지는 배포할 때 정한다                                       |
 | `web` 빌드                             | `tsc --noEmit` 뒤 `vite build`                                                                                | Vitest와 설정을 공유하고, F09의 PWA 틀이 그 위에 올라간다. Vite는 타입을 검사하지 않는다       |
@@ -96,7 +96,7 @@
 
 ### FR-09 의존성
 
-- 외부 런타임 의존성을 새로 더하지 않는다. 패키지의 `dependencies`에는 `workspace:*`인 `@erdmaker/core`만 있다.
+- 외부 런타임 의존성을 새로 더하지 않는다. 패키지의 `dependencies`에는 `workspace:*`인 `@erdbook/core`만 있다.
 - 도구는 devDependencies로 더한다: `typescript`, `vitest`, `vite`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-config-prettier`, `prettier`, `@types/node`.
 - 직접 의존성에 GPL, AGPL이 없어야 한다. 전이 의존성은 검사하지 않는다. MPL-2.0 같은 약한 카피레프트는 수정 없이 의존성으로 쓰는 한 허용한다.
 
@@ -114,7 +114,7 @@
 | AC-02 | FR-01        | `test ! -e package-lock.json && test -f pnpm-lock.yaml && node -p "require('./package.json').packageManager"` | 종료 코드 0이고 `pnpm@<버전>`이 나온다                                                                                                          |
 | AC-03 | FR-01, FR-02 | 6.1                                                                                                           | 워크스페이스 패키지가 루트를 빼고 정확히 4개다                                                                                                  |
 | AC-04 | FR-02~04     | 6.2                                                                                                           | `dist/`를 지우고 빌드하면 산출물이 모두 생긴다                                                                                                  |
-| AC-05 | FR-03        | `pnpm --filter @erdmaker/core exec tsc --showConfig`                                                          | `lib`에 `dom`이 없고 `types`가 `[]`다                                                                                                           |
+| AC-05 | FR-03        | `pnpm --filter @erdbook/core exec tsc --showConfig`                                                          | `lib`에 `dom`이 없고 `types`가 `[]`다                                                                                                           |
 | AC-06 | FR-05        | `pnpm test`                                                                                                   | 종료 코드 0. 통과한 테스트가 1개 이상이고 `spikes/` 경로가 출력에 없다                                                                          |
 | AC-07 | FR-06        | `pnpm lint`                                                                                                   | 종료 코드 0                                                                                                                                     |
 | AC-08 | FR-06        | 6.3 (AC-04 뒤에 실행)                                                                                         | 무시 대상 경로는 무시되고 소스 경로는 검사 대상이다                                                                                             |
@@ -136,10 +136,10 @@ const got = JSON.parse(readFileSync(0, "utf8"))
   .filter((s) => !s.endsWith(" "))
   .sort();
 assert.deepEqual(got, [
-  "@erdmaker/cli packages/cli",
-  "@erdmaker/core packages/core",
-  "@erdmaker/mcp packages/mcp",
-  "@erdmaker/web packages/web",
+  "@erdbook/cli packages/cli",
+  "@erdbook/core packages/core",
+  "@erdbook/mcp packages/mcp",
+  "@erdbook/web packages/web",
 ]);'
 ```
 

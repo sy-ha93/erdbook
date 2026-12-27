@@ -3,7 +3,7 @@ import {
   type CommandResult,
   type Issue,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import {
   changesetPath,

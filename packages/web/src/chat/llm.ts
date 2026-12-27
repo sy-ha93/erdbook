@@ -1,4 +1,4 @@
-import type { ToolboxTool } from '@erdmaker/mcp/toolbox';
+import type { ToolboxTool } from '@erdbook/mcp/toolbox';
 
 /** A tool call a model asks for. */
 export interface ToolCall {

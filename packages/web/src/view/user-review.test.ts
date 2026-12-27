@@ -5,7 +5,7 @@ import {
   importDdl,
   loadModel,
   createMemoryFileSystem,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import {
   attributeFieldCommand,

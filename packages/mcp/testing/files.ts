@@ -1,4 +1,4 @@
-import { createMemoryFileSystem, type FileSystemAdapter } from '@erdmaker/core';
+import { createMemoryFileSystem, type FileSystemAdapter } from '@erdbook/core';
 import { exampleFiles, type Files } from '../../core/src/testing/example.js';
 
 export type { Files };
@@ -16,7 +16,7 @@ export function exampleCopy(prefix = ''): Files {
 }
 
 /**
- * A memory adapter over `files`, made by the built `@erdmaker/core`: the
+ * A memory adapter over `files`, made by the built `@erdbook/core`: the
  * server's `loadModel` and `writeChanges` only know that build's
  * `FileNotFoundError` (plan 2.5).
  */
@@ -58,7 +58,7 @@ export async function readAll(fs: FileSystemAdapter, dir = ''): Promise<Files> {
 }
 
 /**
- * The changeset file of appendix D.6, copied from the spec as it is (1,484
+ * The changeset file of appendix D.6, copied from the spec as it is (1,483
  * bytes in UTF-8, the client being `claude-code` `2.1.333`).
  */
 export const D6_TEXT = [
@@ -69,7 +69,7 @@ export const D6_TEXT = [
   '  "createdAt": "2026-12-01T09:30:12Z",',
   '  "updatedAt": "2026-12-01T09:30:12Z",',
   '  "author": {',
-  '    "tool": "erdmaker-mcp",',
+  '    "tool": "erdbook-mcp",',
   '    "toolVersion": "0.0.0",',
   '    "client": "claude-code",',
   '    "clientVersion": "2.1.333"',

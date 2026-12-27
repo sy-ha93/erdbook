@@ -5,7 +5,7 @@ import {
   type MergeSide,
   readMergeVersions,
   validateProject,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   describeError,
   folderProblem,
@@ -17,7 +17,7 @@ import { readOnce, Refused } from './documents.js';
 import { openGitVersion, stoppedMerge } from './git.js';
 
 export const MERGE_USAGE =
-  'Usage: erdmaker merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 
 interface Options {
   dir: string;
@@ -91,7 +91,7 @@ function conflictLines(one: MergeConflict, key: string): string[] {
 }
 
 /**
- * `erdmaker merge [<dir>]` (`docs/specs/model-merge.md`): finishes a merge
+ * `erdbook merge [<dir>]` (`docs/specs/model-merge.md`): finishes a merge
  * Git stopped in, model by model, from the three versions Git has. Writes the
  * files of the folder only, never Git. 0 when written (or nothing to do), 1
  * when something has to be decided or the merged model has errors, 2 when it

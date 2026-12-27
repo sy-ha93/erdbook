@@ -2,7 +2,7 @@ import {
   writeChanges,
   type FileSystemAdapter,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 
 /** What a refusal of `writeChanges` itself starts with (FR-11). */
 const REFUSED = 'Cannot save: ';

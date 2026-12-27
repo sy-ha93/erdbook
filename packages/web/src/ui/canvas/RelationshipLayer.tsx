@@ -1,4 +1,4 @@
-import type { DiffChange } from '@erdmaker/core';
+import type { DiffChange } from '@erdbook/core';
 import { useViewportStore, ViewportPortal } from '@xyflow/react';
 import { memo, useMemo } from 'react';
 import type { Tier } from '../../state/viewport';

@@ -9,7 +9,7 @@ let base = '';
 let cases = 0;
 
 beforeAll(async () => {
-  base = await mkdtemp(join(tmpdir(), 'erdmaker-node-fs-perf-'));
+  base = await mkdtemp(join(tmpdir(), 'erdbook-node-fs-perf-'));
 });
 
 afterAll(async () => {

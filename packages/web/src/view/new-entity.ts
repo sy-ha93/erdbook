@@ -1,4 +1,4 @@
-import { slugify, type Command, type ReadonlyModel } from '@erdmaker/core';
+import { slugify, type Command, type ReadonlyModel } from '@erdbook/core';
 import { ALL_TAB } from '../state/tabs';
 import { HEAD_HEIGHT, MIN_BOX_WIDTH } from './boxes';
 import type { Rect } from './ghosts';

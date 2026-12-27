@@ -1,5 +1,5 @@
 export {
   createServer,
-  type ErdmakerServer,
+  type ErdbookServer,
   type ServerOptions,
 } from './server.js';

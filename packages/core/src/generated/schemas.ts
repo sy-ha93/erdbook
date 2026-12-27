@@ -2,7 +2,7 @@
 export const schemaFiles: Readonly<Record<string, unknown>> = {
   "common.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:erdmaker:format:0.1:common",
+    "$id": "urn:erdbook:format:0.1:common",
     "title": "Shared definitions",
     "$defs": {
       "id": {
@@ -128,7 +128,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
   },
   "dictionary.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:erdmaker:format:0.1:dictionary",
+    "$id": "urn:erdbook:format:0.1:dictionary",
     "title": "Dictionary file (<dictionary dir>/*.yaml)",
     "type": "object",
     "additionalProperties": false,
@@ -145,7 +145,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
           ],
           "properties": {
             "id": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
             },
             "name": {
               "type": "string",
@@ -182,7 +182,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
             }
           }
         }
@@ -198,7 +198,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
           ],
           "properties": {
             "id": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
             },
             "name": {
               "type": "string",
@@ -207,7 +207,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
             "words": {
               "type": "array",
               "items": {
-                "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+                "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
               },
               "minItems": 1,
               "description": "Word ids in order."
@@ -216,7 +216,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
               "type": "string"
             },
             "domain": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
             },
             "definition": {
               "type": "string"
@@ -230,7 +230,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
             }
           }
         }
@@ -247,7 +247,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
           ],
           "properties": {
             "id": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
             },
             "name": {
               "type": "string",
@@ -257,34 +257,34 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
               "type": "string"
             },
             "type": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/dataType"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/dataType"
             },
             "physicalTypes": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/physicalTypes"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/physicalTypes"
             },
             "validValues": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/validValues"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/validValues"
             },
             "default": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/defaultValue"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/defaultValue"
             },
             "definition": {
               "type": "string"
             },
             "ext": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
             }
           }
         }
       },
       "ext": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
       }
     }
   },
   "entity.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:erdmaker:format:0.1:entity",
+    "$id": "urn:erdbook:format:0.1:entity",
     "title": "Entity (entities/*.yaml)",
     "type": "object",
     "additionalProperties": false,
@@ -295,7 +295,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
     ],
     "properties": {
       "id": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "name": {
         "type": "string",
@@ -309,7 +309,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         "type": "string"
       },
       "scope": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/scope"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/scope"
       },
       "nameSource": {
         "enum": [
@@ -352,7 +352,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         }
       },
       "ext": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
       }
     },
     "$defs": {
@@ -365,7 +365,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         ],
         "properties": {
           "id": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
           },
           "name": {
             "type": "string",
@@ -387,25 +387,25 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
             ]
           },
           "term": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
             "description": "Dictionary term this attribute follows."
           },
           "domain": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
             "description": "Dictionary domain id."
           },
           "type": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/dataType"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/dataType"
           },
           "nullable": {
             "type": "boolean",
             "default": true
           },
           "default": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/defaultValue"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/defaultValue"
           },
           "validValues": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/validValues"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/validValues"
           },
           "physical": {
             "type": "object",
@@ -417,7 +417,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
                 "minLength": 1
               },
               "types": {
-                "$ref": "urn:erdmaker:format:0.1:common#/$defs/physicalTypes"
+                "$ref": "urn:erdbook:format:0.1:common#/$defs/physicalTypes"
               },
               "comment": {
                 "type": "string",
@@ -437,11 +437,11 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
               ],
               "properties": {
                 "relationship": {
-                  "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+                  "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
                   "description": "Relationship id or subtype member id."
                 },
                 "attribute": {
-                  "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+                  "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
                   "description": "Attribute id in the parent entity."
                 }
               }
@@ -464,7 +464,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
             "description": "Where the logical name came from."
           },
           "ext": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
           }
         },
         "not": {
@@ -489,7 +489,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         ],
         "properties": {
           "id": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
           },
           "kind": {
             "enum": [
@@ -505,13 +505,13 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
           "attributes": {
             "type": "array",
             "items": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
             },
             "uniqueItems": true,
             "minItems": 1
           },
           "scope": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/scope"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/scope"
           },
           "physical": {
             "type": "object",
@@ -530,7 +530,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
             }
           },
           "ext": {
-            "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+            "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
           }
         }
       }
@@ -538,7 +538,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
   },
   "layout.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:erdmaker:format:0.1:layout",
+    "$id": "urn:erdbook:format:0.1:layout",
     "title": "Diagram layout (layouts/*.json)",
     "description": "Presentation only. Nothing here changes the model or generated DDL. Coordinates are integers.",
     "type": "object",
@@ -552,7 +552,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         "const": "0.1"
       },
       "subjectArea": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
         "description": "Omitted for the whole-model diagram."
       },
       "display": {
@@ -579,7 +579,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
       "nodes": {
         "type": "object",
         "propertyNames": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
         },
         "additionalProperties": {
           "type": "object",
@@ -613,7 +613,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
       "edges": {
         "type": "object",
         "propertyNames": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
         },
         "additionalProperties": {
           "type": "object",
@@ -659,13 +659,13 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         }
       },
       "ext": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
       }
     }
   },
   "model.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:erdmaker:format:0.1:model",
+    "$id": "urn:erdbook:format:0.1:model",
     "title": "Model manifest (model.yaml)",
     "type": "object",
     "additionalProperties": false,
@@ -679,7 +679,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         "const": "0.1"
       },
       "id": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "name": {
         "type": "string",
@@ -705,7 +705,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
           ],
           "properties": {
             "dbms": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/dbms"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/dbms"
             },
             "version": {
               "type": "string"
@@ -766,7 +766,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
           ],
           "properties": {
             "id": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
             },
             "name": {
               "type": "string",
@@ -780,13 +780,13 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         "description": "Groups of subject areas, one level only. List order is display order."
       },
       "ext": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
       }
     }
   },
   "relationship.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:erdmaker:format:0.1:relationship",
+    "$id": "urn:erdbook:format:0.1:relationship",
     "title": "Relationship (relationships/*.yaml)",
     "type": "object",
     "additionalProperties": false,
@@ -798,7 +798,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
     ],
     "properties": {
       "id": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "kind": {
         "enum": [
@@ -808,10 +808,10 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         ]
       },
       "parent": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "child": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "name": {
         "type": "string"
@@ -882,7 +882,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         }
       },
       "parentKey": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
         "description": "Key of the parent that migrates. Defaults to the primary key."
       },
       "referentialIntegrity": {
@@ -947,11 +947,11 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         }
       },
       "resolvedBy": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
         "description": "many-to-many only: the association entity that resolves it in the physical model."
       },
       "scope": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/scope"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/scope"
       },
       "physical": {
         "type": "object",
@@ -966,7 +966,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         }
       },
       "ext": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
       }
     },
     "allOf": [
@@ -1016,7 +1016,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
   },
   "subject-area.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:erdmaker:format:0.1:subject-area",
+    "$id": "urn:erdbook:format:0.1:subject-area",
     "title": "Subject area (subject-areas/*.yaml)",
     "type": "object",
     "additionalProperties": false,
@@ -1027,7 +1027,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
     ],
     "properties": {
       "id": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "name": {
         "type": "string",
@@ -1037,7 +1037,7 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         "type": "string"
       },
       "group": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
         "description": "Id of an entry in the manifest's areaGroups."
       },
       "order": {
@@ -1048,19 +1048,19 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
       "entities": {
         "type": "array",
         "items": {
-          "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+          "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
         },
         "uniqueItems": true,
         "description": "Member entity ids, sorted."
       },
       "ext": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
       }
     }
   },
   "subtype.schema.json": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:erdmaker:format:0.1:subtype",
+    "$id": "urn:erdbook:format:0.1:subtype",
     "title": "Subtype cluster (subtypes/*.yaml)",
     "type": "object",
     "additionalProperties": false,
@@ -1071,13 +1071,13 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
     ],
     "properties": {
       "id": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "supertype": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
       },
       "discriminator": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
         "description": "Attribute id in the supertype."
       },
       "completeness": {
@@ -1105,11 +1105,11 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
           ],
           "properties": {
             "id": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/id",
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/id",
               "description": "Shares the id namespace of relationships; migratedFrom.relationship points here."
             },
             "entity": {
-              "$ref": "urn:erdmaker:format:0.1:common#/$defs/id"
+              "$ref": "urn:erdbook:format:0.1:common#/$defs/id"
             },
             "discriminatorValue": {
               "type": [
@@ -1126,10 +1126,10 @@ export const schemaFiles: Readonly<Record<string, unknown>> = {
         "type": "string"
       },
       "scope": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/scope"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/scope"
       },
       "ext": {
-        "$ref": "urn:erdmaker:format:0.1:common#/$defs/ext"
+        "$ref": "urn:erdbook:format:0.1:common#/$defs/ext"
       }
     }
   },

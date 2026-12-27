@@ -53,7 +53,7 @@ importers:
 
   packages/cli:
     dependencies:
-      '@erdmaker/core':
+      '@erdbook/core':
         specifier: workspace:*
         version: link:../core
 
@@ -78,7 +78,7 @@ importers:
 
   packages/mcp:
     dependencies:
-      '@erdmaker/core':
+      '@erdbook/core':
         specifier: workspace:*
         version: link:../core
       '@modelcontextprotocol/server':
@@ -97,10 +97,10 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.25.0
         version: 1.25.0(zod@4.6.7)
-      '@erdmaker/core':
+      '@erdbook/core':
         specifier: workspace:*
         version: link:../core
-      '@erdmaker/mcp':
+      '@erdbook/mcp':
         specifier: workspace:*
         version: link:../mcp
       '@xyflow/react':

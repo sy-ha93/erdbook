@@ -1,4 +1,4 @@
-import { ddlAlter, type ReadonlyModel } from '@erdmaker/core';
+import { ddlAlter, type ReadonlyModel } from '@erdbook/core';
 import { useMemo, useState } from 'react';
 import { alterWarningText } from '../../view/alter';
 import { dialectOf, type Dialect } from '../../view/ddl';

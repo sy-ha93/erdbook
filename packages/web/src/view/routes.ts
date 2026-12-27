@@ -1,4 +1,4 @@
-import type { Side } from '@erdmaker/core';
+import type { Side } from '@erdbook/core';
 import { avoiding, AVOID_LIMIT } from './avoid';
 import type { Rect } from './ghosts';
 

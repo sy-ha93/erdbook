@@ -11,12 +11,12 @@ const SRC = fileURLToPath(new URL('./', import.meta.url));
 const ENTRY_FILES = ['bin.ts', 'main.ts'];
 
 /** Allowed in every product file. */
-const EVERYWHERE = new Set(['@erdmaker/core', '@modelcontextprotocol/server']);
+const EVERYWHERE = new Set(['@erdbook/core', '@modelcontextprotocol/server']);
 
 /** Allowed only in the files named (paths relative to `src`). FR-13 1. */
 const ONLY_IN: Record<string, readonly string[]> = {
   '@modelcontextprotocol/server/stdio': ['bin.ts', 'main.ts'],
-  '@erdmaker/core/node': ['bin.ts', 'main.ts'],
+  '@erdbook/core/node': ['bin.ts', 'main.ts'],
   'node:fs/promises': ['bin.ts', 'main.ts'],
   'node:path': ['bin.ts', 'main.ts'],
   'node:process': ['bin.ts', 'main.ts'],
@@ -97,7 +97,7 @@ function importProblems(file: string, text: string): string[] {
       continue;
     }
     if (inChangeset) {
-      if (specifier !== '@erdmaker/core') {
+      if (specifier !== '@erdbook/core') {
         problems.push(`${file}: ${specifier} in the changeset module`);
       }
       continue;
@@ -326,7 +326,7 @@ describe('AC-03 코어만 부르는 것: 가져오기와 쓰는 길 (FR-13의 1�
       expect.arrayContaining(['bin.ts', 'main.ts']),
     );
     const main = new Set(specifiers(read('main.ts')));
-    expect(main.has('@erdmaker/core/node')).toBe(true);
+    expect(main.has('@erdbook/core/node')).toBe(true);
     expect(main.has('@modelcontextprotocol/server/stdio')).toBe(true);
     expect(specifiers(read('bin.ts'))).toEqual(['./main.js']);
     expect(read('bin.ts').startsWith('#!/usr/bin/env node\n')).toBe(true);
@@ -378,7 +378,7 @@ describe('가져오기 판정기 자체의 시험', () => {
     expect(
       specifiers(
         [
-          "const s = 'erdmaker import (CLI)';",
+          "const s = 'erdbook import (CLI)';",
           '// see import (x)',
           'const t = `import (y)`;',
           'const u = await import(`./literal.js`);',
@@ -455,10 +455,7 @@ describe('가져오기 판정기 자체의 시험', () => {
 
   test.each([
     ['const f = sl\\u0075gify;', 'slugify'],
-    [
-      "import { serializ\\u0065Model } from '@erdmaker/core';",
-      'serializeModel',
-    ],
+    ["import { serializ\\u0065Model } from '@erdbook/core';", 'serializeModel'],
     [
       "const m = await import('node:child\\u005fprocess');",
       'node:child_process',
@@ -476,7 +473,7 @@ describe('가져오기 판정기 자체의 시험', () => {
     expect(
       specifiers(
         [
-          "import { a } from '@erdmaker/core';",
+          "import { a } from '@erdbook/core';",
           'import type {',
           '  B,',
           '} from "./b.js";',
@@ -488,7 +485,7 @@ describe('가져오기 판정기 자체의 시험', () => {
         ].join('\n'),
       ),
     ).toEqual([
-      '@erdmaker/core',
+      '@erdbook/core',
       './b.js',
       './side.js',
       '../c.js',
@@ -517,8 +514,8 @@ describe('가져오기 판정기 자체의 시험', () => {
     ],
     [
       'model.ts',
-      "import { createNodeFileSystem } from '@erdmaker/core/node';",
-      '@erdmaker/core/node is not allowed here',
+      "import { createNodeFileSystem } from '@erdbook/core/node';",
+      '@erdbook/core/node is not allowed here',
     ],
     ['text.ts', "export * from 'yaml';", 'yaml is not allowed here'],
     [
@@ -568,7 +565,7 @@ describe('가져오기 판정기 자체의 시험', () => {
       "import { McpServer } from '@modelcontextprotocol/server';",
     ],
     ['tools/read.ts', "import { x } from '../changeset/index.js';"],
-    ['changeset/run.ts', "import { createEditor } from '@erdmaker/core';"],
+    ['changeset/run.ts', "import { createEditor } from '@erdbook/core';"],
     ['changeset/run.ts', "import { checkRecord } from './record.js';"],
   ])('%s: %s is allowed', (file, text) => {
     expect(importProblems(file, text)).toEqual([]);
@@ -625,7 +622,7 @@ describe('가져오기 판정기 자체의 시험', () => {
   test.each([
     [
       'tools/apply.ts',
-      "import { writeChanges as wc } from '@erdmaker/core';",
+      "import { writeChanges as wc } from '@erdbook/core';",
       'writeChanges only in changeset/save.ts',
     ],
     [

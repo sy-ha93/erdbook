@@ -1,13 +1,13 @@
 # API 설명서
 
-2026-12-24 기준. erdmaker에는 HTTP API가 없다. 바깥에서 부르는 길은 다섯이고, 이 문서는 각각이 무엇을 받고 무엇을 하며 어떻게 실패하는지 적는다.
+2026-12-24 기준. erdbook에는 HTTP API가 없다. 바깥에서 부르는 길은 다섯이고, 이 문서는 각각이 무엇을 받고 무엇을 하며 어떻게 실패하는지 적는다.
 
 | 길 | 부르는 쪽 | 절 |
 | --- | --- | --- |
-| 코어 라이브러리 `@erdmaker/core` | TypeScript 코드 | 1 |
+| 코어 라이브러리 `@erdbook/core` | TypeScript 코드 | 1 |
 | 코어 명령(JSON) | 화면, MCP, 스크립트 | 2 |
-| 명령줄 `erdmaker` | 사람, CI | 3 |
-| MCP 서버 `erdmaker-mcp` | AI 에이전트 | 4 |
+| 명령줄 `erdbook` | 사람, CI | 3 |
+| MCP 서버 `erdbook-mcp` | AI 에이전트 | 4 |
 | `window.__erd` | 시험, 브라우저 콘솔 | 5 |
 
 명령과 도구의 필드는 [API 필드 표](./api-tables.md)에 있다(코드에서 만든 것이라 언제나 맞다).
@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | `FileSystemAdapter` | `readText`, `writeText`, `list`, `remove` 넷을 가진 인터페이스. 경로는 연 폴더 기준이고 `/`를 쓴다 | 없는 파일의 `readText`는 `FileNotFoundError` |
 | `createMemoryFileSystem(files)` | 메모리 구현. 시험과 미리 보기용 | |
-| `createNodeFileSystem(root)` | Node 구현(`@erdmaker/core/node`) | 심볼릭 링크는 읽지 않는다 |
+| `createNodeFileSystem(root)` | Node 구현(`@erdbook/core/node`) | 심볼릭 링크는 읽지 않는다 |
 
 ### 모델 읽기와 쓰기
 
@@ -152,16 +152,16 @@ else console.error(result.code, result.message);
 
 | 명령 | 하는 일 | 종료 0 | 종료 1 | 종료 2 |
 | --- | --- | --- | --- | --- |
-| `erdmaker validate <dir>` | 모델이나 프로젝트를 검증한다 | 오류 없음 | 오류 있음 | 검사하지 못함 |
-| `erdmaker check-naming <dir>` | 사전 준수율과 위반을 낸다 | 검증 오류 없음(위반은 상관없다) | 검증 오류 | 검사하지 못함 |
-| `erdmaker export ddl <dir> --dialect <mysql\|postgresql>` | DDL을 표준 출력에 쓴다 | 썼다 | 오류가 있어 쓰지 않았다 | 내보내지 못함 |
-| `erdmaker import ddl <file> --dialect <…> --out <dir> [--no-subject-areas]` | DDL 파일에서 새 모델 폴더를 만든다 | 만들었다 | 오류가 있어 만들지 않았다 | 가져오지 못함 |
-| `erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <…>]` | 엑셀 정의서와 용어사전을 쓴다(덮어쓴다) | 썼다 | 모델이나 서식의 오류 | 내보내지 못함 |
-| `erdmaker export template --out <file.xlsx>` | 기본 서식 파일을 쓴다(덮어쓴다) | 썼다 | | 쓰지 못함 |
-| `erdmaker export dbml <dir> [--dialect <…>]` | DBML을 표준 출력에 쓴다 | 썼다 | 오류가 있어 쓰지 않았다 | 내보내지 못함 |
-| `erdmaker export mermaid <dir> [--names <logical\|physical>] [--dialect <…>]` | Mermaid를 표준 출력에 쓴다 | 썼다 | 검증 오류 | 내보내지 못함 |
-| `erdmaker import dbml <file> --out <dir> [--dialect <…>] [--no-subject-areas]` | DBML 파일에서 새 모델 폴더를 만든다 | 만들었다 | 오류가 있어 만들지 않았다 | 가져오지 못함 |
-| `erdmaker diff <a> [<b>]` | 폴더나 Git 버전 둘의 모델 차이를 낸다 | 비교했다(차이가 있어도) | 모델로 읽지 못한 파일이 있다 | 비교하지 못함 |
+| `erdbook validate <dir>` | 모델이나 프로젝트를 검증한다 | 오류 없음 | 오류 있음 | 검사하지 못함 |
+| `erdbook check-naming <dir>` | 사전 준수율과 위반을 낸다 | 검증 오류 없음(위반은 상관없다) | 검증 오류 | 검사하지 못함 |
+| `erdbook export ddl <dir> --dialect <mysql\|postgresql>` | DDL을 표준 출력에 쓴다 | 썼다 | 오류가 있어 쓰지 않았다 | 내보내지 못함 |
+| `erdbook import ddl <file> --dialect <…> --out <dir> [--no-subject-areas]` | DDL 파일에서 새 모델 폴더를 만든다 | 만들었다 | 오류가 있어 만들지 않았다 | 가져오지 못함 |
+| `erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <…>]` | 엑셀 정의서와 용어사전을 쓴다(덮어쓴다) | 썼다 | 모델이나 서식의 오류 | 내보내지 못함 |
+| `erdbook export template --out <file.xlsx>` | 기본 서식 파일을 쓴다(덮어쓴다) | 썼다 | | 쓰지 못함 |
+| `erdbook export dbml <dir> [--dialect <…>]` | DBML을 표준 출력에 쓴다 | 썼다 | 오류가 있어 쓰지 않았다 | 내보내지 못함 |
+| `erdbook export mermaid <dir> [--names <logical\|physical>] [--dialect <…>]` | Mermaid를 표준 출력에 쓴다 | 썼다 | 검증 오류 | 내보내지 못함 |
+| `erdbook import dbml <file> --out <dir> [--dialect <…>] [--no-subject-areas]` | DBML 파일에서 새 모델 폴더를 만든다 | 만들었다 | 오류가 있어 만들지 않았다 | 가져오지 못함 |
+| `erdbook diff <a> [<b>]` | 폴더나 Git 버전 둘의 모델 차이를 낸다 | 비교했다(차이가 있어도) | 모델로 읽지 못한 파일이 있다 | 비교하지 못함 |
 
 문제는 표준 오류에 `파일:줄:칸: 문구 [규칙]` 한 줄씩 나온다. 인자의 자세한 규칙과 문구는 [CLAUDE.md의 "명령"](../../CLAUDE.md)에 있다.
 
@@ -169,7 +169,7 @@ npm 배포 전이라 지금은 `node packages/cli/dist/bin.js`로 부른다.
 
 ## 4. MCP 서버
 
-`erdmaker-mcp [<dir>] [--auto-apply]`. MCP 클라이언트가 띄우는 stdio 서버다. 연결 방법은 [AI 사용 매뉴얼](../manual/ai.md)에 있다.
+`erdbook-mcp [<dir>] [--auto-apply]`. MCP 클라이언트가 띄우는 stdio 서버다. 연결 방법은 [AI 사용 매뉴얼](../manual/ai.md)에 있다.
 
 ### 읽기 도구: 아무것도 쓰지 않는다
 
@@ -224,7 +224,7 @@ npm 배포 전이라 지금은 `node packages/cli/dist/bin.js`로 부른다.
 
 ### 브라우저용 도구 상자
 
-`@erdmaker/mcp/toolbox`의 `createToolbox({ fs, now, random })`는 같은 처리기를 MCP 없이 부른다. AI 대화창이 쓴다. `apply_changeset`을 뺀 28개이고, `call`, `proposal`, `discard`가 있다.
+`@erdbook/mcp/toolbox`의 `createToolbox({ fs, now, random })`는 같은 처리기를 MCP 없이 부른다. AI 대화창이 쓴다. `apply_changeset`을 뺀 28개이고, `call`, `proposal`, `discard`가 있다.
 
 ## 5. `window.__erd`
 

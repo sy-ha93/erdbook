@@ -1,4 +1,4 @@
-import type { FileEntry, FileSystemAdapter } from '@erdmaker/core';
+import type { FileEntry, FileSystemAdapter } from '@erdbook/core';
 
 /** The four adapter methods. */
 export type Op = 'readText' | 'writeText' | 'list' | 'remove';
@@ -14,7 +14,7 @@ export interface CountingFs extends FileSystemAdapter {
 
 /**
  * `inner` with every call counted before it is made. `inner` is always an
- * adapter of the built `@erdmaker/core` (see `memoryFs`).
+ * adapter of the built `@erdbook/core` (see `memoryFs`).
  */
 export function countingFs(inner: FileSystemAdapter): CountingFs {
   const counts: Record<Op, number> = {

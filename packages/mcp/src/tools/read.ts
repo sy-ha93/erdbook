@@ -1,4 +1,4 @@
-import { namingFor, type ReadonlyModel } from '@erdmaker/core';
+import { namingFor, type ReadonlyModel } from '@erdbook/core';
 import { compareCodeUnits } from '../changeset/index.js';
 import { successResult, ToolFailure } from '../errors.js';
 import { seeModel } from '../model.js';

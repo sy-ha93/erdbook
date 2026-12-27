@@ -3,7 +3,7 @@ import {
   exportDocs,
   type DdlPrerequisites,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { browserMeasure } from '../../export/measure';
 import { pngOf, pngScale, printPicture } from '../../export/picture';
@@ -558,7 +558,7 @@ function ExcelExport({
           className="button small"
           data-testid="excel-template-download"
           onClick={() =>
-            download(docsTemplate() as BlobPart, XLSX, 'erdmaker-template.xlsx')
+            download(docsTemplate() as BlobPart, XLSX, 'erdbook-template.xlsx')
           }
         >
           기본 서식 받기

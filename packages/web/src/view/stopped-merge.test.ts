@@ -6,7 +6,7 @@ import {
   serializeModel,
   type FolderMerge,
   type MergeSide,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { describe, expect, test } from 'vitest';
 import { example } from '../testing/example';
 import {

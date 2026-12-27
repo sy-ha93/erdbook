@@ -1,4 +1,4 @@
-import { createEditor, loadModel } from '@erdmaker/core';
+import { createEditor, loadModel } from '@erdbook/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import { serve, type Connected } from '../testing/connect.js';
 import { exampleCopy, memoryFs, readAll, withFile } from '../testing/files.js';
@@ -66,7 +66,7 @@ describe('AC-19 한도', () => {
     expect(c.fs.counts.writeText).toBe(0);
     expect(
       Object.keys(await readAll(c.fs)).some((path) =>
-        path.startsWith('.erdmaker/'),
+        path.startsWith('.erdbook/'),
       ),
     ).toBe(false);
   });

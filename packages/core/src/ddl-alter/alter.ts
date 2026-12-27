@@ -130,10 +130,10 @@ class Draft {
 
   text(modelId: string): string {
     const head = [
-      '-- erdmaker ALTER draft',
+      '-- erdbook ALTER draft',
       `-- model: ${oneLine(modelId)}`,
       `-- dialect: ${this.dialect}`,
-      '-- Not run by erdmaker. Check it, and try it on a copy of the database first.',
+      '-- Not run by erdbook. Check it, and try it on a copy of the database first.',
       '-- It starts from the database the DDL of the earlier version makes. Names of keys may differ in yours.',
       '-- It does not know views, triggers, CHECKs or the data.',
     ];
@@ -340,7 +340,7 @@ class Draft {
       .filter((one) => wanted.has(this.#key(one)))
       .map((from) => {
         const base =
-          utf8Length(from.name) + 8 > limit.max ? 'erdmaker' : from.name;
+          utf8Length(from.name) + 8 > limit.max ? 'erdbook' : from.name;
         let to = { ...from, name: `${base}_old` };
         for (let n = 2; taken.has(this.#key(to)); n += 1) {
           to = { ...from, name: `${base}_old${n}` };
@@ -373,7 +373,7 @@ class Draft {
     /** A name free in the schemas of all of `places`. */
     const passing = (from: number, ...places: Place[]): string => {
       for (let n = from; ; n += 1) {
-        const name = `erdmaker_tmp_${n}`;
+        const name = `erdbook_tmp_${n}`;
         const keys = places.map((one) => key({ ...one, name }));
         if (keys.some((one) => used.has(one))) continue;
         for (const one of keys) used.add(one);

@@ -26,7 +26,7 @@
 | F12 자동 배치 | #19 | 12-24 | 묶음마다 ELK, 작업 스레드, 화살표 키 | [스펙](../specs/canvas-layout.md), [결정](../decisions/canvas-layout.md) |
 | 화면의 DDL | #20 | 12-24 | 가져오기, 내보내기, 관문 M2 | [스펙과 결정](../specs/ddl-screen.md) |
 | F13 사전 화면 | #21 | 12-24 | 사전 탭, 이름 채우기, 준수 검사 | [스펙과 결정](../specs/dictionary-ui.md) |
-| F14 모델 비교 | #22 | 12-24 | `erdmaker diff`, Git의 버전 읽기 | [스펙과 결정](../specs/model-diff.md) |
+| F14 모델 비교 | #22 | 12-24 | `erdbook diff`, Git의 버전 읽기 | [스펙과 결정](../specs/model-diff.md) |
 | F14 화면의 비교 | #23 | 12-24 | 변경 내역 탭, 캔버스 표시, 변경안 받기 | [스펙과 결정](../specs/changeset-review.md) |
 | F15 산출물 | #24 | 12-24 | 엑셀 정의서와 서식, DBML, Mermaid | [스펙과 결정](../specs/export-docs.md) |
 | F16 그림과 뷰어 | #25 | 12-24 | SVG·PNG·PDF, 단일 파일 HTML 뷰어 | [스펙과 결정](../specs/export-image-viewer.md) |
@@ -37,8 +37,8 @@
 | `ALTER` 초안 | #33 | 12-26 | 두 버전 사이의 SQL 초안 | [스펙](../specs/ddl-alter.md) |
 | 사전 주고받기 | #34 | 12-26 | 단어사전을 엑셀·CSV로 받고 넣기 | [스펙](../specs/dictionary-import.md) |
 | Codex 셋째 리뷰 | #35, #36 | 12-26 | #27~#34를 다시 보고 고침, 성능 다시 재기 | [결정](../decisions/codex-review.md) |
-| PR 보고서 | #37 | 12-26 | `erdmaker report`, GitHub 액션 | [스펙](../specs/pr-report.md) |
-| 모델 병합 | #38 | 12-26 | 모델 단위 3-way 병합, `erdmaker merge` | [스펙](../specs/model-merge.md) |
+| PR 보고서 | #37 | 12-26 | `erdbook report`, GitHub 액션 | [스펙](../specs/pr-report.md) |
+| 모델 병합 | #38 | 12-26 | 모델 단위 3-way 병합, `erdbook merge` | [스펙](../specs/model-merge.md) |
 | 화면의 병합 | #39 | 12-26 | 멈춘 병합을 화면에서 이어하기 | [스펙](../specs/merge-screen.md) |
 
 캔버스 모양 뒤로는 분석과 계획 문서를 따로 만들지 않았다. 스펙과 결정 기록만 있다.

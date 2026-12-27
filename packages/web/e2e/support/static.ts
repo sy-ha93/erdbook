@@ -19,7 +19,7 @@ export interface StaticServer {
 
 /**
  * Serves the files of `dir` under the base path `base` (`/` or a sub path
- * like `/erdmaker/`) on a free port, every answer with
+ * like `/erdbook/`) on a free port, every answer with
  * `Cache-Control: max-age=600` as GitHub Pages sends (appendix G.2): unlike
  * `vite preview` (`no-cache`), the browser's HTTP cache then keeps what it got.
  */

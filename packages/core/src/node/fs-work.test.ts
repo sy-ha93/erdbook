@@ -27,7 +27,7 @@ let root = '';
 const folders = (count: number) => Array(count).fill('d').join('/');
 
 beforeAll(async () => {
-  root = await fsp.mkdtemp(join(tmpdir(), 'erdmaker-node-fs-work-'));
+  root = await fsp.mkdtemp(join(tmpdir(), 'erdbook-node-fs-work-'));
   const deepest = join(root, 'tree', ...Array(MAX_PATH_DEPTH - 1).fill('d'));
   await fsp.mkdir(deepest, { recursive: true });
   for (let depth = 0; depth < MAX_PATH_DEPTH; depth += 1) {

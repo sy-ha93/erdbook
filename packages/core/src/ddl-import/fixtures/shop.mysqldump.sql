@@ -1,6 +1,6 @@
 -- MySQL dump 10.13  Distrib 8.4.13, for Linux (x86_64)
 --
--- Host: localhost    Database: erdmaker_1ad4b3f649e8
+-- Host: localhost    Database: erdbook_1ad4b3f649e8
 -- ------------------------------------------------------
 -- Server version	8.4.13
 

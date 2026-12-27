@@ -1,4 +1,4 @@
-import { FileNotFoundError, type FileSystemAdapter } from '@erdmaker/core';
+import { FileNotFoundError, type FileSystemAdapter } from '@erdbook/core';
 import { serializeChangeset } from './envelope.js';
 import { changesetIdPrefix, isChangesetId } from './ids.js';
 import { changesetPath, changesetsDir, gitignorePath } from './paths.js';
@@ -78,7 +78,7 @@ export async function chooseChangesetId(
 }
 
 /**
- * Writes a changeset file whole. Before it, writes `.erdmaker/.gitignore`
+ * Writes a changeset file whole. Before it, writes `.erdbook/.gitignore`
  * as `*` when there is none; one that is there is left as it is (decision 8).
  */
 export async function writeChangeset(

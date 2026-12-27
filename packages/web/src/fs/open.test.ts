@@ -75,7 +75,7 @@ describe('여는 길', () => {
   });
 
   describe('고르기', () => {
-    test('asks for a folder to read under the id erdmaker', async () => {
+    test('asks for a folder to read under the id erdbook', async () => {
       const folder = createFakeFolder();
       const options: unknown[] = [];
       const win = {
@@ -86,7 +86,7 @@ describe('여는 길', () => {
         },
       };
       expect(await pickFolder(win)).toBe(folder.root);
-      expect(options).toEqual([{ id: 'erdmaker', mode: 'read' }]);
+      expect(options).toEqual([{ id: 'erdbook', mode: 'read' }]);
     });
 
     test('closing the picker (AbortError) is null', async () => {

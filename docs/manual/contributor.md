@@ -1,6 +1,6 @@
 # 기여자 매뉴얼
 
-erdmaker 자체를 고치는 사람을 위한 문서다.
+erdbook 자체를 고치는 사람을 위한 문서다.
 
 ## 1. 시작
 
@@ -27,7 +27,7 @@ pnpm --filter web dev
 
 | 하려는 것 | 자리 | 함께 할 것 |
 | --- | --- | --- |
-| 형식에 필드 더하기 | `format/v0/schema/` | `pnpm --filter @erdmaker/core generate:schemas`, 형식 문서, 예제 |
+| 형식에 필드 더하기 | `format/v0/schema/` | `pnpm --filter @erdbook/core generate:schemas`, 형식 문서, 예제 |
 | 명령 더하기 | `packages/core/src/command/` | 스키마, 타입, 시험, `node scripts/api-tables.mjs` |
 | DBMS 방언 | `packages/core/src/ddl/` | `DdlDialect` 구현. 코어 밖에서도 넘길 수 있다 |
 | 병합의 규칙 | `packages/core/src/merge/` | 명령줄과 화면이 함께 쓴다. `mergeModels`는 규칙, `folder.ts`는 세 버전을 읽고 쓸 파일을 정하는 것 |

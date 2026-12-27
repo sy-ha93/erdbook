@@ -1,4 +1,4 @@
-import type { Issue } from '@erdmaker/core';
+import type { Issue } from '@erdbook/core';
 import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 import {

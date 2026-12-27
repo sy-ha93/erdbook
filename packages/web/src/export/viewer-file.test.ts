@@ -2,7 +2,7 @@ import {
   createMemoryFileSystem,
   loadModel,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import { expect, test } from 'vitest';
 import { example } from '../testing/example';
 import { ALL_TAB } from '../state/tabs';

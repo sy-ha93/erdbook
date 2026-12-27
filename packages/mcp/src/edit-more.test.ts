@@ -344,9 +344,9 @@ describe('고치고 지우는 도구 (부록 A.5)', () => {
       const done = await ok(c, tool, input);
       expect(done.added).toEqual(added);
       expect(done.applied).toBe(false);
-      expect(await filesWithout(c.fs, '.erdmaker/')).toEqual(exampleCopy());
+      expect(await filesWithout(c.fs, '.erdbook/')).toEqual(exampleCopy());
       await ok(c, 'apply_changeset', {});
-      expect(await filesWithout(c.fs, '.erdmaker/')).toEqual(
+      expect(await filesWithout(c.fs, '.erdbook/')).toEqual(
         await applyDirect(exampleCopy(), [added]),
       );
     },
@@ -485,7 +485,7 @@ describe('고치고 지우는 도구 (부록 A.5)', () => {
     const gone = await ok(c, 'delete_object', { kind: 'entity', id: 'temp' });
     expect(gone.pending).toEqual([]);
     await ok(c, 'apply_changeset', {});
-    expect(await filesWithout(c.fs, '.erdmaker/')).toEqual(exampleCopy());
+    expect(await filesWithout(c.fs, '.erdbook/')).toEqual(exampleCopy());
   });
 
   test('a domain in use is not deleted, and the changeset is not made', async () => {

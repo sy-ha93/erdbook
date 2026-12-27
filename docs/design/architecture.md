@@ -1,6 +1,6 @@
 # 전체 설계서
 
-2026-12-24 기준(1단계의 F16까지). erdmaker가 무엇으로 이루어져 있고 왜 그렇게 나뉘었는지를 한 번에 읽는 문서다. 기능마다의 자세한 규칙은 `docs/specs/`에 있고, 여기서는 그 위치를 가리킨다.
+2026-12-24 기준(1단계의 F16까지). erdbook이 무엇으로 이루어져 있고 왜 그렇게 나뉘었는지를 한 번에 읽는 문서다. 기능마다의 자세한 규칙은 `docs/specs/`에 있고, 여기서는 그 위치를 가리킨다.
 
 ## 1. 무엇을 만드는가
 
@@ -28,10 +28,10 @@ flowchart LR
     D[개발자·CI<br>터미널]
     A[AI 에이전트<br>MCP 클라이언트]
   end
-  subgraph erdmaker
+  subgraph erdbook
     W[web<br>PWA]
-    C[cli<br>erdmaker]
-    M[mcp<br>erdmaker-mcp]
+    C[cli<br>erdbook]
+    M[mcp<br>erdbook-mcp]
     K[core<br>모델·명령·검증·사전·DDL]
   end
   F[(모델 폴더<br>YAML·JSON<br>Git 저장소)]
@@ -47,16 +47,16 @@ flowchart LR
   K -->|어댑터| F
 ```
 
-- `web`이 `mcp`에서 쓰는 것은 브라우저에서도 도는 `@erdmaker/mcp/toolbox` 하나다. 서버 프로세스를 띄우지 않는다.
+- `web`이 `mcp`에서 쓰는 것은 브라우저에서도 도는 `@erdbook/mcp/toolbox` 하나다. 서버 프로세스를 띄우지 않는다.
 - 서버가 없으므로 화면이 바깥과 통신하는 것은 AI 대화를 쓸 때 사용자가 고른 LLM 주소뿐이다.
 
 ## 3. 패키지
 
 | 패키지 | 하는 일 | 들어오는 길 | 주된 의존성 |
 | --- | --- | --- | --- |
-| `packages/core` | 모델 읽기·쓰기, 검증, 명령과 실행 취소, 사전 조회와 준수 검사, DDL·DBML 내보내기·가져오기, Mermaid, 엑셀 정의서 | `@erdmaker/core`(브라우저·Node), `@erdmaker/core/node`(Node 어댑터) | Ajv, YAML 파서, fflate |
-| `packages/cli` | `validate`, `check-naming`, `export`(ddl, dbml, mermaid, docs, template), `import`(ddl, dbml), `diff` | 실행 파일 `erdmaker` | core |
-| `packages/mcp` | 도구 29개의 stdio 서버, 변경안 파일, 브라우저용 도구 상자 | 실행 파일 `erdmaker-mcp`, `@erdmaker/mcp`, `@erdmaker/mcp/toolbox`, `@erdmaker/mcp/changeset` | core, `@modelcontextprotocol/server` |
+| `packages/core` | 모델 읽기·쓰기, 검증, 명령과 실행 취소, 사전 조회와 준수 검사, DDL·DBML 내보내기·가져오기, Mermaid, 엑셀 정의서 | `@erdbook/core`(브라우저·Node), `@erdbook/core/node`(Node 어댑터) | Ajv, YAML 파서, fflate |
+| `packages/cli` | `validate`, `check-naming`, `export`(ddl, dbml, mermaid, docs, template), `import`(ddl, dbml), `diff` | 실행 파일 `erdbook` | core |
+| `packages/mcp` | 도구 29개의 stdio 서버, 변경안 파일, 브라우저용 도구 상자 | 실행 파일 `erdbook-mcp`, `@erdbook/mcp`, `@erdbook/mcp/toolbox`, `@erdbook/mcp/changeset` | core, `@modelcontextprotocol/server` |
 | `packages/web` | 뷰어, 편집, 저장, 비교와 변경안, 그림과 HTML 뷰어 내보내기, AI 대화 | 브라우저 | core, mcp/toolbox, mcp/changeset, isomorphic-git, React, React Flow, zustand, elkjs, `@anthropic-ai/sdk` |
 
 의존 방향은 `core ← cli`, `core ← mcp ← web`이고 거꾸로 가지 않는다. 경계는 시험이 지킨다(`packages/mcp/src/boundary.test.ts`, `packages/web/src/boundary.test.ts`).

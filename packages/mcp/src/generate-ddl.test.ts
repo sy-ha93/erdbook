@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { ddlDialects, exportDdl, loadModel } from '@erdmaker/core';
+import { ddlDialects, exportDdl, loadModel } from '@erdbook/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import { serve, type Connected } from '../testing/connect.js';
 import {
@@ -121,7 +121,7 @@ describe('generate_ddl', () => {
   test('appendix B.4: postgresql is the golden file to the byte, 182 lines', async () => {
     const value = await ddl({ dialect: 'postgresql' });
     const text = golden('postgresql');
-    expect(bytes(text)).toBe(6560);
+    expect(bytes(text)).toBe(6559);
     expect(value).toEqual({
       model: HEAD,
       dialect: 'postgresql',
@@ -149,7 +149,7 @@ describe('generate_ddl', () => {
   test('appendix B.4: mysql is the golden file to the byte, 137 lines', async () => {
     const value = await ddl({ dialect: 'mysql' });
     const text = golden('mysql');
-    expect(bytes(text)).toBe(4767);
+    expect(bytes(text)).toBe(4766);
     expect(value.text).toBe(text);
     expect([value.totalLines, value.lines, value.startLine]).toEqual([
       137, 137, 1,
@@ -405,13 +405,13 @@ describe('generate_ddl', () => {
     });
   });
 
-  test('appendix D.11 in mysql: with the changeset of D.6, 148 lines, 5,115 bytes', async () => {
+  test('appendix D.11 in mysql: with the changeset of D.6, 148 lines, 5,114 bytes', async () => {
     const value = await ddl(
       { dialect: 'mysql', changeset: D_ID },
       withFile(exampleCopy(), changesetFile(D_ID), D6_TEXT),
     );
     expect(value.totalLines).toBe(148);
-    expect(bytes(value.text as string)).toBe(5115);
+    expect(bytes(value.text as string)).toBe(5114);
   });
 
   test('FR-10: the same files and input give the same result twice', async () => {
@@ -421,7 +421,7 @@ describe('generate_ddl', () => {
     expect(await c.call('generate_ddl', args)).toEqual(first);
   });
 
-  test('appendix D.11: with the changeset of D.6, 197 lines, 11 tables, 38 columns, 13 foreign keys, 7,061 bytes', async () => {
+  test('appendix D.11: with the changeset of D.6, 197 lines, 11 tables, 38 columns, 13 foreign keys, 7,060 bytes', async () => {
     const value = await ddl(
       { dialect: 'postgresql', changeset: D_ID },
       withFile(exampleCopy(), changesetFile(D_ID), D6_TEXT),
@@ -432,7 +432,7 @@ describe('generate_ddl', () => {
       columns: 38,
       foreignKeys: 13,
     });
-    expect(bytes(value.text as string)).toBe(7061);
+    expect(bytes(value.text as string)).toBe(7060);
   });
 
   describe('AC-17 읽지 못한 파일', () => {

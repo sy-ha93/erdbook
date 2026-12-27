@@ -64,7 +64,7 @@
 글 전체의 처음이다.
 
 ```sql
--- erdmaker DDL export
+-- erdbook DDL export
 -- model: shop
 -- dialect: postgresql
 ```

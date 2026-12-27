@@ -6,7 +6,7 @@ import type {
   MergeKind,
   MergeRefused,
   MergeSide,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import type { StoppedKind } from '../fs/git';
 import { DIFF_KIND_LABEL, FIELD_LABEL, valueText } from './compare';
 

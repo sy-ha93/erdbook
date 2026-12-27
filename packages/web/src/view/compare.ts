@@ -6,12 +6,12 @@ import {
   type DiffKind,
   type ModelDiff,
   type ReadonlyModel,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   parseChangeset,
   replayChangeset,
   type Changeset,
-} from '@erdmaker/mcp/changeset';
+} from '@erdbook/mcp/changeset';
 import type { AppState } from '../state/store';
 
 /** What the canvas marks of an entity. */

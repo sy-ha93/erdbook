@@ -3,7 +3,7 @@ import type {
   Issue,
   RejectionCode,
   RolenameNeed,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { GeneratedAttribute, GeneratedKey } from './changeset/index.js';
 import { ddlIssueLine, issueLine, oneLine } from './text.js';

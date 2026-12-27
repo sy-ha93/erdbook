@@ -1,4 +1,4 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { layoutOf } from '../view/boxes';
 import { areasInTreeOrder } from '../view/tree';
 import type { TabDisplay } from './memory';

@@ -13,7 +13,7 @@ export function StartScreen() {
   return (
     <main className="start-screen" data-testid="screen-start">
       <div className="card start-card">
-        <h1 className="start-title">erdmaker</h1>
+        <h1 className="start-title">erdbook</h1>
         <p className="start-lead">모델 폴더를 열어 ERD를 봅니다</p>
         {remembered?.access === 'denied' && (
           <p className="start-problem">이 폴더를 읽을 권한이 없습니다</p>

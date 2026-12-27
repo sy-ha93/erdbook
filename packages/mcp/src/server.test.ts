@@ -1,4 +1,4 @@
-import { FileNotFoundError, type FileSystemAdapter } from '@erdmaker/core';
+import { FileNotFoundError, type FileSystemAdapter } from '@erdbook/core';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { connect, FIXED, serve, type Connected } from '../testing/connect.js';
 import { exampleCopy, memoryFs } from '../testing/files.js';
@@ -88,11 +88,11 @@ const ANNOTATIONS: Record<string, object> = {
 
 /** Appendix E.3, one paragraph. */
 const INSTRUCTIONS_OFF = [
-  'erdmaker serves the data models (logical and physical) stored as files in one folder.',
+  'erdbook serves the data models (logical and physical) stored as files in one folder.',
   'Read with list_entities, get_entity, search_model, get_subject_area and lookup_term.',
   'Edit with the create_, add_ and update_ tools, rename and delete_object: these do not change',
   'the model files. They append core commands to a pending changeset under',
-  '<model>/.erdmaker/changesets/ and return its id. Later edits in this session go to the same',
+  '<model>/.erdbook/changesets/ and return its id. Later edits in this session go to the same',
   'changeset and see the earlier ones. Call apply_changeset to write the changeset to the model',
   'files, then validate_model. Pass "changeset" to a read tool to see the model with a pending',
   'changeset applied. Ids never change: rename changes names only. When the folder holds several',
@@ -102,7 +102,7 @@ const INSTRUCTIONS_OFF = [
 
 /** Appendix E.3 with auto-apply on: the span about changesets gives way to its line. */
 const INSTRUCTIONS_ON = [
-  'erdmaker serves the data models (logical and physical) stored as files in one folder.',
+  'erdbook serves the data models (logical and physical) stored as files in one folder.',
   'Read with list_entities, get_entity, search_model, get_subject_area and lookup_term.',
   'Edit with the create_, add_ and update_ tools, rename and delete_object: these write the model',
   'files at once (auto-apply is on). Call validate_model after editing.',
@@ -175,10 +175,10 @@ describe('서버', () => {
     for (const text of texts) expect(text).toMatch(/^[\x20-\x7e]{40,}$/);
   });
 
-  test('the server info is erdmaker 0.0.0', async () => {
+  test('the server info is erdbook 0.0.0', async () => {
     const c = keep(await serve(exampleCopy()));
     expect(c.client.getServerVersion()).toEqual({
-      name: 'erdmaker',
+      name: 'erdbook',
       version: '0.0.0',
     });
   });

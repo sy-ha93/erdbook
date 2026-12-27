@@ -4,7 +4,7 @@ import {
   writeModel,
   type FileSystemAdapter,
   type LoadResult,
-} from '@erdmaker/core';
+} from '@erdbook/core';
 import {
   SYNTHETIC_SEED,
   SYNTHETIC_TABLES,

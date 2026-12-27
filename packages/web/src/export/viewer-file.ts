@@ -1,11 +1,11 @@
-import type { ReadonlyModel } from '@erdmaker/core';
+import type { ReadonlyModel } from '@erdbook/core';
 import { escapeText } from './svg';
 
 /** The build's file with the viewer's program (`build/viewer.ts`). */
 export const VIEWER_FILE = 'viewer.js';
 
 /** The element of the page that holds the model. */
-export const MODEL_ELEMENT = 'erdmaker-model';
+export const MODEL_ELEMENT = 'erdbook-model';
 
 /**
  * What the viewer needs of a model: no notes, no words and terms, no
@@ -46,7 +46,7 @@ export function viewerModel(model: ReadonlyModel): unknown {
 
 /** The viewer as one page (F16): the model and the program inside, nothing fetched. */
 export function viewerPage(model: ReadonlyModel, program: string): string {
-  const name = model.manifest?.data.name ?? 'erdmaker';
+  const name = model.manifest?.data.name ?? 'erdbook';
   // `<` ends a script element early in either text, so neither holds one that could.
   const data = JSON.stringify(viewerModel(model)).replace(/</g, '\\u003c');
   const code = program
