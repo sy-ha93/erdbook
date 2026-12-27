@@ -39,7 +39,7 @@ describe('window.__erd', () => {
         'issues',
         'model',
         'openOpfsFolder',
-      'prepareClose',
+        'prepareClose',
         'state',
         'version',
         'view',
