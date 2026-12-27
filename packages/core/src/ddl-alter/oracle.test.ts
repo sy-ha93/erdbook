@@ -51,6 +51,8 @@ test.each([
   ['number(3,-2)', 'number(5)', []],
   ['number(38)', 'integer', []],
   ['number', 'integer', ['needs-empty']],
+  ['number(*,2)', 'number(38,2)', ['needs-empty']],
+  ['number(38,2)', 'number(*,2)', []],
   ['integer', 'number', []],
   ['number(5)', 'float(126)', []],
   ['number(5)', 'float(10)', ['needs-empty']],
@@ -62,6 +64,9 @@ test.each([
   ['varchar2(9 char)', 'varchar2(9)', ['length-reduced']],
   ['varchar2(9)', 'varchar2(9 char)', []],
   ['varchar2(9)', 'nvarchar2(9)', []],
+  ['varchar2(9 char)', 'nvarchar2(9)', ['length-reduced']],
+  ['varchar2(9 char)', 'nvarchar2(18)', []],
+  ['varchar2(9)', 'char(5)', ['converted']],
   ['nvarchar2(9)', 'varchar2(9)', ['needs-empty']],
   ['varchar2(9)', 'char(9)', ['converted']],
   ['char(9)', 'char(5)', ['needs-empty']],
@@ -97,7 +102,8 @@ test('an identity goes on from where it is, and what it no longer says goes back
     lines: [
       'ALTER TABLE "T" MODIFY ("A" GENERATED ALWAYS AS IDENTITY (MAXVALUE 900 INCREMENT BY 1 CACHE 20 NOORDER));',
     ],
-    codes: [],
+    // The number may be past 900.
+    codes: ['auto-increment'],
   });
   // Where it began says nothing of the database there.
   expect(
@@ -156,4 +162,111 @@ test('another schema: a new table, and the old one waits', () => {
   );
   expect(codes).toEqual(['prerequisite', 'table-not-moved', 'drop-table']);
   expect(lines).toEqual(['CREATE TABLE "B"."T" (', '-- DROP TABLE "A"."T";']);
+});
+
+test('a column that stays for a foreign key’s sake has a partial limit of its own', () => {
+  const { codes } = draft(
+    `CREATE TABLE p (id varchar2(9) CONSTRAINT p_pk PRIMARY KEY);
+     CREATE TABLE c (n varchar2(9), p_id varchar2(9) GENERATED ALWAYS AS (SUBSTR(n,1,9)) VIRTUAL CONSTRAINT c_fk REFERENCES p (id));`,
+    `CREATE TABLE p (id number(9) GENERATED ALWAYS AS IDENTITY CONSTRAINT p_pk PRIMARY KEY);
+     CREATE TABLE c (n varchar2(9), p_id number(9) CONSTRAINT c_fk REFERENCES p (id));`,
+  );
+  expect(codes).toEqual(['not-altered', 'not-altered']);
+});
+
+test('the other way an identity gets room ahead, and none is taken behind', () => {
+  const one = (options: string) =>
+    `number GENERATED ALWAYS AS IDENTITY${options}`;
+  expect(typed(one(''), one(' (INCREMENT BY -1)'))).toEqual({
+    lines: [
+      'ALTER TABLE "T" MODIFY ("A" GENERATED ALWAYS AS IDENTITY (INCREMENT BY -1 NOMINVALUE));',
+    ],
+    codes: ['auto-increment'],
+  });
+  expect(typed(one(' (INCREMENT BY -1)'), one(''))).toEqual({
+    lines: [
+      'ALTER TABLE "T" MODIFY ("A" GENERATED ALWAYS AS IDENTITY (INCREMENT BY 1 NOMAXVALUE));',
+    ],
+    codes: ['auto-increment'],
+  });
+  expect(typed(one(' (MAXVALUE 9)'), one(' (MAXVALUE 99)')).codes).toEqual([]);
+});
+
+test.each([
+  [
+    'an identity that is left as it is counts still',
+    'a number(9) GENERATED ALWAYS AS IDENTITY, v number',
+    'a clob, v number, b number(9) GENERATED ALWAYS AS IDENTITY',
+    ['not-altered', 'not-altered'],
+  ],
+  [
+    'values that become the same',
+    'a timestamp UNIQUE',
+    'a date UNIQUE',
+    ['values-cut', 'add-unique'],
+  ],
+  [
+    'a virtual column gets smaller',
+    'a number, c number(9) GENERATED ALWAYS AS (a) VIRTUAL',
+    'a number, c number(2) GENERATED ALWAYS AS (a) VIRTUAL',
+    ['computed-anew'],
+  ],
+  [
+    'an empty text is no default',
+    `a number, b varchar2(5) DEFAULT '' NOT NULL`,
+    `a number, c varchar2(5) DEFAULT '' NOT NULL`,
+    ['add-not-null', 'drop-column', 'kept-not-null'],
+  ],
+  [
+    'a new virtual column that is NOT NULL',
+    'a number',
+    'a number, b number GENERATED ALWAYS AS (a + 1) VIRTUAL NOT NULL',
+    ['add-not-null'],
+  ],
+])('%s', (_, from, to, codes) => {
+  expect(
+    draft(`CREATE TABLE t (${from})`, `CREATE TABLE t (${to})`).codes,
+  ).toEqual(codes);
+});
+
+test('a second LONG waits until the first has gone', () => {
+  expect(
+    draft(
+      'CREATE TABLE t (id number, a long)',
+      'CREATE TABLE t (id number, b long)',
+    ),
+  ).toEqual({
+    lines: [
+      '-- ALTER TABLE "T" DROP COLUMN "A";',
+      '-- ALTER TABLE "T" ADD ("B" long);',
+    ],
+    codes: ['not-altered', 'drop-column'],
+  });
+  expect(
+    draft(
+      'CREATE TABLE t (b varchar2(9), a long)',
+      'CREATE TABLE t (b long, a clob)',
+    ).lines,
+  ).toEqual([
+    'ALTER TABLE "T" MODIFY ("A" clob);',
+    'ALTER TABLE "T" MODIFY ("B" long);',
+  ]);
+  expect(
+    draft('CREATE TABLE t (b varchar2(9), a long)', 'CREATE TABLE t (b long)')
+      .codes,
+  ).toEqual(['not-altered', 'drop-column']);
+});
+
+test('an identity in another schema counts from its start', () => {
+  expect(
+    draft(
+      'CREATE TABLE a.t (x number GENERATED ALWAYS AS IDENTITY)',
+      'CREATE TABLE b.t (x number GENERATED ALWAYS AS IDENTITY)',
+    ).codes,
+  ).toEqual([
+    'prerequisite',
+    'table-not-moved',
+    'auto-increment',
+    'drop-table',
+  ]);
 });

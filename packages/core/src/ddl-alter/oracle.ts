@@ -124,8 +124,14 @@ function limit(before: DdlColumn, after: DdlColumn): AlterLimit | undefined {
     : undefined;
 }
 
-const valuesOf: AlterWords['valuesOf'] = (before, after) => {
-  if (partsOf(before).virtual) return 'wider';
+const valuesOf: NonNullable<AlterWords['valuesOf']> = (before, after) => {
+  const [p, q] = [partsOf(before), partsOf(after)];
+  if (p.virtual && q.virtual) {
+    return wholeOracleType(p.made) === wholeOracleType(q.made) &&
+      valuesOf(p.bare, q.bare) === 'wider'
+      ? 'wider'
+      : 'computed-anew';
+  }
   const [x, y] = [sortOf(before), sortOf(after)];
   if (x.whole === y.whole) return 'wider';
   const [a = NaN, b = 0] = x.sizes;
@@ -134,6 +140,8 @@ const valuesOf: AlterWords['valuesOf'] = (before, after) => {
     if (Number.isNaN(c) && y.sizes.length === 0) return 'wider';
     // `number` alone holds any; `number(*,0)` has 38 digits.
     if (x.sizes.length === 0) return 'needs-empty';
+    // `number(*,2)` has more digits than `number(38,2)`; with no scale they are one.
+    if (Number.isNaN(a) && !Number.isNaN(c) && b !== 0) return 'needs-empty';
     const [p, q] = [a || 38, c || 38];
     return q - d >= p - b && d >= b ? 'wider' : 'needs-empty';
   }
@@ -149,11 +157,14 @@ const valuesOf: AlterWords['valuesOf'] = (before, after) => {
     const wide = (one: Sort) => one.name.startsWith('n');
     if (wide(x) && !wide(y)) return 'needs-empty';
     const chars = (one: Sort) => wide(one) || / char\)/.test(one.whole);
-    const shorter = c < a || (chars(x) && !chars(y));
+    // A character outside the first 65,536 takes two of an `nvarchar2`.
+    const least = wide(y) && !wide(x) && chars(x) ? a * 2 : a;
+    const shorter = c < least || (chars(x) && !chars(y));
     const padded = (one: Sort) => /^n?char$/.test(one.name);
     // Its blanks count: every value is as long as the column.
+    if (padded(y) && !padded(x)) return 'converted';
     if (shorter) return padded(x) ? 'needs-empty' : 'length-reduced';
-    return padded(y) && !padded(x) ? 'converted' : 'wider';
+    return 'wider';
   }
   if (x.family === 'raw' && y.family === 'raw') {
     return c < a ? 'length-reduced' : 'wider';
@@ -192,6 +203,20 @@ const OPTIONS: readonly (readonly [RegExp, string])[] = [
   [/\bscale\b/i, 'NOSCALE'],
 ];
 
+/** Where an identity goes and between what. */
+function rangeOf(made: string) {
+  const said = (word: string) => {
+    const found = new RegExp(`\\b${word}\\s+(-?\\d+)`, 'i').exec(made)?.[1];
+    return found === undefined ? undefined : Number(found);
+  };
+  const down = (said('increment\\s+by') ?? 1) < 0;
+  return {
+    down,
+    min: said('minvalue') ?? (down ? -Infinity : 1),
+    max: said('maxvalue') ?? (down ? -1 : Infinity),
+  };
+}
+
 /** `GENERATED … AS IDENTITY` for one that counts already: it goes on from where it is. */
 function identityAnew(was: string, now: string): string {
   const [, mode = '', inside = ''] =
@@ -210,6 +235,15 @@ function identityAnew(was: string, now: string): string {
       ([pattern, text]) => pattern.test(was) && !said.has(about(text)),
     ).map(([, text]) => text),
   );
+  // The other way it needs room; the bound behind it may be past already.
+  const { down } = rangeOf(now);
+  if (down !== rangeOf(was).down) {
+    const [ahead, behind] = down
+      ? ['NOMINVALUE', 'NOMAXVALUE']
+      : ['NOMAXVALUE', 'NOMINVALUE'];
+    if (!said.has(about(ahead))) back.add(ahead);
+    back.delete(behind);
+  }
   const options = [...(wanted === '' ? [] : [wanted]), ...back].join(' ');
   return options === '' ? mode : `${mode} (${options})`;
 }
@@ -259,13 +293,16 @@ export const oracleAlter: AlterWords = {
   mergesKeys: false,
   childIndex: false,
   // A column of another kind does not fit the foreign keys on it, and an
-  // index holds the expression of a virtual one.
+  // index holds the expression of a virtual one. One with a time zone is
+  // indexed by an expression.
   holds: ({ before, after }) => {
     const [x, y] = [partsOf(before.type), partsOf(after.type)];
     return x.virtual
       ? wholeOracleType(x.made) !== wholeOracleType(y.made) ||
           wholeBare(before.type) !== wholeBare(after.type)
-      : linkType(before.type) !== linkType(after.type);
+      : linkType(before.type) !== linkType(after.type) ||
+          (sortOf(before.type).name === 'timestamp with time zone' &&
+            wholeBare(before.type) !== wholeBare(after.type));
   },
   everyKeyHolds: true,
   limit,
@@ -289,6 +326,17 @@ export const oracleAlter: AlterWords = {
   staysInSchema: true,
   keepsCounting: true,
   countsOnce: { counts: (type) => partsOf(type).identity, stops: true },
+  countingAtRisk: (from, to) => {
+    const [x, y] = [partsOf(from), partsOf(to)];
+    if (!x.identity || !y.identity) return false;
+    const [was, now] = [rangeOf(x.made), rangeOf(y.made)];
+    return was.down !== now.down || now.min > was.min || now.max < was.max;
+  },
+  oneInTable: (type) => sortOf(type).family.startsWith('long'),
+  computes: (type) => partsOf(type).virtual,
+  // An empty text is NULL.
+  emptyDefault: (column) =>
+    /^\(?\s*(?:''|null)\s*\)?$/i.test(defaultText(column)),
   impliedSize: new Map(),
   nameKey: oracle.nameKey,
   typeKey: wholeOracleType,
@@ -330,7 +378,7 @@ export const oracleAlter: AlterWords = {
   commentKey: (table, key) => ({
     text: `COMMENT ON INDEX ${indexPlace(table, key.name)} IS ''`,
   }),
-  alterTable({ before, after, changes, added, addKeys }) {
+  alterTable({ before, after, changes, added, addKeys, keptKeys }) {
     const out: string[] = [];
     const run = (rest: string) => out.push(alter(after, rest));
     const isVirtual = ({ type }: DdlColumn) => partsOf(type).virtual;
@@ -338,7 +386,13 @@ export const oracleAlter: AlterWords = {
       if (x.hidden === y.hidden) return;
       run(`MODIFY (${quote(name)} ${y.hidden ? 'INVISIBLE' : 'VISIBLE'})`);
     };
-    for (const { before: x, after: y, limit: held } of changes) {
+    // One LONG goes before another comes.
+    const ofLong = ({ before: x }: { before: DdlColumn }) =>
+      Number(sortOf(x.type).family.startsWith('long'));
+    let moved = false;
+    for (const { before: x, after: y, limit: held } of [...changes].sort(
+      (a, b) => ofLong(b) - ofLong(a),
+    )) {
       if (held?.whole || isVirtual(x)) continue;
       const [was, now] = [partsOf(x.type), partsOf(y.type)];
       const column = quote(y.name);
@@ -349,6 +403,10 @@ export const oracleAlter: AlterWords = {
         notNull = false;
       }
       const retyped = wholeBare(x.type) !== wholeBare(y.type);
+      moved ||=
+        retyped &&
+        sortOf(x.type).family.startsWith('long') &&
+        sortOf(y.type).family === 'object';
       // One that does not begin to count keeps its default.
       const wanted = now.identity && !was.identity ? x : y;
       const differs =
@@ -382,17 +440,28 @@ export const oracleAlter: AlterWords = {
     for (const { before: x, after: y, limit: held } of changes) {
       if (held?.whole || !isVirtual(x)) continue;
       const [was, now] = [partsOf(x.type), partsOf(y.type)];
-      const parts = [
-        ...(wholeOracleType(`${was.bare} ${was.made}`) !==
-        wholeOracleType(`${now.bare} ${now.made}`)
-          ? [`${now.bare} ${now.made}`.trim()]
-          : []),
-        ...(ownNotNull(x) === ownNotNull(y)
-          ? []
-          : [ownNotNull(y) ? 'NOT NULL' : 'NULL']),
-      ];
+      const differs =
+        wholeOracleType(`${was.bare} ${was.made}`) !==
+        wholeOracleType(`${now.bare} ${now.made}`);
+      let notNull = ownNotNull(x);
+      const parts: string[] = [];
+      if (differs) {
+        // A constraint holds the expression.
+        if (notNull) parts.push('NULL');
+        notNull = false;
+        parts.push(`${now.bare} ${now.made}`.trim());
+      }
+      if (notNull !== ownNotNull(y)) {
+        parts.push(ownNotNull(y) ? 'NOT NULL' : 'NULL');
+      }
       for (const part of parts) run(`MODIFY (${quote(y.name)} ${part})`);
       see(y.name, was, now);
+    }
+    if (moved) {
+      // The rows are elsewhere now, and the server leaves the indexes behind.
+      for (const { name } of keptKeys) {
+        out.push(`ALTER INDEX ${indexPlace(after, name)} REBUILD`);
+      }
     }
     for (const { kind, name, columns } of addKeys) {
       if (kind === 'index') {

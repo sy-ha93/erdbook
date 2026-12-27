@@ -150,3 +150,7 @@
 ## Oracle 가져오기의 리뷰 (2026-12-27, PR #53, Opus 5.6 high)
 
 13건: 타입 없는 `MODIFY`(`INVISIBLE`, `DROP IDENTITY` 등)가 타입을 지움, `PERIOD FOR`와 `SCOPE FOR`를 컬럼으로 읽음, 중첩 테이블이 있는 테이블을 `CREATE TABLE … AS`로 보고 잃음, 가상 컬럼의 식을 바꾸면 `GENERATED`가 두 번 적힘, Oracle Text 인덱스나 키와 같은 이름의 인덱스 때문에 내보낼 수 없음, 합칠 때 자릿수 없는 `NUMERIC`과 다른 타입 이름 여섯, 날짜 기본값을 잘못 견줌, 키 컬럼의 `DESC` 인덱스가 말없이 사라짐, `SET UNUSED`·`DISABLE CONSTRAINT`·`NOT NULL DISABLE`을 알리지 않음, `supplemental`이라는 컬럼을 잃음, 주석의 `number (10`을 보고 화면이 Oracle로 고름. 모두 고치고 시험을 더했다. 따옴표 없는 `primary`·`foreign` 컬럼(경고와 함께 테이블을 잃음)만 알려진 한계로 적었다. 고친 뒤 무작위로 망가뜨린 글 93,660개에서 예외가 없었다. 고친 것은 다시 리뷰하지 않았다.
+
+## Oracle `ALTER` 초안의 리뷰 (2026-12-27, PR #55, Opus 5.6 high)
+
+15건을 모두 고쳤다. 큰 것: 외래 키로 이어진 컬럼의 제한이 부딪히면 끝나지 않던 것(SQL Server도 같았다), NOT NULL인 가상 컬럼의 식을 바꾸면 늘 실패하던 것, `long`을 `clob`으로 바꾸면 남은 인덱스를 못 쓰게 되던 것, 둘째 자동 증가와 둘째 `long`을 더하다 실패하던 것. 나머지는 빠진 주의다. 다시 다는 키의 `add-unique`는 SQL Server에도 함께 나온다. MySQL과 PostgreSQL의 초안은 `main`과 같다.

@@ -21,6 +21,8 @@ export type AlterWarningCode =
   | 'zeros-added'
   /** Values are converted, some with a loss and no error, or it fails. */
   | 'converted'
+  /** A virtual column computes other values, or into a smaller type: one that does not fit fails when read. */
+  | 'computed-anew'
   /** Fails when the column has any value. */
   | 'needs-empty'
   /** Values are converted, or it fails. */

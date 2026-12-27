@@ -42,6 +42,8 @@ export interface TableChange {
   changes: readonly ColumnChange[];
   added: readonly DdlColumn[];
   addKeys: readonly AlterKey[];
+  /** Keys that stay, under their later names. */
+  keptKeys: readonly AlterKey[];
 }
 
 /** What `ALTER` needs of a DBMS. Statements come without the ending `;`. */
@@ -82,6 +84,14 @@ export interface AlterWords {
   staysInSchema?: true;
   /** A table counts in one column; `stops`: one there can stop. */
   countsOnce?: { counts(type: string): boolean; stops: boolean };
+  /** Whether what counts already may be stopped by its new options. */
+  countingAtRisk?(from: string, to: string): boolean;
+  /** A type a table has one column of. */
+  oneInTable?(type: string): boolean;
+  /** Whether the values come from the row's other columns: one can be NULL. */
+  computes?(type: string): boolean;
+  /** A default that gives no value. */
+  emptyDefault?(column: DdlColumn): boolean;
   /** A removed column goes on counting until its `DROP` runs. */
   keepsCounting: boolean;
   /** Length and scale of a type that says none, where the DBMS has some. */
