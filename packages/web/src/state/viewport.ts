@@ -41,11 +41,48 @@ export function centerOn(
   };
 }
 
+/** The space left before the drawing's start where it does not fit (px). */
+const OPEN_MARGIN = 24;
+
+/**
+ * Where a tab opens when fitting it whole would leave the texts too small to
+ * read (under `FULL_FROM`): at `FULL_FROM`, in the middle of an axis the
+ * drawing fits on, from its start on one it does not. `null` when the whole
+ * fits at `FULL_FROM` or more: `padding` is the share of each side the fit keeps free.
+ */
+export function openReadable(
+  boxes: readonly Box[],
+  width: number,
+  height: number,
+  padding: number,
+): Viewport | null {
+  // A canvas not laid out has no size to read in.
+  if (boxes.length === 0 || width <= 0 || height <= 0) return null;
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const wide = Math.max(...boxes.map((box) => box.x + box.width)) - left;
+  const high = Math.max(...boxes.map((box) => box.y + box.height)) - top;
+  const free = 1 - 2 * padding;
+  if (Math.min((width * free) / wide, (height * free) / high) >= FULL_FROM)
+    return null;
+  const along = (start: number, size: number, room: number) =>
+    size * FULL_FROM <= room - 2 * OPEN_MARGIN
+      ? room / 2 - (start + size / 2) * FULL_FROM
+      : OPEN_MARGIN - start * FULL_FROM;
+  return {
+    x: along(left, wide, width),
+    y: along(top, high, height),
+    zoom: FULL_FROM,
+  };
+}
+
 /** What the canvas does with its viewport. */
 export type ViewportPlan =
   | { kind: 'none' }
   /** Fit the whole drawing (FR-14 "화면 맞춤"). */
   | { kind: 'fit' }
+  /** Show a tab the first time: fitted, but no smaller than its texts read (`openReadable`). */
+  | { kind: 'open' }
   /** Back to where the tab was left (FR-14 "탭 전환"). */
   | { kind: 'restore'; viewport: Viewport }
   /** Center the revealed entity at the asked zoom (FR-14 드러내기 4번). */
@@ -54,7 +91,7 @@ export type ViewportPlan =
 /**
  * The viewports of the tabs shown in a session (FR-14): each tab's last
  * viewport is kept and given back when the tab is shown again; a tab shown
- * the first time is fitted, unless a reveal asks to center an entity of it
+ * the first time is opened (`open`), unless a reveal asks to center an entity of it
  * (an address with `table`). A reveal is taken once: the same request seen
  * again (the tab shown again later) does nothing. Only a canvas put on screen
  * again before its viewport was kept (StrictMode mounts twice) takes it again.
@@ -93,7 +130,7 @@ export function createTabViewports(): TabViewports {
       if (!entering) return { kind: 'none' };
       const viewport = kept.get(key);
       return viewport === undefined
-        ? { kind: 'fit' }
+        ? { kind: 'open' }
         : { kind: 'restore', viewport };
     },
     save(key, viewport) {

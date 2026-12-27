@@ -6,6 +6,7 @@ import {
   createTabViewports,
   tierOf,
   type Box,
+  openReadable,
 } from './viewport';
 
 const order: Box = { x: 380, y: 40, width: 240, height: 177 };
@@ -40,7 +41,7 @@ describe('탭마다의 뷰포트', () => {
   test('a tab shown the first time is fitted; staying on it does nothing more', () => {
     const viewports = createTabViewports();
     expect(viewports.plan('sales', true, null, boxes)).toEqual({
-      kind: 'fit',
+      kind: 'open',
     });
     expect(viewports.plan('sales', false, null, boxes)).toEqual({
       kind: 'none',
@@ -52,7 +53,7 @@ describe('탭마다의 뷰포트', () => {
     viewports.plan('sales', true, null, boxes);
     viewports.save('sales', { x: -120, y: 30, zoom: 0.8 });
     expect(viewports.plan('party', true, null, boxes)).toEqual({
-      kind: 'fit',
+      kind: 'open',
     });
     viewports.save('party', { x: 5, y: 6, zoom: 1.5 });
     expect(viewports.plan('sales', true, null, boxes)).toEqual({
@@ -116,15 +117,42 @@ describe('탭마다의 뷰포트', () => {
     expect(viewports.plan('sales', true, focus, boxes)).toEqual(first);
     // Another tab does not take it, even with the first cut short.
     expect(viewports.plan('party', true, focus, boxes)).toEqual({
-      kind: 'fit',
+      kind: 'open',
     });
   });
 
   test('a reveal of an entity the tab does not draw falls back to the entering plan', () => {
     const viewports = createTabViewports();
     expect(viewports.plan('sales', true, focusOn('tag', 1), boxes)).toEqual({
-      kind: 'fit',
+      kind: 'open',
     });
+  });
+
+  test('a tab too large to read whole opens at 0.5, in the middle where it fits and from its start where not', () => {
+    // Wide: 3,000 × 400 in 900 × 700 would be at 0.24.
+    expect(
+      openReadable(
+        [
+          { x: 40, y: 100, width: 200, height: 400 },
+          { x: 2840, y: 120, width: 200, height: 100 },
+        ],
+        900,
+        700,
+        0.1,
+      ),
+    ).toEqual({ x: 24 - 20, y: 350 - 150, zoom: 0.5 });
+    // Tall.
+    expect(
+      openReadable([{ x: 0, y: -80, width: 600, height: 5000 }], 900, 700, 0.1),
+    ).toEqual({ x: 450 - 150, y: 24 + 40, zoom: 0.5 });
+  });
+
+  test('a tab readable whole, or a canvas without a size, is left to the fit', () => {
+    const at = (width: number, room: number) =>
+      openReadable([{ x: 0, y: 0, width, height: 100 }], room, 700, 0.1);
+    expect(at(1440, 900)).toBeNull();
+    expect(at(1441, 900)).not.toBeNull();
+    expect(at(3000, 0)).toBeNull();
   });
 
   test('centering puts the box center in the middle of the screen', () => {
