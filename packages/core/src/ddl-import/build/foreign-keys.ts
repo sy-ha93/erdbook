@@ -16,7 +16,7 @@ import {
   type Table,
 } from '../tables.js';
 import type { DdlImportDialect, DdlImportIssueCode } from '../types.js';
-import type { ImportedKey } from './keys.js';
+import { keyLabel, type ImportedKey } from './keys.js';
 
 type Warn = (code: DdlImportIssueCode, at: number, message: string) => void;
 
@@ -246,12 +246,13 @@ function findParent(
 /**
  * Step 7 of FR-01 (decision 26, mysql only): an index named as the
  * constraint of an FK of its table that is a relationship, on the same
- * columns in the same order, is dropped silently.
+ * columns in the same order, is dropped silently, unless it has a comment.
  */
 export function dropForeignKeyIndexes(
   links: readonly Link[],
   keyed: Map<Table, ImportedKey[]>,
   catalog: Catalog,
+  warn: Warn,
   work: ForeignKeyWork = { steps: 0 },
 ): void {
   // Per table, the columns of its named FKs by folded name (FR-15, stage 6 review).
@@ -275,14 +276,20 @@ export function dropForeignKeyIndexes(
       keyed.get(child)!.filter((key) => {
         work.steps += 1;
         if (key.kind !== 'inversion' || key.name === undefined) return true;
-        // One with a comment says more than the FK does.
-        if (key.written?.comment !== undefined) return true;
         const list = names.get(catalog.columnKey(key.name));
-        return !list?.some(
+        const dropped = list?.some(
           (children) =>
             key.columns.length === children.length &&
             key.columns.every((c, k) => c === children[k]),
         );
+        if (dropped && key.written?.comment !== undefined) {
+          warn(
+            'option-ignored',
+            key.written.first.start,
+            `${keyLabel(key.written, child)}: it is the index of the foreign key of its name; its COMMENT is not imported`,
+          );
+        }
+        return !dropped;
       }),
     );
   }

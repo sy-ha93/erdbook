@@ -207,7 +207,6 @@ export function importDdl(
     return { issues: issues.sort(compareImportIssues), counts };
   }
 
-  catalog.commentIndexes(remaining);
   // Step 2: the keys, with the columns at the end of the text.
   const keyed = new Map<Table, ImportedKey[]>();
   const inPrimaryKey = new Set<Column>();
@@ -254,7 +253,7 @@ export function importDdl(
   if (dialect === 'postgresql') restoreSerials([...typings.values()], catalog);
   // Step 6, then 7.
   const links = resolveForeignKeys(remaining, keyed, catalog, dialect, warn);
-  if (dialect === 'mysql') dropForeignKeyIndexes(links, keyed, catalog);
+  if (dialect === 'mysql') dropForeignKeyIndexes(links, keyed, catalog, warn);
   for (const table of remaining) warnKeyOptions(table, keyed.get(table)!, warn);
   // Step 8.
   const built = buildEntities(

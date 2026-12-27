@@ -99,7 +99,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      - uses: sy-ha93/erdmaker/.github/actions/report@main
+      - uses: sy-ha93/erdbook/.github/actions/report@main
         with:
           path: ./model
           dialect: postgresql   # 없으면 모델의 targets

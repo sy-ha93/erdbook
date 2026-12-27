@@ -97,6 +97,22 @@ export function importDbml(
       message: `${read.enums.length} enum(s) are not imported; columns keep the name as their type, and the exported DDL needs the type to exist`,
     });
   }
+  if (dialect === 'postgresql') {
+    // Its DDL names the index a comment is of; a primary key's name is known.
+    for (const { name, kind, noteAt } of read.tables.flatMap(
+      ({ indexes }) => indexes,
+    )) {
+      if (noteAt === undefined || name !== undefined || kind === 'primary') {
+        continue;
+      }
+      issues.push({
+        code: 'unsupported-dbml',
+        severity: 'warning',
+        ...lines.at(noteAt),
+        message: 'the note of an index without a name is not imported',
+      });
+    }
+  }
   const lowered = lowerDbml(read, dialect);
   const result = importDdl(lowered.text, dialect, options);
   for (const issue of result.issues) {

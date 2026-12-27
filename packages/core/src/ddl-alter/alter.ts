@@ -139,7 +139,7 @@ class Draft {
     ];
     if (this.commented > 0) {
       head.push(
-        '-- A DROP that loses data is a comment; take the "-- " away to run it.',
+        '-- A statement that loses data or makes an index anew is a comment; take the "-- " away to run it.',
       );
     }
     if (this.statements + this.commented === 0) {
@@ -850,7 +850,11 @@ function keepKeyNames(
       return false;
     });
     pair.renameKeys = pair.renameKeys.filter(([x, y]) => {
-      if (x.kind === 'primary' && !words.namesPrimaryKey) return false;
+      // MySQL has one name for every primary key: it stays.
+      if (x.kind === 'primary' && !words.namesPrimaryKey) {
+        pair.sameKeys.push([x, y]);
+        return false;
+      }
       if (
         !blocked(x.name) &&
         !blocked(y.name) &&

@@ -27,6 +27,7 @@ export interface DbmlIndex {
   kind: 'primary' | 'unique' | 'index';
   name?: string;
   note?: string;
+  noteAt?: number;
   at: number;
 }
 
@@ -545,7 +546,6 @@ class Parser {
       kind: 'index',
       at,
     };
-    let note: { text: string; at: number } | undefined;
     for (const { key, value, at } of settings) {
       if (key === 'pk' || key === 'primary key') index.kind = 'primary';
       else if (key === 'unique' && index.kind === 'index')
@@ -553,7 +553,7 @@ class Parser {
       else if (key === 'name' && value[0] !== undefined)
         index.name = value[0].value;
       else if (key === 'note' && value[0] !== undefined)
-        note = { text: value[0].value, at };
+        [index.note, index.noteAt] = [value[0].value, at];
       else if (key !== 'type' || value[0]?.text.toLowerCase() !== 'btree') {
         this.problem(
           'unsupported',
@@ -561,16 +561,6 @@ class Parser {
           `the index setting "${key}" is not imported`,
         );
       }
-    }
-    if (note !== undefined) {
-      // PostgreSQL's DDL names the index a comment is of.
-      if (index.name === undefined && index.kind !== 'primary') {
-        this.problem(
-          'unsupported',
-          note.at,
-          'the note of an index without a name is not imported',
-        );
-      } else index.note = note.text;
     }
     table.indexes.push(index);
   }

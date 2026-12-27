@@ -158,18 +158,59 @@ describe('DB 주석', () => {
     expect(keyComments(data)).toEqual([['i', undefined]]);
   });
 
-  test('mysql: the index of a foreign key stays when it has a comment', () => {
-    const at = (comment: string) =>
-      importDdl(
+  test('mysql: the index of a foreign key is dropped, and its comment is told', () => {
+    const at = (comment: string) => {
+      const { model, issues } = importDdl(
         `CREATE TABLE p (id int PRIMARY KEY);
          CREATE TABLE c (p_id int, KEY fk_c (p_id)${comment}, CONSTRAINT fk_c FOREIGN KEY (p_id) REFERENCES p (id));`,
         'mysql',
         { subjectAreas: false },
-      ).model!.entities.find(({ data }) => data.id === 'c')!.data.keys ?? [];
+      );
+      expect(textOf(model!, 'mysql')).toContain('fk_c');
+      return issues.map(({ code, line }) => [code, line]);
+    };
     expect(at('')).toEqual([]);
-    expect(at(" COMMENT 'why'")).toMatchObject([
-      { physical: { comment: 'why' } },
+    expect(at(" COMMENT 'why'")).toEqual([['option-ignored', 2]]);
+  });
+
+  test('postgresql: the comment of an index goes with its table', () => {
+    const { data, issues } = read(
+      `CREATE TABLE t (a int); CREATE INDEX i ON t (a); COMMENT ON INDEX i IS 'old';
+       DROP TABLE t; CREATE TABLE t (a int); CREATE INDEX i ON t (a);`,
+      'postgresql',
+    );
+    expect(keyComments(data)).toEqual([['i', undefined]]);
+    expect(issues).toEqual([]);
+  });
+
+  test('postgresql: an index of a name that is not imported is silent', () => {
+    const { issues } = read(
+      `CREATE TABLE t (a int);
+       CREATE MATERIALIZED VIEW public.mv AS SELECT 1 AS a;
+       CREATE UNIQUE INDEX mvi ON public.mv (a);
+       COMMENT ON INDEX public.mvi IS 'x';
+       CREATE TABLE part PARTITION OF t FOR VALUES IN (1);
+       COMMENT ON INDEX part_pkey IS 'x';`,
+      'postgresql',
+    );
+    expect(issues.map(({ code }) => code)).toEqual([
+      'unsupported-statement',
+      'unsupported-statement',
     ]);
+  });
+
+  test('postgresql: a long search path is not walked for each comment (FR-15)', () => {
+    const n = 8000;
+    const path = Array.from({ length: n }, (_, i) => `s${i}`).join(', ');
+    const started = performance.now();
+    const { data } = read(
+      `CREATE TABLE t (a int); CREATE INDEX i ON t (a); SET search_path = ${path};
+       ${"COMMENT ON INDEX i IS 'x';\n".repeat(n)}`,
+      'postgresql',
+    );
+    expect(keyComments(data)).toEqual([['i', 'x']]);
+    // It took ten seconds when it was.
+    expect(performance.now() - started).toBeLessThan(4000);
   });
 
   test.each(both)('%s: DBML keeps the comments of keys', (dialect) => {
@@ -183,12 +224,18 @@ describe('DB 주석', () => {
     expect(lines(textOf(back.model!, dialect))).toEqual(lines(before));
   });
 
-  test('DBML for postgresql: the note of an index without a name is told', () => {
-    const { issues } = importDbml(
-      `Table t {\n a int\n indexes {\n a [note: 'x']\n }\n}`,
-      { modelId: 'm', dialect: 'postgresql' },
-    );
-    expect(issues.map(({ message }) => message).join()).toContain('note');
+  test('DBML: the note of an index without a name is told in postgresql and read in mysql', () => {
+    const at = (dialect: (typeof both)[number]) =>
+      importDbml(
+        `Table t {\n a int\n indexes {\n a [note: 'x']\n (a) [unique, note: 'y']\n }\n}`,
+        { modelId: 'm', dialect },
+      );
+    expect(at('postgresql').issues.map(({ line }) => line)).toEqual([4, 5]);
+    const { model, issues } = at('mysql');
+    expect(issues).toEqual([]);
+    expect(
+      keyComments(model!.entities[0]!.data).map(([, comment]) => comment),
+    ).toEqual(expect.arrayContaining(['x', 'y']));
   });
 
   test('ALTER: postgresql sets it, mysql leaves the statement as a comment', () => {
@@ -214,5 +261,21 @@ describe('DB 주석', () => {
     );
     expect([my.statements, my.commented]).toEqual([0, 1]);
     expect(my.warnings.map(({ code }) => code)).toEqual(['key-comment']);
+  });
+
+  test('ALTER: mysql tells of the comment of a primary key whose name differs too', () => {
+    const { model } = read('CREATE TABLE t (a int, PRIMARY KEY (a))', 'mysql');
+    const result = createEditor(model).execute({
+      type: 'key.update',
+      entity: 't',
+      id: 'pk',
+      set: { physical: { name: 'pk_t', comment: 'why' } },
+    });
+    if (!result.ok) throw new Error(result.message);
+    const { text, warnings } = ddlAlter(model, result.model, 'mysql');
+    expect(text).toContain(
+      "-- ALTER TABLE `t` DROP PRIMARY KEY, ADD PRIMARY KEY (`a`) COMMENT 'why';",
+    );
+    expect(warnings.map(({ code }) => code)).toEqual(['key-comment']);
   });
 });
