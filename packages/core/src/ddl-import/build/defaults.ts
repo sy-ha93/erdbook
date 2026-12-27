@@ -101,6 +101,56 @@ const expressionOf = (tokens: readonly Token[]): DefaultValue => ({
   expression: joinPieces(piecesOf(tokens)),
 });
 
+const DAY = /^\d{4}-\d\d-\d\d$/;
+const DAY_AND_TIME = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/;
+const MOMENT =
+  /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d{1,9})?(?: [+-]\d\d:\d\d)?$/;
+const SPAN = /^0 (\d\d:\d\d:\d\d(?:\.\d{1,9})?)$/;
+
+/** Types whose plain text default Oracle reads in the format of the session. */
+const READ_BY_SESSION: ReadonlySet<DataType['base'] | undefined> = new Set([
+  'date',
+  'time',
+  'datetime',
+  'binary',
+  'uuid',
+]);
+
+/** The text of a default that is a literal of the column's own type, as the export writes one. */
+function oracleLiteral(
+  value: readonly Token[],
+  base: DataType['base'] | undefined,
+): string | undefined {
+  const shape = value
+    .map((token) => (token.kind === 'string' ? "'" : asciiLower(token.text)))
+    .join(' ');
+  const texts = value.flatMap((token) =>
+    token.kind === 'string' ? [token.value ?? ''] : [],
+  );
+  const [text = '', format] = texts;
+  switch (base) {
+    case 'date':
+      if (shape === "date '") return DAY.test(text) ? text : undefined;
+      return shape === "to_date ( ' , ' )" &&
+        format === 'YYYY-MM-DD HH24:MI:SS' &&
+        DAY_AND_TIME.test(text)
+        ? text
+        : undefined;
+    case 'datetime':
+      return shape === "timestamp '" && MOMENT.test(text) ? text : undefined;
+    case 'time':
+      return shape === "interval ' day to second ( 9 )"
+        ? SPAN.exec(text)?.[1]
+        : undefined;
+    case 'string':
+      return /^to_clob \( ' \)(?: \| \| to_clob \( ' \))+$/.test(shape)
+        ? texts.join('')
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
 /** The number text of FR-06 row 3: one number, or `-`/`+` touching one. */
 function numberText(value: readonly Token[]): string | undefined {
   const [first, second] = value;
@@ -134,6 +184,13 @@ export function defaultOf(
   if (word === 'null' && literalOnly(value, postgresql)) return undefined;
   if (value.length === 1 && (word === 'true' || word === 'false')) {
     return base === 'boolean' ? word === 'true' : expressionOf(value);
+  }
+  if (dialect === 'oracle') {
+    const literal = oracleLiteral(value, base);
+    if (literal !== undefined) return literal;
+    if (first.kind === 'string' && READ_BY_SESSION.has(base)) {
+      return expressionOf(value);
+    }
   }
   const number = numberText(value);
   if (number !== undefined) {

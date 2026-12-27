@@ -103,6 +103,14 @@ export function unstorable(text: string): boolean {
 export const isDefaultSchema = (schema: string | undefined): boolean =>
   schema !== undefined && asciiLower(schema) === 'dbo';
 
+/** An unquoted name as the DBMS holds it. */
+export const foldWord = (text: string, dialect: DdlImportDialect): string =>
+  dialect === 'postgresql'
+    ? asciiLower(text)
+    : dialect === 'oracle'
+      ? text.replace(/[a-z]+/g, (part) => part.toUpperCase())
+      : text;
+
 /** A name as FR-03 folds it, and its token. */
 export interface NameRef {
   value: string;
@@ -134,6 +142,7 @@ export class Reading {
   readonly postgresql: boolean;
   readonly mysql: boolean;
   readonly sqlserver: boolean;
+  readonly oracle: boolean;
 
   constructor(
     readonly tokens: readonly Token[],
@@ -142,6 +151,7 @@ export class Reading {
     this.postgresql = dialect === 'postgresql';
     this.mysql = dialect === 'mysql';
     this.sqlserver = dialect === 'sqlserver';
+    this.oracle = dialect === 'oracle';
   }
 
   get last(): Token {
@@ -177,10 +187,10 @@ export class Reading {
     this.checkValue(token, token.kind === 'quoted' ? token.value! : token.text);
   }
 
-  /** FR-03: postgresql folds unquoted names; mysql keeps them. */
+  /** FR-03: postgresql and Oracle fold unquoted names; mysql keeps them. */
   fold(token: Token): string {
     if (token.kind === 'quoted') return token.value!;
-    return this.postgresql ? asciiLower(token.text) : token.text;
+    return foldWord(token.text, this.dialect);
   }
 
   /**

@@ -24,7 +24,7 @@ import {
   readText,
   type Dialect,
   type ExportDialect,
-  type ReadDialect,
+  type AlterDialect,
   type Format,
   type ReadText,
   type TextFormat,
@@ -52,15 +52,15 @@ const DIALECTS: readonly { value: Dialect; label: string }[] = [
   { value: 'mysql', label: 'MySQL' },
 ];
 
-/** Those a DDL is read and altered in. */
-export const READ_DIALECTS: readonly { value: ReadDialect; label: string }[] = [
-  ...DIALECTS,
-  { value: 'sqlserver', label: 'SQL Server' },
-];
+/** Those of the `ALTER` draft. */
+export const ALTER_DIALECTS: readonly {
+  value: AlterDialect;
+  label: string;
+}[] = [...DIALECTS, { value: 'sqlserver', label: 'SQL Server' }];
 
-/** Those the DDL and the workbook are exported in. */
-const EXPORT_DIALECTS: readonly { value: ExportDialect; label: string }[] = [
-  ...READ_DIALECTS,
+/** Those a DDL is read and the DDL and the workbook are exported in. */
+const ALL_DIALECTS: readonly { value: ExportDialect; label: string }[] = [
+  ...ALTER_DIALECTS,
   { value: 'oracle', label: 'Oracle' },
 ];
 
@@ -327,7 +327,7 @@ function ExportDialog() {
         <Segment<ExportDialect>
           label="DBMS"
           prefix="ddl-dialect"
-          choices={format === 'dbml' ? DIALECTS : EXPORT_DIALECTS}
+          choices={format === 'dbml' ? DIALECTS : ALL_DIALECTS}
           value={format === 'dbml' ? dbmlDialectFor(dialect) : dialect}
           onChoose={setDialect}
         />
@@ -854,14 +854,14 @@ function ViewerExport({ bar }: { bar: ReactNode }) {
 
 /** A DDL or DBML given as a text or a file, and what it is taken for. */
 export function useSource(
-  start: ReadDialect,
+  start: ExportDialect,
   /** Anything given anew makes what was read stale. */
   again: () => void,
   onFile?: (name: string) => void,
 ) {
   const [text, setText] = useState('');
   const [format, setFormat] = useState<'ddl' | 'dbml'>('ddl');
-  const [dialect, setDialect] = useState<ReadDialect>(start);
+  const [dialect, setDialect] = useState<ExportDialect>(start);
   const [problem, setProblem] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   /** Counts the files chosen: only the last one is taken. */
@@ -913,7 +913,7 @@ export function useSource(
       setFormat(value);
       anew();
     },
-    setDialect: (value: ReadDialect) => {
+    setDialect: (value: ExportDialect) => {
       setDialect(value);
       anew();
     },
@@ -946,7 +946,7 @@ export function SourceInput({
         <Segment
           label="DBMS"
           prefix="ddl-dialect"
-          choices={source.format === 'dbml' ? DIALECTS : READ_DIALECTS}
+          choices={source.format === 'dbml' ? DIALECTS : ALL_DIALECTS}
           value={
             source.format === 'dbml'
               ? dbmlDialectFor(source.dialect)

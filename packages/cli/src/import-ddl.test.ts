@@ -25,7 +25,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { main } from './main.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
 
 const PACKAGE_DIR = fileURLToPath(new URL('../', import.meta.url));
 const REPO_DIR = fileURLToPath(new URL('../../../', import.meta.url));
@@ -34,9 +34,9 @@ const GOLDEN_DIR = join(REPO_DIR, 'packages/core/src/ddl/golden');
 
 // FR-13's lines, as the spec writes them.
 const IMPORT_USAGE =
-  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver> --out <dir> [--no-subject-areas]';
+  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle> --out <dir> [--no-subject-areas]';
 const COMMANDS_USAGE =
-  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver> | erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver> | erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 const NO_TABLES =
   'no table was imported: the input has no CREATE TABLE statement the import could read [no-tables]';
 const NOT_READ =
@@ -518,7 +518,7 @@ describe('import ddl', () => {
       },
     );
 
-    test.each(['oracle', 'toString', 'MySQL', '-x'])(
+    test.each(['sqlite', 'toString', 'MySQL', '-x'])(
       '--dialect %s: Unknown dialect',
       async (name) => {
         expectExit2(
@@ -595,6 +595,28 @@ describe('import ddl', () => {
         expect(result.stderr).toBe('');
         expect(result.stdout).toContain('Imported: 1 entities, 1 attributes');
       }
+    });
+
+    test('what DBMS_METADATA gives of an Oracle schema', async () => {
+      const out = join(await folder(), 'm');
+      const result = await run(
+        'import',
+        'ddl',
+        fileURLToPath(
+          new URL(
+            '../../core/src/ddl-import/fixtures/shop.oracle-metadata.sql',
+            import.meta.url,
+          ),
+        ),
+        '--dialect=oracle',
+        '--out',
+        out,
+      );
+      expect(result).toEqual({
+        code: 0,
+        stderr: '',
+        stdout: `Imported: 10 entities, 35 attributes, 12 relationships, 1 subject area(s) into ${out}\nStatements: 69 imported, 1 ignored, 0 unsupported, 0 not read\n`,
+      });
     });
 
     test('a byte 0xff: not UTF-8 text', async () => {
@@ -777,11 +799,11 @@ describe('import ddl', () => {
           'ddl',
           'none.sql',
           '--dialect',
-          'oracle',
+          'sqlite',
           '--out',
           'd',
         ),
-        `Unknown dialect: oracle. ${IMPORT_USAGE}`,
+        `Unknown dialect: sqlite. ${IMPORT_USAGE}`,
       );
     });
 

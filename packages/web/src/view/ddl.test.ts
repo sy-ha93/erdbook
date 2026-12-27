@@ -8,6 +8,13 @@ describe('guessDialect', () => {
     ['CREATE TABLE a (b int) ENGINE=InnoDB', 'mysql'],
     ['CREATE TABLE a (b int)\r\nGO\r\n', 'sqlserver'],
     ['CREATE TABLE [a] (b int)', 'sqlserver'],
+    ['create table a (b varchar2(9), c nchar(3))', 'oracle'],
+    ['  CREATE TABLE "A"."B" ( "C" NUMBER(*,0))', 'oracle'],
+    ['CREATE TABLE a (b date) SEGMENT CREATION DEFERRED', 'oracle'],
+    [
+      "CREATE TABLE a (b int); -- number (9)\nCOMMENT ON COLUMN a.b IS 'number (10 digits)'",
+      'postgresql',
+    ],
     [
       'ALTER TABLE a ALTER COLUMN b ADD GENERATED ALWAYS AS IDENTITY (\n  SEQUENCE NAME a_b_seq\n  START WITH 1);',
       'postgresql',

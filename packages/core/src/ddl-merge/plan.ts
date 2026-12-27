@@ -1,6 +1,7 @@
 import { compareCodeUnits } from '../compare.js';
 import { ddlDialects } from '../ddl/dialects/index.js';
 import type { DdlDialect } from '../ddl/types.js';
+import { wholeOracleType } from '../ddl/dialects/oracle-type.js';
 import { wholeType } from '../ddl/dialects/sqlserver-type.js';
 import type { DdlImportDialect } from '../ddl-import/types.js';
 import type { DiffChange, DiffField } from '../diff/diff.js';
@@ -215,12 +216,18 @@ export function findMerge(
   const next = sideOf(imported, dialect, linked);
   const fold = (name: string) => dialect.nameKey(name);
   const renames = options.renames ?? [];
+  const whole =
+    dialectId === 'sqlserver'
+      ? wholeType
+      : dialectId === 'oracle'
+        ? wholeOracleType
+        : undefined;
   const sameType = (a: string | undefined, b: string | undefined) =>
     a === b ||
-    (dialectId === 'sqlserver' &&
+    (whole !== undefined &&
       a !== undefined &&
       b !== undefined &&
-      wholeType(a) === wholeType(b));
+      whole(a) === whole(b));
 
   // Tables: a rename the person said, then schema and name, then the name
   // alone where one side says no schema.
@@ -546,7 +553,7 @@ export function findMerge(
   }
   for (const change of changes) found.foreignKeys.set(change.item.id, change);
   // A name another has until that one goes or gets its own new name.
-  // MySQL has one group of them in a database, SQL Server one in a schema, PostgreSQL one in a table.
+  // MySQL has one group of them in a database, SQL Server and Oracle one in a schema, PostgreSQL one in a table.
   // The schema of a dump that the model's tables have none of is theirs.
   const unnamed = new Set(
     [...tables].flatMap(([table, other]) =>

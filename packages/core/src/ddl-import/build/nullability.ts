@@ -61,7 +61,9 @@ export function declaresAutoIncrement(
   if (dialect === 'mysql') {
     return name === 'serial' || tokens.includes('auto_increment');
   }
-  if (dialect === 'sqlserver') return tokens.includes('identity');
+  if (dialect === 'sqlserver' || dialect === 'oracle') {
+    return tokens.includes('identity');
+  }
   if (name !== undefined && SERIALS.has(name)) return true;
   return tokens.some((_, k) =>
     IDENTITIES.some((words) =>

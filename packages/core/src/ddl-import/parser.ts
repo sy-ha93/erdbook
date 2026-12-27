@@ -29,7 +29,7 @@ import {
 import { asciiLower } from '../ddl/dialects/raw-type.js';
 import { quote } from './issues.js';
 import type { Token } from './lexer.js';
-import { asciiUpper, type ReadKind } from './statements.js';
+import { asciiUpper, tellsOfTable, type ReadKind } from './statements.js';
 import type { DdlImportDialect } from './types.js';
 
 /** One element of `CREATE TABLE`: definitions, or PostgreSQL's `LIKE` (dropped with a note). */
@@ -52,6 +52,8 @@ export type AlterAction =
   | { kind: 'drop-default'; column: NameRef }
   /** SQL Server's `ALTER COLUMN`: a type and whether it takes NULL; the default stays. */
   | { kind: 'retype'; column: ColumnDef }
+  /** Oracle's `MODIFY`: only what it says changes. */
+  | { kind: 'change'; column: ColumnDef }
   | { kind: 'not-null'; column: NameRef; notNull: boolean }
   | { kind: 'identity'; column: NameRef; text: string };
 
@@ -154,7 +156,11 @@ const PARSERS: Readonly<Record<ReadKind, (c: Cursor) => ParsedStatement>> = {
   'drop-table': dropTable,
   'alter-sequence': alterSequence,
   use: (c) => {
-    c.expect('use');
+    if (c.reading.oracle) {
+      // `ALTER SESSION SET CURRENT_SCHEMA = s`.
+      c.i += 4;
+      c.expectSymbol('=');
+    } else c.expect('use');
     const schema = c.name();
     c.end();
     return { kind: 'use', schema };
@@ -209,6 +215,14 @@ function createTable(c: Cursor): CreateTable {
       statement.notes.push(optionNote(inner.peek()!, 'LIKE'));
       continue;
     }
+    // Oracle's logging of columns.
+    if (
+      reading.oracle &&
+      inner.word() === 'supplemental' &&
+      inner.word(1) === 'log'
+    ) {
+      continue;
+    }
     statement.elements.push(definitions(inner));
   }
   if (close < 0) throw c.missing();
@@ -259,6 +273,9 @@ function alterTable(c: Cursor): ParsedStatement {
   c.takeSymbol('*');
   if (reading.sqlserver) {
     return { kind: 'alter-table', table, actions: sqlserverActions(c) };
+  }
+  if (reading.oracle) {
+    return { kind: 'alter-table', table, actions: oracleActions(c) };
   }
   const actions = reading
     .split(c.i, c.to, undefined)
@@ -373,6 +390,87 @@ function sqlserverActions(c: Cursor): AlterAction[] {
     return [{ kind: 'retype', column: columnDefinition(c) }];
   }
   return [unsupported(c)];
+}
+
+/** The words an action of Oracle's `ALTER TABLE` starts with, all reserved: no comma is between two. */
+const ORACLE_ACTIONS: ReadonlySet<string> = new Set([
+  'add',
+  'drop',
+  'modify',
+  'rename',
+]);
+
+/** After `MODIFY`: what is not a column. */
+const NOT_COLUMNS: ReadonlySet<string> = new Set([
+  'constraint',
+  'default',
+  'lob',
+  'nested',
+  'opaque',
+  'partition',
+  'primary',
+  'subpartition',
+  'unique',
+  'varray',
+]);
+
+/** Oracle's actions of `ALTER TABLE`: `ADD` and `MODIFY` hold one thing or a list in brackets. */
+function oracleActions(c: Cursor): AlterAction[] {
+  const { reading } = c;
+  if (c.done()) throw c.missing();
+  const starts = [c.i];
+  let depth = 0;
+  for (let k = c.i + 1; k < c.to; k += 1) {
+    const token = reading.tokens[k];
+    if (isSymbol(token, '(')) depth += 1;
+    else if (isSymbol(token, ')')) depth -= 1;
+    else if (depth === 0 && ORACLE_ACTIONS.has(keyword(token) ?? '')) {
+      starts.push(k);
+    }
+  }
+  return starts.flatMap((from, n): AlterAction[] => {
+    const to = starts[n + 1] ?? c.to;
+    const action = reading.cursor(from, to, reading.tokens[to]);
+    const word = action.word();
+    if (word !== 'add' && word !== 'modify') {
+      const next = action.word(1);
+      if (tellsOfTable(word, next)) {
+        return [
+          unsupported(action, `${asciiUpper(word!)} ${asciiUpper(next!)}`),
+        ];
+      }
+      return [
+        word !== undefined && !ORACLE_ACTIONS.has(word)
+          ? { kind: 'silent' }
+          : unsupported(action),
+      ];
+    }
+    const what = action.word(1);
+    if (word === 'add' && what === 'partition') {
+      return [unsupported(action, 'ADD PARTITION')];
+    }
+    if (
+      word === 'add'
+        ? what === 'supplemental' && action.word(2) === 'log'
+        : NOT_COLUMNS.has(what ?? '')
+    ) {
+      return [{ kind: 'silent' }];
+    }
+    action.i += 1;
+    let parts = [action];
+    if (isSymbol(action.peek(), '(')) {
+      const group = action.group();
+      parts = reading
+        .split(group.from, group.to, group.close)
+        .map((part) => reading.cursor(part.from, part.to, part.after));
+    }
+    return parts.map((part): AlterAction => {
+      if (part.done()) throw part.missing();
+      return word === 'add'
+        ? { kind: 'add', definitions: definitions(part), notes: [] }
+        : { kind: 'change', column: columnDefinition(part) };
+    });
+  });
 }
 
 /** `[CONSTRAINT <name>] DEFAULT <value> FOR <column> [WITH VALUES]`: a default given from outside. */
@@ -602,6 +700,10 @@ function dropTable(c: Cursor): ParsedStatement {
   const tables = [c.qualified()];
   while (c.takeSymbol(',')) tables.push(c.qualified());
   c.take('cascade', 'restrict');
+  if (c.reading.oracle) {
+    c.take('constraints');
+    c.take('purge');
+  }
   c.end();
   return { kind: 'drop-table', tables };
 }

@@ -253,7 +253,8 @@ function defaultProblem(column: DdlColumn): string | undefined {
     : undefined;
 }
 
-function defaultText(column: DdlColumn): string {
+/** The default of `column` as the DDL has it, an expression without its brackets. */
+export function oracleDefault(column: DdlColumn): string {
   const value = column.default!;
   switch (value.kind) {
     case 'string':
@@ -263,9 +264,14 @@ function defaultText(column: DdlColumn): string {
     case 'number':
       return value.text;
     default:
-      return `(${value.text})`;
+      return value.text;
   }
 }
+
+const defaultText = (column: DdlColumn): string =>
+  column.default!.kind === 'expression'
+    ? `(${oracleDefault(column)})`
+    : oracleDefault(column);
 
 const NOT_NULL = /\s+not\s+null\s*$/i;
 

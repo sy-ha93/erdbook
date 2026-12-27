@@ -1,6 +1,6 @@
 # Oracle
 
-Oracle을 네 번째 DBMS로 더한다(사용자 결정, 2026-12-27). SQL Server와 같이 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나눈다. 지금은 내보내기만 된다.
+Oracle을 네 번째 DBMS로 더한다(사용자 결정, 2026-12-27). SQL Server와 같이 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나눈다. 내보내기와 [가져오기](./ddl-oracle-import.md)가 된다.
 
 ## 1. 되는 것과 아직인 것
 
@@ -11,7 +11,7 @@ Oracle을 네 번째 DBMS로 더한다(사용자 결정, 2026-12-27). SQL Server
 | DDL 가져오기, DB와 합치기, `ALTER` 초안, DBML | 아직이다. 고를 수 없다 |
 
 - 19c에도 있는 문법만 쓴다. 돌려 본 것은 23(23.26.4 Free)뿐이다.
-- `targets`의 첫 DBMS가 Oracle인 모델에서 가져오기, 합치기, `ALTER` 초안은 PostgreSQL이 기본으로 골라져 있다.
+- `targets`의 첫 DBMS가 Oracle인 모델에서 `ALTER` 초안은 PostgreSQL이 기본으로 골라져 있다.
 
 ## 2. 내보내기의 규칙
 

@@ -13,6 +13,7 @@ import {
   type NameRef,
   type QualifiedRef,
 } from './cursor.js';
+import { hasIdentity, modifiedType } from './identity.js';
 import { quote } from './issues.js';
 import type { Token } from './lexer.js';
 import type { AlterAction, ParsedStatement } from './parser.js';
@@ -156,6 +157,7 @@ export class Catalog {
       mysql: asciiLower,
       postgresql: (name: string) => name,
       sqlserver: (name: string) => ddlDialects.sqlserver.nameKey(name),
+      oracle: (name: string) => name,
     }[dialect];
     /** SQL Server's folding is slow, and a description looks through its table's keys. */
     const known = new Map<string, string>();
@@ -581,6 +583,29 @@ export class Catalog {
             typeTokens: [...action.column.typeTokens, ...identityOf(before)],
           };
           column.notNull = action.column.notNull;
+          break;
+        }
+        case 'change': {
+          const def = action.column;
+          const column = this.columnOf(table, def.name, 'ALTER TABLE');
+          if (!column) break;
+          const { definition } = column;
+          const type = modifiedType(definition.typeTokens, def.typeTokens);
+          if (typeof type === 'string') {
+            this.warn(
+              'unsupported-alter',
+              def.name.token.start,
+              `ALTER TABLE ${quote(labelOf(table))}: MODIFY … ${type} is not imported`,
+            );
+          } else {
+            column.definition = { ...definition, typeTokens: type };
+            // An identity has no default beside it.
+            if (hasIdentity(def.typeTokens)) delete column.default;
+          }
+          if (def.saysNull) column.notNull = def.notNull;
+          if (def.default) column.default = def.default;
+          this.addConstraints(table, def.keys, def.foreignKeys);
+          this.notes(table, def.notes, column.name);
           break;
         }
         case 'set-default': {

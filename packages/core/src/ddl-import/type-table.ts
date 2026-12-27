@@ -168,6 +168,95 @@ const SQLSERVER_OTHERS: ReadonlySet<string> = new Set([
   'vector',
 ]);
 
+const ORACLE = new Map<string, Row>([
+  ...rows(['number'], row('decimal', 'ps')),
+  // With no precision these are whole numbers.
+  ...rows(['decimal', 'dec', 'numeric'], row('integer', 'none')),
+  ...rows(
+    ['number(*,0)', 'integer', 'int', 'smallint'],
+    row('integer', 'none'),
+  ),
+  ...rows(['binary_double'], row('float', 'none', 'binary_double')),
+  ...rows(['float'], row('float', 'p', 'float')),
+  ...rows(['binary_float', 'real', 'double precision'], row('float', 'none')),
+  ...rows(
+    [
+      'char',
+      'character',
+      'nchar',
+      'national char',
+      'national character',
+      'varchar',
+      'varchar2',
+      'character varying',
+      'char varying',
+      'nvarchar2',
+      'nchar varying',
+      'national char varying',
+      'national character varying',
+    ],
+    row('string', 'n1'),
+  ),
+  ...rows(['clob'], row('string', 'none', 'clob')),
+  ...rows(['nclob', 'long', 'xmltype'], row('string', 'none')),
+  ...rows(['raw'], row('binary', 'n', 'raw')),
+  ...rows(['blob'], row('binary', 'none', 'blob')),
+  ...rows(['long raw', 'bfile'], row('binary', 'none')),
+  ...rows(['date'], row('date', 'none', 'date')),
+  ...rows(['timestamp'], row('datetime', 'p0', 'timestamp')),
+  ...rows(
+    ['interval day(1) to second'],
+    row('time', 'p0', 'interval day(1) to second'),
+  ),
+  ...rows(['json'], row('json', 'none')),
+  ...rows(['boolean', 'bool'], row('boolean', 'none')),
+]);
+
+const ORACLE_TEXT =
+  /^(varchar2?|char|character|character varying|char varying|varchar)\((\d+)(?: (char|byte))?\)/;
+const ORACLE_NUMBER =
+  /^(?:number|decimal|dec|numeric)\((\d+)(?:,(\d+))?\)(?= |$)/;
+
+/** Oracle's rows with a unit of the length, and those the spelling of a number needs. */
+function oracleTypeOf(
+  normalized: string,
+): { type: DataType; spelling: string } | undefined {
+  const text = ORACLE_TEXT.exec(normalized);
+  if (text) {
+    const [whole, name = '', given, unit] = text;
+    const length = Number(given);
+    if (length < 1 || !Number.isSafeInteger(length)) return undefined;
+    // In characters, as the export writes it; without the word, in bytes.
+    const same =
+      unit === 'char' &&
+      whole === normalized &&
+      name !== 'char' &&
+      name !== 'character';
+    return {
+      type: { base: 'string', length },
+      spelling: same ? `varchar2(${length} char)` : normalized,
+    };
+  }
+  const number = ORACLE_NUMBER.exec(normalized);
+  if (!number) return undefined;
+  const precision = Number(number[1]);
+  const scale = Number(number[2] ?? 0);
+  const rest = normalized.slice(number[0].length);
+  if (precision < 1 || !Number.isSafeInteger(precision)) return undefined;
+  if (scale !== 0) {
+    return {
+      type: { base: 'decimal', precision, scale },
+      spelling: `number(${precision},${scale})${rest}`,
+    };
+  }
+  return {
+    // What the logical integer is written as.
+    type:
+      precision === 10 ? { base: 'integer' } : { base: 'decimal', precision },
+    spelling: `number(${precision})${rest}`,
+  };
+}
+
 /** Whether `name` (lower case) is a type of the server itself, not one a script makes. */
 export const isBuiltInType = (name: string, dialect: 'sqlserver'): boolean =>
   TABLES[dialect].has(name) || SQLSERVER_OTHERS.has(name);
@@ -176,6 +265,7 @@ const TABLES: Readonly<Record<DdlImportDialect, ReadonlyMap<string, Row>>> = {
   postgresql: POSTGRESQL,
   mysql: MYSQL,
   sqlserver: SQLSERVER,
+  oracle: ORACLE,
 };
 
 /** The names of each table, longest first: the first that fits is the longest (appendix B.2). */
@@ -183,6 +273,7 @@ const NAMES: Readonly<Record<DdlImportDialect, readonly string[]>> = {
   postgresql: [...POSTGRESQL.keys()].sort((a, b) => b.length - a.length),
   mysql: [...MYSQL.keys()].sort((a, b) => b.length - a.length),
   sqlserver: [...SQLSERVER.keys()].sort((a, b) => b.length - a.length),
+  oracle: [...ORACLE.keys()].sort((a, b) => b.length - a.length),
 };
 
 /** Whether `text` has `word` at `at`, not followed by a word character of the lexer (D-06). */
@@ -214,6 +305,13 @@ export function logicalTypeOf(
 ): { type?: DataType; spelling: string } {
   if (dialect === 'mysql' && normalized === 'tinyint(1)') {
     return { type: { base: 'boolean' }, spelling: 'tinyint(1)' };
+  }
+  if (dialect === 'oracle') {
+    if (normalized === 'number') {
+      return { type: { base: 'decimal' }, spelling: 'number' };
+    }
+    const found = oracleTypeOf(normalized);
+    if (found) return found;
   }
   const name = NAMES[dialect].find((candidate) =>
     wordAt(normalized, 0, candidate),

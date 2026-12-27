@@ -1,5 +1,5 @@
 import { indexOf } from '../command/dictionary/index-cache.js';
-import type { ReadonlyModel } from '../model/types.js';
+import type { DataType, ReadonlyModel } from '../model/types.js';
 import { columnType } from './column-type.js';
 import { checkDialect } from './dialect-check.js';
 import type { DdlDialect } from './types.js';
@@ -16,6 +16,15 @@ export function ddlTypes(
   model: ReadonlyModel,
   dialect: DdlDialect,
 ): (attribute: Attribute) => string | undefined {
+  const typeOf = ddlTypesOf(model, dialect);
+  return (attribute) => typeOf(attribute)?.text;
+}
+
+/** The same, with the logical type each is made from. */
+export function ddlTypesOf(
+  model: ReadonlyModel,
+  dialect: DdlDialect,
+): (attribute: Attribute) => { text: string; mapped?: DataType } | undefined {
   const checked = checkDialect(dialect);
   if ('malformed' in checked) throw new TypeError(checked.malformed);
   const index = indexOf(model);
@@ -26,5 +35,5 @@ export function ddlTypes(
       attribute,
       { file: '', index: 0, entity: '', attribute: attribute.id },
       [],
-    )?.text;
+    );
 }

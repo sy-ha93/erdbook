@@ -1,7 +1,8 @@
+import { oracleDefault } from '../ddl/dialects/oracle.js';
 import { indexOf } from '../command/dictionary/index-cache.js';
 import { ddlDefault } from '../ddl/columns.js';
 import { linkedSchemas } from '../ddl/read.js';
-import { ddlTypes } from '../ddl/type-texts.js';
+import { ddlTypesOf } from '../ddl/type-texts.js';
 import type { DdlDialect } from '../ddl/types.js';
 import type {
   AttributeData,
@@ -97,7 +98,7 @@ export function sideOf(
   dialect: DdlDialect,
   linked: ReadonlySet<string>,
 ): Side {
-  const typeOf = ddlTypes(model, dialect);
+  const typeOf = ddlTypesOf(model, dialect);
   const domains = indexOf(model).domainSources;
   const tables: Table[] = [];
   const byId = new Map<string, Table>();
@@ -130,14 +131,27 @@ export function sideOf(
         (attribute.domain === undefined
           ? undefined
           : domains.get(attribute.domain)?.default);
+      const type = typeOf(attribute);
       const column: Column = {
         table,
         data: attribute,
         name: attribute.physical?.name ?? attribute.id,
-        type: typeOf(attribute),
+        type: type?.text,
         notNull: attribute.nullable === false || inPrimary.has(attribute.id),
         default:
-          value === undefined ? undefined : defaultText(ddlDefault(value)),
+          value === undefined
+            ? undefined
+            : dialect.id === 'oracle'
+              ? // Its texts are written as their type takes them.
+                oracleDefault({
+                  name: '',
+                  comment: '',
+                  notNull: false,
+                  type: type?.text ?? '',
+                  ...(type?.mapped && { mapped: type.mapped }),
+                  default: ddlDefault(value),
+                }).trim()
+              : defaultText(ddlDefault(value)),
         at,
       };
       table.columns.push(column);

@@ -14,6 +14,7 @@ import {
   Unparsed,
 } from './cursor.js';
 import { quote } from './issues.js';
+import { identityOptions } from './identity.js';
 import type { Token } from './lexer.js';
 import { isBuiltInType } from './type-table.js';
 import type { DdlImportDialect, DdlImportIssueCode } from './types.js';
@@ -50,7 +51,7 @@ export interface KeyDef {
   where: boolean;
   /** MySQL's `COMMENT`, or the last `COMMENT ON INDEX`. */
   comment?: string;
-  fulltext?: 'FULLTEXT' | 'SPATIAL';
+  fulltext?: 'FULLTEXT' | 'SPATIAL' | 'domain';
 }
 
 /** A foreign key as written (FR-08). */
@@ -75,6 +76,8 @@ export interface ColumnDef {
   name: NameRef;
   typeTokens: Token[];
   notNull: boolean;
+  /** `NULL` or `NOT NULL` was written. */
+  saysNull?: true;
   default?: Token[];
   comment?: string;
   keys: KeyDef[];
@@ -122,6 +125,16 @@ const ATTRIBUTE_WORDS = {
     'persisted',
     'rowguidcol',
     'sparse',
+  ]),
+  oracle: new Set([
+    'as',
+    'collate',
+    'encrypt',
+    'generated',
+    'invisible',
+    'sort',
+    'virtual',
+    'visible',
   ]),
 };
 
@@ -171,6 +184,7 @@ const STOP_WORDS = {
     'sparse',
     'with',
   ]),
+  oracle: new Set([...COMMON_STOPS, 'disable', 'enable']),
 };
 
 /** The words a cut default value cannot end with (FR-06). */
@@ -218,7 +232,9 @@ export function isTableConstraint(c: Cursor): boolean {
     case 'spatial':
       return c.reading.mysql;
     case 'period':
-      return c.reading.sqlserver && c.word(1) === 'for';
+      return !c.reading.postgresql && !c.reading.mysql && c.word(1) === 'for';
+    case 'scope':
+      return c.reading.oracle && c.word(1) === 'for';
     case 'exclude':
       return (
         c.reading.postgresql &&
@@ -316,7 +332,7 @@ function matchingClose(tokens: readonly Token[]): number {
 }
 
 /**
- * FR-06's MySQL brackets: the tokens without the one pair that wraps them
+ * FR-06's MySQL brackets, and Oracle's: the tokens without the one pair that wraps them
  * all, once. SQL Server writes one or two, and all are taken off;
  * PostgreSQL keeps them. Brackets are `(` and `[` as for the depth (D-06).
  */
@@ -325,7 +341,7 @@ export function unwrapDefault(
   dialect: DdlImportDialect,
 ): readonly Token[] {
   if (dialect === 'postgresql') return value;
-  if (dialect === 'mysql') {
+  if (dialect === 'mysql' || dialect === 'oracle') {
     return opens(value[0]) && matchingClose(value) === value.length - 1
       ? value.slice(1, -1)
       : value;
@@ -411,6 +427,16 @@ function clustering(c: Cursor, key: KeyDef): void {
   }
 }
 
+/** Oracle: the state of a constraint. Only a disabled one is told of. */
+const STATES: ReadonlySet<string> = new Set([
+  'disable',
+  'enable',
+  'norely',
+  'novalidate',
+  'rely',
+  'validate',
+]);
+
 /** `REFERENCES …` (appendix A.3 `참조`) after its word. */
 function references(c: Cursor, fk: ForeignKeyDef): void {
   fk.parent = c.qualified();
@@ -448,6 +474,9 @@ function references(c: Cursor, fk: ForeignKeyDef): void {
     } else if (word === 'not' && c.word(1) === 'valid') {
       c.i += 2;
       fk.options.push('NOT VALID');
+    } else if (c.reading.oracle && STATES.has(word ?? '')) {
+      c.i += 1;
+      if (word === 'disable') fk.options.push('DISABLE');
     } else {
       return;
     }
@@ -610,13 +639,25 @@ function keyTail(c: Cursor, key: KeyDef, createIndex: boolean): void {
         if (c.word() === 'deferrable') c.i += 1;
         break;
       case 'deferrable':
-        if (c.reading.postgresql) key.options.push('DEFERRABLE');
+        if (c.reading.postgresql || c.reading.oracle) {
+          key.options.push('DEFERRABLE');
+        }
         break;
       case 'initially':
-        if (c.reading.postgresql && c.word() === 'deferred') {
+        if (
+          (c.reading.postgresql || c.reading.oracle) &&
+          c.word() === 'deferred'
+        ) {
           c.i += 1;
           key.options.push('INITIALLY DEFERRED');
         }
+        break;
+      case 'disable':
+        if (c.reading.oracle && !createIndex) key.options.push('DISABLE');
+        break;
+      case 'indextype':
+        // An index of Oracle Text and the like: on a CLOB, a plain one is refused.
+        if (c.reading.oracle) key.fulltext = 'domain';
         break;
       case 'where':
         if (createIndex) {
@@ -714,7 +755,15 @@ export function tableConstraint(c: Cursor, out: Definitions): void {
       }
       throw unexpected(token);
     case 'period':
-      out.notes.push(optionNote(first, 'PERIOD FOR SYSTEM_TIME'));
+      out.notes.push(
+        optionNote(
+          first,
+          reading.oracle ? 'PERIOD FOR' : 'PERIOD FOR SYSTEM_TIME',
+        ),
+      );
+      return;
+    case 'scope':
+      out.notes.push(optionNote(first, 'SCOPE FOR'));
       return;
     case 'key':
     case 'index':
@@ -764,13 +813,14 @@ const constraintIgnored = (first: Token, what: string): Note => ({
 function clauseWord(c: Cursor): string | undefined {
   const word = c.word();
   const pg = c.reading.postgresql;
-  const { sqlserver } = c.reading;
+  const { sqlserver, oracle } = c.reading;
+  if (oracle && word !== undefined && STATES.has(word)) return word;
   switch (word) {
     case 'not': {
       const next = c.word(1);
       return next === 'null' ||
         next === 'enforced' ||
-        (pg && next === 'deferrable')
+        ((pg || oracle) && next === 'deferrable')
         ? word
         : undefined;
     }
@@ -790,12 +840,14 @@ function clauseWord(c: Cursor): string | undefined {
     case 'index':
     case 'on':
       return sqlserver ? word : undefined;
-    case 'nulls':
     case 'deferrable':
     case 'initially':
+      return pg || oracle ? word : undefined;
+    case 'nulls':
     case 'include':
       return pg ? word : undefined;
     case 'using':
+      if (oracle) return c.word(1) === 'index' ? word : undefined;
       return pg && c.word(1) === 'index' && c.word(2) === 'tablespace'
         ? word
         : undefined;
@@ -827,6 +879,8 @@ export function columnDefinition(c: Cursor): ColumnDef {
   let last: KeyDef | ForeignKeyDef | 'other' | undefined;
   let constraintName: string | undefined;
   let saysNull = false;
+  /** `NOT NULL` was read last: its state follows. */
+  let notNullLast = false;
   /** The columns of `FOREIGN KEY (…)` after a column with no comma between. */
   let foreignColumns: NameRef[] | undefined;
   const typeToken = (token: Token) => {
@@ -843,7 +897,9 @@ export function columnDefinition(c: Cursor): ColumnDef {
     const token = c.peek()!;
     const word = keyword(token);
     const typeName =
-      c.i === afterName || isSymbol(reading.tokens[c.i - 1], '.');
+      // Oracle's `MODIFY` and its virtual columns may leave the type out.
+      (c.i === afterName && !(reading.oracle && word === 'generated')) ||
+      isSymbol(reading.tokens[c.i - 1], '.');
     if (
       !typeName &&
       (word === 'generated' ||
@@ -869,9 +925,28 @@ export function columnDefinition(c: Cursor): ColumnDef {
         });
         continue;
       }
-      if (word === 'generated') generatedClause(c);
-      else c.next();
-      for (let k = start; k < c.i; k += 1) typeToken(reading.tokens[k]!);
+      let end: number | undefined;
+      let options: Token[] = [];
+      if (word === 'generated') {
+        generatedClause(c);
+        if (reading.oracle && keyword(reading.tokens[c.i - 1]) === 'identity') {
+          end = c.i;
+          options = identityOptions(c);
+        }
+      } else c.next();
+      end ??= c.i;
+      for (let k = start; k < end; k += 1) typeToken(reading.tokens[k]!);
+      column.typeTokens.push(...options);
+      continue;
+    }
+    if (
+      !typeName &&
+      reading.oracle &&
+      word === 'collate' &&
+      /^"?using_nls_comp"?$/i.test(c.peek(1)?.text ?? '')
+    ) {
+      // What a column has that says nothing.
+      c.i += 2;
       continue;
     }
     if (
@@ -934,6 +1009,8 @@ export function columnDefinition(c: Cursor): ColumnDef {
     fragment = false;
     c.i += 1;
     const pending = constraintName;
+    const afterNotNull: boolean = notNullLast;
+    notNullLast = STATES.has(clause) && afterNotNull;
     constraintName = undefined;
     switch (clause) {
       case 'not': {
@@ -941,6 +1018,7 @@ export function columnDefinition(c: Cursor): ColumnDef {
         if (what === 'null') {
           column.notNull = true;
           saysNull = true;
+          notNullLast = true;
         }
         break;
       }
@@ -952,7 +1030,40 @@ export function columnDefinition(c: Cursor): ColumnDef {
       case 'enforced':
         break;
       case 'default':
+        if (reading.oracle && c.word() === 'on' && c.word(1) === 'null') {
+          // It makes the column NOT NULL.
+          c.i += 2;
+          if (c.take('for')) {
+            c.expect('insert');
+            if (c.take('only') === undefined) {
+              c.expect('and');
+              c.expect('update');
+            }
+          }
+          column.notNull = true;
+          saysNull = true;
+          column.notes.push({
+            code: 'option-ignored',
+            at: token.start,
+            message: (table, col) =>
+              `column ${quote(table)}.${quote(col!)}: ON NULL of its DEFAULT is not imported`,
+          });
+        }
         column.default = columnDefault(c);
+        break;
+      case 'disable':
+        if (afterNotNull) {
+          // NULL is taken all the same.
+          column.notNull = false;
+          column.notes.push({
+            code: 'constraint-ignored',
+            at: token.start,
+            message: (table, col) =>
+              `column ${quote(table)}.${quote(col!)}: a disabled NOT NULL is not imported`,
+          });
+        } else if (last !== undefined && last !== 'other') {
+          last.options.push('DISABLE');
+        }
         break;
       case 'comment':
         column.comment = commentValue(c);
@@ -1086,6 +1197,17 @@ export function columnDefinition(c: Cursor): ColumnDef {
         if (isKey(last)) last.options.push('INCLUDE');
         break;
       case 'using':
+        if (reading.oracle) {
+          // The index of the key and where it is kept.
+          c.i += 1;
+          while (!c.done() && clauseWord(c) === undefined) {
+            const part = c.peek()!;
+            if (closes(part)) throw unexpected(part);
+            if (opens(part)) c.bracket();
+            else c.i += 1;
+          }
+          break;
+        }
         c.i += 2;
         c.name();
         break;
@@ -1103,6 +1225,7 @@ export function columnDefinition(c: Cursor): ColumnDef {
         break;
     }
   }
+  if (saysNull) column.saysNull = true;
   if (reading.sqlserver) {
     plainTypeName(column);
     const type = keyword(column.typeTokens[0]);
@@ -1141,6 +1264,21 @@ const isKey = (
 /** `GENERATED …` after its word (decision 47); the tokens become type tokens. */
 function generatedClause(c: Cursor): void {
   const pg = c.reading.postgresql;
+  if (c.reading.oracle) {
+    if (c.take('by')) {
+      c.expect('default');
+      if (c.take('on')) c.expect('null');
+      c.expect('as');
+      c.expect('identity');
+      return;
+    }
+    c.take('always');
+    c.expect('as');
+    if (c.take('identity')) return;
+    c.group();
+    c.take('virtual', 'materialized', 'stored');
+    return;
+  }
   const what = c.next();
   const word = keyword(what);
   if (word === 'always') {
@@ -1275,8 +1413,9 @@ export function createIndex(c: Cursor): { table: QualifiedRef; key: KeyDef } {
     options: [],
     where: false,
   };
-  const { mysql } = c.reading;
+  const { mysql, oracle } = c.reading;
   if (c.take('unique')) key.kind = 'alternate';
+  if (oracle && c.take('bitmap')) key.options.push('BITMAP');
   clustering(c, key);
   if (mysql) {
     const full = c.take('fulltext', 'spatial');
@@ -1287,11 +1426,14 @@ export function createIndex(c: Cursor): { table: QualifiedRef; key: KeyDef } {
   c.take('concurrently');
   if (c.word() === 'if' && c.word(1) === 'not' && c.word(2) === 'exists')
     c.i += 3;
-  if (c.word() !== 'on' && !(mysql && c.word() === 'using'))
+  // Oracle's index is of a schema of its own, nearly always the table's.
+  if (oracle) key.name = c.qualified().table;
+  else if (c.word() !== 'on' && !(mysql && c.word() === 'using'))
     key.name = c.name().value;
   if (mysql && c.take('using')) method(c, key.options);
   c.expect('on');
   c.take('only');
+  if (oracle && c.word() === 'cluster') throw unexpected(c.peek()!);
   const table = c.qualified();
   if (c.take('using')) method(c, key.options);
   key.elements = keyElements(c);

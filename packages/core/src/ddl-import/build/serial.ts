@@ -172,3 +172,13 @@ export function restoreSerials(
     typing.restored = true;
   }
 }
+
+/** Whether an Oracle default takes a value of a sequence: `s.NEXTVAL`. */
+export const takesNextval = (tokens: readonly Token[]): boolean =>
+  tokens.some(
+    (token, k) =>
+      k > 0 &&
+      (token.kind === 'word' || token.kind === 'quoted') &&
+      asciiLower(token.value ?? token.text) === 'nextval' &&
+      tokens[k - 1]!.text === '.',
+  );

@@ -18,7 +18,7 @@ import {
 } from './synthetic.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
 
 /**
  * AC-14 (FR-14, appendix E): the conditions of appendix E, counted in the
