@@ -214,6 +214,12 @@ export function findMerge(
   const next = sideOf(imported, dialect, linked);
   const fold = (name: string) => dialect.nameKey(name);
   const renames = options.renames ?? [];
+  const sameType = (a: string | undefined, b: string | undefined) =>
+    a === b ||
+    (dialectId === 'sqlserver' &&
+      a !== undefined &&
+      b !== undefined &&
+      wholeType(a) === wholeType(b));
 
   // Tables: a rename the person said, then schema and name, then the name
   // alone where one side says no schema.
@@ -655,7 +661,11 @@ export function findMerge(
         ...(given
           ? []
           : ([
-              ['type', column.type, match.type],
+              [
+                'type',
+                column.type,
+                sameType(column.type, match.type) ? column.type : match.type,
+              ],
               ['notNull', column.notNull, match.notNull],
             ] as const)),
         [
@@ -724,7 +734,12 @@ export function findMerge(
     for (const [parent, child] of fk.pairs) {
       const [own, column] = [columnsBack.get(parent), columnsBack.get(child)];
       if (!own || !column || column.data.migratedFrom === undefined) continue;
-      if (column.type === child.type || own.type !== parent.type) continue;
+      if (
+        sameType(column.type, child.type) ||
+        !sameType(own.type, parent.type)
+      ) {
+        continue;
+      }
       const note: MergeNote = {
         table: column.table.label,
         name: column.name,
@@ -961,6 +976,45 @@ export function findMerge(
       order.get(a)! - order.get(b)!,
   );
   return found;
+}
+
+/** What SQL Server takes when a type says no length, precision or scale. */
+const TYPE_DEFAULTS: Readonly<Record<string, string>> = {
+  binary: '1',
+  char: '1',
+  datetime2: '7',
+  datetimeoffset: '7',
+  decimal: '18,0',
+  float: '53',
+  nchar: '1',
+  numeric: '18,0',
+  nvarchar: '1',
+  time: '7',
+  varbinary: '1',
+  varchar: '1',
+};
+
+/** A SQL Server type with what the server fills in: its scripts write it, a model need not. */
+function wholeType(text: string): string {
+  if (/['"[]|--|\/\*/.test(text)) return text;
+  const low = text
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/ ?([(),]) ?/g, '$1')
+    .replace(/\)(?=\w)/g, ') ')
+    .trim()
+    .replace(/^integer\b/, 'int')
+    .replace(/^dec\b/, 'decimal')
+    .replace(/\bidentity\b(?!\()/, 'identity(1,1)');
+  const [, name = '', given, rest = ''] =
+    /^(\w+)(?:\(([^)]*)\))?(.*)$/.exec(low) ?? [];
+  if (!Object.hasOwn(TYPE_DEFAULTS, name)) return low;
+  const whole = TYPE_DEFAULTS[name]!;
+  const full =
+    whole === '18,0' && given !== undefined && !given.includes(',')
+      ? `${given},0`
+      : (given ?? whole);
+  return `${name}(${full})${rest}`;
 }
 
 /** Two defaults that say the same: words outside quotes in any case. */

@@ -262,10 +262,11 @@ function defaultValue(
   const inner = unwrapDefault(value, reading.dialect);
   if (
     inner !== value &&
-    inner.length > 0 &&
     inner.every((token) => opens(token) || closes(token))
   ) {
-    errors.push(unexpected(inner.find((token) => closes(token))!));
+    // SQL Server's take off every pair and leave nothing; `((` closes nowhere.
+    const closer = [...inner, ...value].find((token) => closes(token));
+    if (closer) errors.push(unexpected(closer));
   }
   const last = value[value.length - 1]!;
   const lastWord = keyword(last);
@@ -826,6 +827,8 @@ export function columnDefinition(c: Cursor): ColumnDef {
   let last: KeyDef | ForeignKeyDef | 'other' | undefined;
   let constraintName: string | undefined;
   let saysNull = false;
+  /** The columns of `FOREIGN KEY (…)` after a column with no comma between. */
+  let foreignColumns: NameRef[] | undefined;
   const typeToken = (token: Token) => {
     reading.checkSource(token);
     column.typeTokens.push(token);
@@ -881,6 +884,24 @@ export function columnDefinition(c: Cursor): ColumnDef {
       typeToken(c.next());
       typeToken(c.next());
       takeTypeGroup();
+      continue;
+    }
+    if (reading.sqlserver && c.i === afterName && word === 'as') {
+      // A computed column: inside its CASE, NULL and NOT are the expression's.
+      fragment = true;
+      let cases = 0;
+      while (!c.done() && (cases > 0 || clauseWord(c) === undefined)) {
+        const part = c.peek()!;
+        if (closes(part)) throw unexpected(part);
+        if (opens(part)) {
+          takeTypeGroup();
+          continue;
+        }
+        if (keyword(part) === 'case') cases += 1;
+        else if (keyword(part) === 'end' && cases > 0) cases -= 1;
+        c.i += 1;
+        typeToken(part);
+      }
       continue;
     }
     const clause = clauseWord(c);
@@ -948,6 +969,10 @@ export function columnDefinition(c: Cursor): ColumnDef {
         };
         if (!reading.mysql && pending !== undefined) key.name = pending;
         clustering(c, key);
+        // With no comma before it, a key of the table.
+        if (reading.sqlserver && isSymbol(c.peek(), '(')) {
+          key.elements = keyElements(c);
+        }
         column.keys.push(key);
         last = key;
         break;
@@ -963,6 +988,10 @@ export function columnDefinition(c: Cursor): ColumnDef {
         };
         if (pending !== undefined) key.name = pending;
         clustering(c, key);
+        // With no comma before it, a key of the table.
+        if (reading.sqlserver && isSymbol(c.peek(), '(')) {
+          key.elements = keyElements(c);
+        }
         column.keys.push(key);
         last = key;
         break;
@@ -986,10 +1015,11 @@ export function columnDefinition(c: Cursor): ColumnDef {
       case 'references': {
         const fk: ForeignKeyDef = {
           first: token,
-          columns: [name],
+          columns: foreignColumns ?? [name],
           parent: undefined as unknown as QualifiedRef,
           options: [],
         };
+        foreignColumns = undefined;
         if (pending !== undefined) fk.name = pending;
         references(c, fk);
         if (!reading.mysql) column.foreignKeys.push(fk);
@@ -1006,6 +1036,7 @@ export function columnDefinition(c: Cursor): ColumnDef {
       }
       case 'foreign':
         c.expect('key');
+        if (isSymbol(c.peek(), '(')) foreignColumns = names(c);
         constraintName = pending;
         break;
       case 'index': {
@@ -1208,8 +1239,11 @@ export function tableOptions(c: Cursor, notes: Note[]): string | undefined {
         notes.push(optionNote(token, 'a partition scheme'));
       }
     } else if (word === 'with' && c.reading.sqlserver) {
-      if (c.word(1) === 'system_versioning') {
-        notes.push(optionNote(c.peek(1)!, 'SYSTEM_VERSIONING'));
+      const { tokens } = c.reading;
+      for (let k = c.i; k < c.to && !closes(tokens[k]); k += 1) {
+        if (keyword(tokens[k]) !== 'system_versioning') continue;
+        notes.push(optionNote(tokens[k]!, 'SYSTEM_VERSIONING'));
+        break;
       }
     } else if (word === 'comment' && c.reading.mysql) {
       c.takeSymbol('=');

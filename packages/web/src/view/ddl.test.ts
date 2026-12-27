@@ -8,6 +8,11 @@ describe('guessDialect', () => {
     ['CREATE TABLE a (b int) ENGINE=InnoDB', 'mysql'],
     ['CREATE TABLE a (b int)\r\nGO\r\n', 'sqlserver'],
     ['CREATE TABLE [a] (b int)', 'sqlserver'],
+    [
+      'ALTER TABLE a ALTER COLUMN b ADD GENERATED ALWAYS AS IDENTITY (\n  SEQUENCE NAME a_b_seq\n  START WITH 1);',
+      'postgresql',
+    ],
+    ['ALTER TABLE a ADD b int GENERATED ALWAYS AS IDENTITY (1)', 'postgresql'],
     ['create table a (b nvarchar(9))', 'sqlserver'],
     ['create table a (b int identity (1, 1))', 'sqlserver'],
     [

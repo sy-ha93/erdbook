@@ -100,7 +100,10 @@ function foreignKeyType(text: string): { text: string; identity?: true } {
   if (name === 'rowversion' || name === 'timestamp') {
     return { text, identity: true };
   }
-  const rest = trimSpaces(text.replace(IDENTITY, ''));
+  // One column of a table may be the ROWGUIDCOL, so the copy is not it.
+  const rest = trimSpaces(
+    text.replace(IDENTITY, '').replace(/\s+rowguidcol(?=\s|$)/i, ''),
+  );
   return rest !== trimSpaces(text) && rest !== ''
     ? { text: rest }
     : asWritten(text, IDENTITY_WORDS);

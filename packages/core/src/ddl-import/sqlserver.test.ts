@@ -337,3 +337,142 @@ test('a computed column goes out as it came', () => {
     ),
   ).toContain('[b] AS (a * 2),\n  [c] AS a + 1 PERSISTED NOT NULL');
 });
+
+describe('리뷰(2026-12-27)', () => {
+  test('an ALTER TABLE with no action the import knows is told, never thrown', () => {
+    const table = 'CREATE TABLE t (a int)\n';
+    for (const rest of [
+      'ALTER TABLE t DROP INDEX ix',
+      'ALTER TABLE dbo.t ALTER INDEX ix REBUILD WITH (BUCKET_COUNT = 1024)',
+      'ALTER TABLE t',
+      'ALTER TABLE t WITH CHECK',
+      'ALTER TABLE t SET x',
+    ]) {
+      const { model, lines } = run(table + rest);
+      expect(model!.entities, rest).toHaveLength(1);
+      expect(lines.length, rest).toBeGreaterThan(0);
+    }
+    expect(
+      kinds('ALTER TABLE t DROP COLUMN a DROP INDEX ix ON t'),
+    ).toHaveLength(2);
+  });
+
+  test.each(['(())', '((()))', '((', '()'])(
+    'a default of brackets only is refused, never thrown: %s',
+    (value) => {
+      const { model, lines } = run(
+        `CREATE TABLE t (a int)\nGO\nCREATE TABLE u (a int DEFAULT ${value})`,
+      );
+      expect(model!.entities).toHaveLength(1);
+      expect(lines).toEqual([expect.stringContaining('[unparsed-statement]')]);
+    },
+  );
+
+  test('unique indexes of one name on two tables can be exported', () => {
+    const { model, lines } = run(`CREATE TABLE a (code int)
+CREATE TABLE b (code int)
+CREATE UNIQUE INDEX UX_Code ON a (code)
+CREATE UNIQUE INDEX UX_Code ON b (code)`);
+    expect(lines).toEqual([
+      expect.stringContaining('key "UX_Code" of table "b": its name is not'),
+    ]);
+    const out = exportDdl(model!, sqlserver);
+    expect(out.issues.filter(({ severity }) => severity === 'error')).toEqual(
+      [],
+    );
+    expect(out.text).toContain('CONSTRAINT [UX_Code] UNIQUE');
+  });
+
+  test('what the server takes in a column list', () => {
+    const table = (body: string) => {
+      const { model, lines } = run(
+        `CREATE TABLE p (id int PRIMARY KEY)\nCREATE TABLE t (${body})`,
+      );
+      expect(lines, body).toEqual([]);
+      const made = model!.entities.find(({ data }) => data.id === 't')!.data;
+      return { ...made, relationships: model!.relationships };
+    };
+    expect(table('a int, b int,').attributes).toHaveLength(2);
+    expect(
+      table('a int NOT NULL, b int NOT NULL CONSTRAINT pk PRIMARY KEY (a, b)')
+        .keys![0]!.attributes,
+    ).toEqual(['a', 'b']);
+    expect(
+      table('a int PRIMARY KEY CLUSTERED (a ASC)').keys![0]!.attributes,
+    ).toEqual(['a']);
+    expect(table('a int, b int UNIQUE (a, b)').keys![0]!.attributes).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(
+      table('b int FOREIGN KEY (b) REFERENCES p (id)').relationships,
+    ).toHaveLength(1);
+    expect(table('a int DEFAULT 1.').attributes[0]!.default).toBeDefined();
+    expect(
+      table(
+        'a int, c AS CASE WHEN a IS NULL THEN 1 ELSE 0 END PERSISTED NOT NULL',
+      ).attributes[1]!,
+    ).toMatchObject({
+      nullable: false,
+      physical: {
+        types: {
+          sqlserver: 'AS CASE WHEN a IS NULL THEN 1 ELSE 0 END PERSISTED',
+        },
+      },
+    });
+    expect(run('CREATE TABLE db..t (a int)').lines).toEqual([]);
+  });
+
+  test('a sequence in a default and ALTER SCHEMA are told', () => {
+    expect(
+      run('CREATE TABLE t (a int DEFAULT (NEXT VALUE FOR dbo.S))').lines,
+    ).toEqual([expect.stringContaining('[sequence-not-imported]')]);
+    expect(
+      run('CREATE TABLE t (a int)\nALTER SCHEMA s TRANSFER dbo.t').lines,
+    ).toEqual([expect.stringContaining('ALTER SCHEMA is not imported')]);
+  });
+
+  test('ROWGUIDCOL is not passed on to a foreign key', () => {
+    const { lines } =
+      run(`CREATE TABLE p (id uniqueidentifier ROWGUIDCOL PRIMARY KEY)
+CREATE TABLE c (id uniqueidentifier ROWGUIDCOL PRIMARY KEY, p uniqueidentifier REFERENCES p (id))`);
+    expect(lines).toEqual([]);
+    expect(sqlserver.foreignKeyType('uniqueidentifier ROWGUIDCOL').text).toBe(
+      'uniqueidentifier',
+    );
+  });
+
+  test('statements after WITH GRANT OPTION, and a CASE inside a CASE', () => {
+    expect(
+      kinds('GRANT SELECT ON a TO u WITH GRANT OPTION\nCREATE TABLE t (a int)'),
+    ).toEqual(['ignored', 'create-table']);
+    expect(
+      kinds(
+        'ALTER TABLE t ADD c AS CASE WHEN (CASE WHEN a = 1 THEN 1 END) = 1 THEN 2 ELSE 3 END',
+      ),
+    ).toEqual(['alter-table']);
+  });
+
+  test('the ISO spellings with a length', () => {
+    for (const [text, type] of [
+      ['character varying(max)', { base: 'string' }],
+      ['national char varying(max)', { base: 'string' }],
+      ['national text', { base: 'string' }],
+      ['binary varying(50)', { base: 'binary', length: 50 }],
+    ] as const) {
+      expect(attribute(text).type, text).toEqual(type);
+    }
+  });
+
+  test('a description called with bare words, and versioning said second', () => {
+    const { model, lines } = run(`CREATE TABLE t (a int)
+WITH (DATA_COMPRESSION = PAGE, SYSTEM_VERSIONING = ON)
+GO
+EXEC sp_addextendedproperty MS_Description, 'desc', 'user', dbo, 'table', t
+GO
+EXEC [db]..sp_addextendedproperty 'MS_Description', '칸', 'schema', 'dbo', 'table', 't', 'column', 'a'`);
+    expect(lines).toEqual([expect.stringContaining('SYSTEM_VERSIONING')]);
+    const { data } = model!.entities[0]!;
+    expect([data.name, data.attributes[0]!.name]).toEqual(['desc', '칸']);
+  });
+});

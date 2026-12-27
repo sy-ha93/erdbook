@@ -120,6 +120,34 @@ GO`,
   expect(lines(planDdlMerge(result.model, next, 'sqlserver'))).toEqual([]);
 });
 
+test('sqlserver: a type is the same with what the server fills in', () => {
+  const from = (types: string[]) =>
+    importDdl(
+      `CREATE TABLE t (${types.map((type, k) => `c${k} ${type}`).join(', ')})`,
+      'sqlserver',
+      { subjectAreas: false },
+    ).model!;
+  const short = ['datetime2', 'time', 'decimal', 'datetimeoffset', 'nchar'];
+  const whole = [
+    '[datetime2](7)',
+    '[time](7)',
+    '[decimal](18, 0)',
+    '[datetimeoffset](7)',
+    '[nchar](1)',
+  ];
+  const plan = (a: string[], b: string[]) =>
+    lines(planDdlMerge(from(a), from(b), 'sqlserver'));
+  expect(
+    plan([...short, 'int IDENTITY'], [...whole, '[int] IDENTITY(1,1)']),
+  ).toEqual([]);
+  expect(
+    plan(
+      ['datetime2', 'decimal(9)', 'int IDENTITY'],
+      ['datetime2(3)', 'decimal(9, 2)', 'int IDENTITY(5,1)'],
+    ),
+  ).toHaveLength(3);
+});
+
 describe('synthetic schemas', () => {
   test.each(
     both.flatMap((dialect) =>

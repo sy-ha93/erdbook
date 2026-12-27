@@ -109,7 +109,14 @@ const SQLSERVER = new Map<string, Row>([
     ['nvarchar', 'national character varying', 'national char varying'],
     row('string', 'n1', 'nvarchar'),
   ),
-  ...rows(['nvarchar(max)'], row('string', 'none', 'nvarchar(max)')),
+  ...rows(
+    [
+      'nvarchar(max)',
+      'national character varying(max)',
+      'national char varying(max)',
+    ],
+    row('string', 'none', 'nvarchar(max)'),
+  ),
   ...rows(
     [
       'varchar',
@@ -123,9 +130,23 @@ const SQLSERVER = new Map<string, Row>([
     ],
     row('string', 'n1'),
   ),
-  ...rows(['varchar(max)', 'text', 'ntext', 'xml'], row('string', 'none')),
-  ...rows(['varbinary'], row('binary', 'n1', 'varbinary')),
-  ...rows(['varbinary(max)'], row('binary', 'none', 'varbinary(max)')),
+  ...rows(
+    [
+      'varchar(max)',
+      'character varying(max)',
+      'char varying(max)',
+      'text',
+      'ntext',
+      'national text',
+      'xml',
+    ],
+    row('string', 'none'),
+  ),
+  ...rows(['varbinary', 'binary varying'], row('binary', 'n1', 'varbinary')),
+  ...rows(
+    ['varbinary(max)', 'binary varying(max)'],
+    row('binary', 'none', 'varbinary(max)'),
+  ),
   ...rows(['binary'], row('binary', 'n1')),
   ...rows(['image', 'rowversion', 'timestamp'], row('binary', 'none')),
   ...rows(['date'], row('date', 'none', 'date')),

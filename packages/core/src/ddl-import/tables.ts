@@ -157,9 +157,14 @@ export class Catalog {
       postgresql: (name: string) => name,
       sqlserver: (name: string) => ddlDialects.sqlserver.nameKey(name),
     }[dialect];
+    /** SQL Server's folding is slow, and a description looks through its table's keys. */
+    const known = new Map<string, string>();
     this.fold = (name) => {
       this.folds += 1;
-      return fold(name);
+      if (dialect !== 'sqlserver') return fold(name);
+      let folded = known.get(name);
+      if (folded === undefined) known.set(name, (folded = fold(name)));
+      return folded;
     };
   }
 

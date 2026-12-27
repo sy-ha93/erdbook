@@ -52,7 +52,7 @@ export const dbmlDialectFor = (dialect: ExportDialect): Dialect =>
 
 /** What only SQL Server's scripts have: a `GO` line, names in brackets, its own types and procedure. */
 const SQLSERVER_MARKS =
-  /^[ \t]*go[ \t]*\r?$|\bcreate\s+table\s+\[|\]\.\[|\bn(?:var)?char\s*\(|\bidentity\s*\(|\buniqueidentifier\b|\bdatetime2\b|\bsp_addextendedproperty\b/im;
+  /^[ \t]*go[ \t]*\r?$|\bcreate\s+table\s+\[|\]\.\[|\bn(?:var)?char\s*\(|(?<!\bas\s)\bidentity\s*\(\s*-?\d|\buniqueidentifier\b|\bdatetime2\b|\bsp_addextendedproperty\b/im;
 
 /** The DBMS whose own marks a DDL text has: MySQL's are a quoting backtick and a table's engine. */
 export function guessDialect(text: string): ExportDialect {

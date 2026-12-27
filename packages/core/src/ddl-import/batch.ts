@@ -55,6 +55,7 @@ const MODULES: ReadonlySet<string> = new Set([
 /** After `ALTER` or `DROP`: a statement of its own, not an action of `ALTER TABLE`. */
 const OBJECT =
   /\s*(?:table|index|view|proc|procedure|function|trigger|schema|database|sequence|type|role|user|login|synonym|statistics|default|rule|partition|fulltext|assembly|xml|security|server|authorization)\b/iy;
+const INDEX = /\s*index\b/iy;
 const EXISTS = /\s*exists\b/iy;
 const OPENS = /\s*\(/y;
 const SEPARATOR =
@@ -71,6 +72,8 @@ export class BatchReader {
   private previous = '';
   private depth = 0;
   private cases = 0;
+  /** Where the name after `ALTER TABLE` is: its tokens so far are it alone. */
+  private naming: 'name' | 'dot' | 'over' = 'dot';
   /** `GRANT`, `DENY` or `REVOKE` before its `TO` or `FROM`: names of statements follow. */
   private granting = false;
   /** Only `GO` ends this statement. */
@@ -83,6 +86,7 @@ export class BatchReader {
     this.previous = '';
     this.depth = 0;
     this.cases = 0;
+    this.naming = 'dot';
     this.granting = false;
     this.wholeBatch = false;
   }
@@ -122,7 +126,13 @@ export class BatchReader {
       case 'drop':
         // `CREATE OR ALTER`, and the actions of `ALTER TABLE`.
         if (this.previous === 'or') return false;
-        return !(first === 'alter' && second === 'table') || next(OBJECT);
+        if (first !== 'alter' || second !== 'table') return true;
+        // `ALTER TABLE t DROP INDEX i` of a memory-optimized table.
+        if (this.naming === 'name' && next(INDEX)) return false;
+        return next(OBJECT);
+      case 'grant':
+        // `WITH GRANT OPTION`.
+        return this.previous !== 'with';
       case 'if':
         return !((first === 'drop' || first === 'alter') && next(EXISTS));
       case 'else':
@@ -140,8 +150,14 @@ export class BatchReader {
     }
     const word = token.kind === 'word' ? asciiLower(token.text) : '';
     this.previous = word;
-    if (this.depth === 0 && word === 'case') this.cases += 1;
-    else if (word === 'end' && this.cases > 0) this.cases -= 1;
+    if (this.depth === 0) {
+      if (word === 'case') this.cases += 1;
+      else if (word === 'end' && this.cases > 0) this.cases -= 1;
+    }
+    if (this.lead.length >= 2 && this.naming !== 'over') {
+      if (token.kind === 'symbol' && token.text === '.') this.naming = 'dot';
+      else this.naming = this.naming === 'dot' ? 'name' : 'over';
+    }
     if (this.granting && (word === 'to' || word === 'from')) {
       this.granting = false;
     }

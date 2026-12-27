@@ -132,6 +132,51 @@ export function addSerialKeys(
 }
 
 /**
+ * SQL Server: a unique index is written as a constraint, whose name no other
+ * constraint or table of the schema may have; the name of an index is its
+ * table's only. A later one of the same name is left with none.
+ */
+export function dropClashingNames(
+  tables: readonly Table[],
+  keyed: ReadonlyMap<Table, ImportedKey[]>,
+  fold: (name: string) => string,
+  warn: Warn,
+): void {
+  const taken = new Set<string>();
+  const place = (table: Table, name: string) =>
+    JSON.stringify([fold(table.schema ?? ''), fold(name)]);
+  const isIndex = ({ written }: ImportedKey) =>
+    /^(?:create|index)$/i.test(written?.first.text ?? '');
+  for (const table of tables) {
+    taken.add(place(table, table.name));
+    for (const { name } of table.foreignKeys) {
+      if (name !== undefined) taken.add(place(table, name));
+    }
+    for (const key of keyed.get(table)!) {
+      if (key.kind === 'inversion' || isIndex(key)) continue;
+      if (key.name !== undefined) taken.add(place(table, key.name));
+    }
+  }
+  for (const table of tables) {
+    for (const key of keyed.get(table)!) {
+      if (key.kind !== 'alternate' || !isIndex(key)) continue;
+      if (key.name === undefined) continue;
+      const at = place(table, key.name);
+      if (!taken.has(at)) {
+        taken.add(at);
+        continue;
+      }
+      warn(
+        'option-ignored',
+        key.written!.first.start,
+        `${keyLabel(key.written!, table)}: its name is not imported: the unique key is exported as a constraint, and the schema already has that name`,
+      );
+      delete key.name;
+    }
+  }
+}
+
+/**
  * Step 7 of FR-01, after the keys dropped there: one `option-ignored` per
  * (key, option) of each key left, at its first token.
  */

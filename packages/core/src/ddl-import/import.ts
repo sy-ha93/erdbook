@@ -9,6 +9,7 @@ import { validateModel } from '../validate/index.js';
 import { draftAreas } from './build/areas.js';
 import { defaultOf } from './build/defaults.js';
 import {
+  dropClashingNames,
   addSerialKeys,
   buildKeys,
   resolveKeys,
@@ -19,6 +20,7 @@ import { buildEntities } from './build/entities.js';
 import { declaresAutoIncrement } from './build/nullability.js';
 import {
   nextvalCalls,
+  takesNextValue,
   restoreSerials,
   unfoldSerial,
   type Typing,
@@ -260,6 +262,14 @@ export function importDdl(
   // Step 6, then 7.
   const links = resolveForeignKeys(remaining, keyed, catalog, dialect, warn);
   if (dialect === 'mysql') dropForeignKeyIndexes(links, keyed, catalog, warn);
+  if (dialect === 'sqlserver') {
+    dropClashingNames(
+      remaining,
+      keyed,
+      (name) => catalog.columnKey(name),
+      warn,
+    );
+  }
   for (const table of remaining) warnKeyOptions(table, keyed.get(table)!, warn);
   // Step 8.
   const built = buildEntities(
@@ -333,9 +343,10 @@ export function importDdl(
       attribute.default = value;
       // D-06 (stage 4 review): a call of nextval anywhere in the expression.
       if (
-        dialect === 'postgresql' &&
         typeof value === 'object' &&
-        nextvalCalls(column.default).length > 0
+        (dialect === 'postgresql'
+          ? nextvalCalls(column.default).length > 0
+          : dialect === 'sqlserver' && takesNextValue(column.default))
       ) {
         warn(
           'sequence-not-imported',

@@ -433,6 +433,14 @@ export class Lexer {
 
   private number(start: number): Token {
     let p = this.numberEnd(start);
+    // SQL Server's `1.`.
+    if (
+      this.batch !== undefined &&
+      this.text[p] === '.' &&
+      !this.text.slice(start, p).includes('.')
+    ) {
+      p += 1;
+    }
     if (!this.wordPartAt(p)) return this.made('number', start, p);
     while (this.wordPartAt(p)) p += 1;
     return this.made('word', start, p);

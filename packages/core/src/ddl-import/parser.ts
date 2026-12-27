@@ -198,7 +198,13 @@ function createTable(c: Cursor): CreateTable {
   };
   for (const part of parts) {
     const inner = reading.cursor(part.from, part.to, part.after);
-    if (inner.done()) throw inner.missing();
+    if (inner.done()) {
+      // SQL Server takes a comma after the last one.
+      if (reading.sqlserver && parts.length > 1 && part === parts.at(-1)) {
+        break;
+      }
+      throw inner.missing();
+    }
     if (reading.postgresql && inner.word() === 'like') {
       statement.notes.push(optionNote(inner.peek()!, 'LIKE'));
       continue;
@@ -340,6 +346,7 @@ function alterAction(c: Cursor): AlterAction {
 function sqlserverActions(c: Cursor): AlterAction[] {
   const { reading } = c;
   if (c.take('with')) c.expect('check', 'nocheck');
+  if (c.done()) throw c.missing();
   if (c.word() === 'add') {
     c.i += 1;
     return reading.split(c.i, c.to, undefined).map((part): AlterAction => {

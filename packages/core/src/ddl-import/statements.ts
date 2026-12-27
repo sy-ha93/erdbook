@@ -355,7 +355,7 @@ class Classifier {
   private procedure(first: Token): SplitStatement | undefined {
     let k = this.word(0) === 'exec' || this.word(0) === 'execute' ? 1 : 0;
     while (isName(this.tokens.at(k)) && isSymbol(this.tokens.at(k + 1), '.')) {
-      k += 2;
+      k += isSymbol(this.tokens.at(k + 2), '.') ? 3 : 2;
     }
     const token = this.tokens.at(k);
     if (!isName(token)) return undefined;
@@ -372,8 +372,9 @@ class Classifier {
     const all = this.tokens.all();
     const says = (what: string) =>
       all.some(
-        ({ kind, value }) =>
-          kind === 'string' && asciiLower(value ?? '') === what,
+        ({ kind, value, text }) =>
+          (kind === 'string' || isName({ kind } as Token)) &&
+          asciiLower(value ?? text) === what,
       );
     return says('ms_description') && says('table')
       ? this.read('extended-property')
@@ -555,6 +556,14 @@ class Classifier {
       ) {
         return this.read('alter-sequence');
       }
+    }
+    if (second === 'schema' && this.sqlserver) {
+      // `ALTER SCHEMA s TRANSFER t` moves a table.
+      return {
+        type: 'unsupported',
+        label: 'ALTER SCHEMA',
+        at: this.tokens.at(0)!.start,
+      };
     }
     return { type: 'ignored' };
   }

@@ -35,21 +35,24 @@ SQL Server를 더하는 일의 둘째 단계다([전체와 내보내기](./ddl-s
 - `IDENTITY`, `ROWGUIDCOL`, `SPARSE`, `COLLATE`, `MASKED WITH (…)`는 타입의 글에 남는다. 계산 컬럼은 `AS (…) PERSISTED`가 타입의 글이고, 내보낼 때 `NULL`과 기본값을 적지 않는다.
 - `NULL`도 `NOT NULL`도 없으면 NULL을 받는 것으로 읽는다. `rowversion`(`timestamp`)과 `sysname`은 반대다(서버가 그렇다).
 - 기본값은 바깥 괄호를 모두 벗겨 읽는다(`((0))`은 `0`). `ALTER TABLE … ADD CONSTRAINT … DEFAULT … FOR …`도 읽는다. 기본값 제약의 이름은 남기지 않는다.
+- `NEXT VALUE FOR`가 든 기본값은 시퀀스가 먼저 있어야 한다고 알린다(`sequence-not-imported`).
 - `ALTER COLUMN`은 타입과 NULL 여부를 바꾸고 기본값과 `IDENTITY`를 남긴다.
 - 역슬래시와 바로 뒤 줄바꿈은 글에서 지운다(서버가 그렇다).
 
 ### 키, 관계, 주석
 
 - `CLUSTERED`·`NONCLUSTERED`는 기본과 다를 때만(PK가 `NONCLUSTERED`, 그 밖이 `CLUSTERED`) `option-ignored`로 알린다. `INCLUDE`와 `DESC`도 알린다. `WHERE`가 있는 인덱스는 가져오지 않는다(`index-skipped`).
+- **유일 인덱스의 이름**은 테이블마다 따로지만 내보낼 때는 제약(`CONSTRAINT … UNIQUE`)이라 스키마 안에서 겹치지 않아야 한다. 겹치면 뒤의 것의 이름을 버리고 알린다.
 - `COLUMNSTORE`, `XML`, `SPATIAL`, `FULLTEXT` 인덱스는 가져오지 않고 알린다.
 - `WITH CHECK`, `NOCHECK`, `CHECK CONSTRAINT`, `NOT FOR REPLICATION`, 파일 그룹, `WITH (…)`의 저장 옵션은 구조가 아니라 알리지 않고 버린다.
 - 컬럼 옆의 `REFERENCES`는 외래 키다(MySQL과 다르다).
 - `sp_addextendedproperty`·`sp_updateextendedproperty`의 `MS_Description`이 주석이다. 테이블, 컬럼, 인덱스, 키 제약의 것을 읽고, 매개변수에 이름이 있어도 없어도 된다. 값이 변수(`@v`)면 읽지 못했다고 알린다. 키가 아닌 제약(CHECK 등)의 설명은 담을 곳이 없다고 알린다. 다른 속성과 다른 대상은 무시한다.
 - 시간 테이블(`SYSTEM_VERSIONING`)은 보통 테이블로 가져오고 알린다.
-- `sp_rename`은 따르지 않고 알린다.
+- `sp_rename`과 `ALTER SCHEMA … TRANSFER`는 따르지 않고 알린다.
 
 ### 합치기
 
+- 서버가 채우는 값은 같은 타입으로 본다: `datetime2`와 `datetime2(7)`, `decimal`과 `decimal(18,0)`, `IDENTITY`와 `IDENTITY(1,1)`.
 - 외래 키의 이름이 스키마 안에서 겹치지 않아야 하는 것은 MySQL과 같은 길로 다룬다.
 
 ## 3. 결정

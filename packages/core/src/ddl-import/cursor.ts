@@ -317,6 +317,15 @@ export class Cursor {
     while (isSymbol(this.peek(), '.')) {
       if (parts.length === 3) throw unexpected(this.peek()!);
       this.i += 1;
+      // SQL Server's `db..t`: the schema left out.
+      if (
+        this.reading.sqlserver &&
+        parts.length === 1 &&
+        isSymbol(this.peek(), '.')
+      ) {
+        this.i += 1;
+        return this.placed([], this.name().value, parts[0]!.token);
+      }
       parts.push(this.name());
     }
     const table = parts[parts.length - 1]!.value;
