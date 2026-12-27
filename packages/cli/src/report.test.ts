@@ -18,7 +18,8 @@ import { main } from './main.js';
 const SHOP = fileURLToPath(
   new URL('../../../format/v0/examples/shop', import.meta.url),
 );
-const USAGE = 'Usage: erdbook report <a> [<b>] [--dialect <mysql|postgresql>]';
+const USAGE =
+  'Usage: erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver>]';
 
 let repo = '';
 let shop = '';
@@ -69,16 +70,20 @@ describe('erdbook report', () => {
     expect(text).toContain('0 new violations');
   });
 
-  test('a model for SQL Server alone has no draft yet, unless one is asked for', async () => {
+  test('a model for SQL Server gets its draft, one for another DBMS none unless it is asked for', async () => {
     await edit(
       'model.yaml',
       /targets:\n(?: +-? .*\n)+/,
       'targets:\n  - dbms: sqlserver\n',
     );
     await edit('entities/customer.yaml', 'length: 320', 'length: 100');
+    expect((await run(SHOP, shop)).text).toContain(
+      'ALTER COLUMN [EMAIL] nvarchar(100)',
+    );
+    await edit('model.yaml', 'dbms: sqlserver', 'dbms: oracle');
     const { text } = await run(SHOP, shop);
     expect(text).toContain(
-      '**ALTER**: no draft, as it is written for MySQL and PostgreSQL only.',
+      '**ALTER**: no draft, as it is written for MySQL, PostgreSQL and SQL Server only.',
     );
     expect(text).not.toContain('```sql');
     expect((await run(SHOP, shop, '--dialect', 'mysql')).text).toContain(

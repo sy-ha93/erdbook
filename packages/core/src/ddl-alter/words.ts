@@ -1,6 +1,8 @@
 import { mysql, mysqlWords } from '../ddl/dialects/mysql.js';
 import { postgresql, postgresqlWords } from '../ddl/dialects/postgresql.js';
 import type { DdlColumn, DdlForeignKey, DdlTable } from '../ddl/types.js';
+import type { AlterWarningCode } from './types.js';
+import { sqlserverAlter } from './sqlserver.js';
 import {
   type AlterKey,
   type AlterSide,
@@ -9,7 +11,7 @@ import {
   required,
 } from './pairs.js';
 
-type Place = { schema?: string; name: string };
+export type Place = { schema?: string; name: string };
 
 /** A column of both sides and what of it differs, NOT NULL with the primary key's. */
 export interface ColumnChange {
@@ -19,6 +21,15 @@ export interface ColumnChange {
   default: boolean;
   notNull: boolean;
   comment: boolean;
+  /** What a key on the column does not stand: it is dropped, and made again. */
+  holds: boolean;
+  /** Why the DBMS does not make the whole change, and whether nothing of the type is done. */
+  limit?: AlterLimit;
+}
+
+export interface AlterLimit {
+  reason: string;
+  whole: boolean;
 }
 
 export interface TableChange {
@@ -38,10 +49,24 @@ export interface AlterWords {
   keysFirst: boolean;
   /** `CREATE TABLE` makes one key of two over the same columns. */
   mergesKeys: boolean;
-  /** A foreign key stands on an index of the child too, and holds its columns' NULL. */
-  keysHoldNull: boolean;
-  /** The names of keys are one group in a schema, not in a table. */
-  keyNamesInSchema: boolean;
+  /** A foreign key stands on an index of the child too. */
+  childIndex: boolean;
+  /** Whether a key on the column does not stand its change. */
+  holds(
+    change: Pick<ColumnChange, 'before' | 'after' | 'type' | 'notNull'>,
+  ): boolean;
+  /** Not only foreign keys: any key on such a column goes and comes back. */
+  everyKeyHolds: boolean;
+  /** What of the change the DBMS cannot make. */
+  limit(before: DdlColumn, after: DdlColumn): AlterLimit | undefined;
+  /** Whether a column left as it is can be in a new key of the kind. */
+  keyable?(column: DdlColumn, kind: AlterKey['kind']): boolean;
+  /** Whether the names of these keys are one group in a schema, with the tables', not in a table. */
+  keyNamesInSchema(kind: AlterKey['kind']): boolean;
+  /** The names of foreign keys are in that group too. */
+  linkNamesInSchema: boolean;
+  /** The lines around the statements. */
+  frame: { begin: readonly string[]; end: readonly string[] };
   namesPrimaryKey: boolean;
   renamesForeignKey: boolean;
   /** A schema as it is compared. */
@@ -58,6 +83,8 @@ export interface AlterWords {
   isAuto(type: string): boolean;
   /** The type without what counts. */
   bareType(type: string): string;
+  /** What a change of type does to the values, where the common rules do not say it. */
+  valuesOf?(from: string, to: string): AlterWarningCode | 'wider' | undefined;
   /** Whether a `bit(n)` made longer gets its zeros on the right, which changes the value. */
   bitsPadRight: boolean;
   action(text: string | undefined): string;
@@ -69,9 +96,13 @@ export interface AlterWords {
   renameColumn(table: Place, from: string, to: string): string;
   renameKey(table: Place, key: AlterKey, to: string): string;
   renameConstraint(table: Place, from: string, to: string): string;
-  dropColumn(table: Place, name: string): string;
+  dropColumn(table: Place, column: DdlColumn): string;
   /** The comment of a key that stays; `apart`: it costs making the index anew. */
-  commentKey(table: Place, key: AlterKey): { text: string; apart?: true };
+  commentKey(
+    table: Place,
+    key: AlterKey,
+    earlier: AlterKey,
+  ): { text: string; apart?: true };
   /** Columns, keys and comments of a table both sides have, under the later names. */
   alterTable(change: TableChange): string[];
   /** The foreign keys that made an index of their own (`owner` is itself) or stand on one. */
@@ -162,8 +193,13 @@ const schemaOfPg = (schema: string | undefined): string =>
 const postgresqlAlter: AlterWords = {
   keysFirst: true,
   mergesKeys: true,
-  keysHoldNull: false,
-  keyNamesInSchema: true,
+  childIndex: false,
+  holds: ({ type }) => type,
+  everyKeyHolds: false,
+  limit: () => undefined,
+  keyNamesInSchema: () => true,
+  linkNamesInSchema: false,
+  frame: { begin: ['BEGIN;'], end: ['COMMIT;'] },
   namesPrimaryKey: true,
   renamesForeignKey: true,
   schemaOf: schemaOfPg,
@@ -202,7 +238,7 @@ const postgresqlAlter: AlterWords = {
       : `ALTER TABLE ${pg.qualified(table)} RENAME CONSTRAINT ${pg.quote(key.name)} TO ${pg.quote(to)}`,
   renameConstraint: (table, from, to) =>
     `ALTER TABLE ${pg.qualified(table)} RENAME CONSTRAINT ${pg.quote(from)} TO ${pg.quote(to)}`,
-  dropColumn: (table, name) =>
+  dropColumn: (table, { name }) =>
     `ALTER TABLE ${pg.qualified(table)} DROP COLUMN ${pg.quote(name)}`,
   commentKey: (table, key) => ({
     text: pg.keyComment(table, key.name, key.comment ?? ''),
@@ -353,8 +389,18 @@ const myAddKey = (key: AlterKey): string => {
 const mysqlAlter: AlterWords = {
   keysFirst: false,
   mergesKeys: false,
-  keysHoldNull: true,
-  keyNamesInSchema: false,
+  childIndex: true,
+  holds: ({ type, notNull }) => type || notNull,
+  everyKeyHolds: false,
+  limit: () => undefined,
+  keyNamesInSchema: () => false,
+  linkNamesInSchema: false,
+  frame: {
+    begin: [
+      '-- MySQL commits each statement; one that fails leaves the ones before it done.',
+    ],
+    end: [],
+  },
   namesPrimaryKey: false,
   renamesForeignKey: false,
   schemaOf: (schema) => schema ?? '',
@@ -397,7 +443,7 @@ const mysqlAlter: AlterWords = {
     `ALTER TABLE ${my.qualified(table)} RENAME INDEX ${my.quote(key.name)} TO ${my.quote(to)}`,
   // Never asked: MySQL makes a foreign key anew (`renamesForeignKey`).
   renameConstraint: (table, from) => mysqlAlter.dropForeignKey(table, from),
-  dropColumn: (table, name) =>
+  dropColumn: (table, { name }) =>
     `ALTER TABLE ${my.qualified(table)} DROP COLUMN ${my.quote(name)}`,
   commentKey: (table, key) => ({
     text: `ALTER TABLE ${my.qualified(table)} ${myDropKey(key)}, ${myAddKey(key)}`,
@@ -467,7 +513,10 @@ const mysqlAlter: AlterWords = {
   },
 };
 
-export const alterWords = {
+export const alterWords: Readonly<
+  Record<'mysql' | 'postgresql' | 'sqlserver', AlterWords>
+> = {
   postgresql: postgresqlAlter,
   mysql: mysqlAlter,
-} as const;
+  sqlserver: sqlserverAlter,
+};

@@ -1,6 +1,6 @@
 # SQL Server
 
-SQL Server를 세 번째 DBMS로 더한다(사용자 결정, 2026-12-27). 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나누고 단계마다 실제 서버에 넣어 본다. **지금은 가져오기까지다.** 가져오기의 규칙은 [`ddl-sqlserver-import.md`](./ddl-sqlserver-import.md)에 있다.
+SQL Server를 세 번째 DBMS로 더한다(사용자 결정, 2026-12-27). 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나누고 단계마다 실제 서버에 넣어 본다. 셋 다 됐다. 가져오기의 규칙은 [`ddl-sqlserver-import.md`](./ddl-sqlserver-import.md), `ALTER` 초안의 규칙은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.md)에 있다.
 
 ## 1. 되는 것과 아직인 것
 
@@ -9,9 +9,10 @@ SQL Server를 세 번째 DBMS로 더한다(사용자 결정, 2026-12-27). 내보
 | DDL 내보내기(화면, `erdbook export ddl`, MCP `generate_ddl`) | 된다 |
 | 엑셀 정의서, Mermaid의 물리 타입, 새 모델의 DBMS, 캔버스의 물리 타입 | 된다 |
 | DDL 가져오기(화면, `erdbook import ddl`), DB와 합치기 | 된다 |
-| `ALTER` 초안, DBML | 아직이다. 고를 수 없다 |
+| `ALTER` 초안(화면, `erdbook export alter`, `erdbook report`) | 된다 |
+| DBML | 아직이다. 고를 수 없다 |
 
-- `targets`의 첫 DBMS가 SQL Server뿐인 모델에서 `ALTER` 초안과 DBML은 PostgreSQL이 기본이다. `erdbook report`는 그런 모델에 `ALTER` 초안을 내지 않고 그렇게 적는다.
+- `targets`의 첫 DBMS가 SQL Server뿐인 모델에서 DBML은 PostgreSQL이 기본이다.
 - 기준은 SQL Server 2022(16.0)이고, 다른 버전과 Azure SQL에서는 돌려 보지 않았다.
 
 ## 2. 내보내기의 규칙
@@ -50,7 +51,7 @@ SQL Server를 세 번째 DBMS로 더한다(사용자 결정, 2026-12-27). 내보
 
 1. **둘째 길은 오류가 아니라 경고와 `NO ACTION`이다.** 여러 DBMS를 겨냥한 모델에서 흔하고, 오류면 모델을 고쳐야 DDL이 나온다. 무엇이 빠졌는지는 관계마다 알린다.
 2. **UNIQUE를 NULL을 뺀 필터 인덱스로 바꾸지 않는다.** 필터 인덱스는 외래 키가 참조할 수 없고, `QUOTED_IDENTIFIER`가 꺼진 접속(`sqlcmd`의 기본)에서 만들기와 쓰기가 실패한다. 대신 경고한다.
-3. **기본값 제약의 이름을 적지 않는다.** 서버가 짓는다. `ALTER` 초안에서 다시 본다.
+3. **기본값 제약의 이름을 적지 않는다.** 서버가 짓는다. `ALTER` 초안은 카탈로그에서 이름을 찾는다.
 4. **방언이 말하는 성질**(`singleCascadePath`, `singleNullInUnique`, `setDefaultNeedsDefault`, `defaultSchema`, 주석 한도의 `unit`)을 `DdlDialect`에 선택 항목으로 더했다. 적지 않은 방언은 전과 같다.
 
 ## 4. 확인

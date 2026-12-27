@@ -133,12 +133,18 @@ export function paired<T>(
   };
 }
 
-/** A type that counts by itself, which makes its column NOT NULL. */
+/**
+ * A type that counts by itself, which makes its column NOT NULL. The last is
+ * SQL Server's; a type of one's own may be named `identity`.
+ */
 const COUNTING =
-  /^\s*(?:small|big)?serial[248]?\s*$|\bauto_increment\b|\bas\s+identity\b/i;
+  /^\s*(?:small|big)?serial[248]?\s*$|\bauto_increment\b|\bas\s+identity\b|^\s*[\w.[\]]+(?:\s*\([\d\s,]*\))?\s+identity\b/i;
+const counts = (type: string): boolean =>
+  !/^\s*as\b/i.test(type) &&
+  COUNTING.test(type.replace(/'(?:[^']|'')*'/g, "''"));
 
 /** Whether the column is NOT NULL, also by the primary key or its type. */
 export const required = (table: DdlTable, column: DdlColumn): boolean =>
   column.notNull ||
-  COUNTING.test(column.type) ||
+  counts(column.type) ||
   (table.primaryKey?.columns.includes(column.name) ?? false);

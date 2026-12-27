@@ -40,7 +40,8 @@ export const DOCUMENT_USAGE = {
     'Usage: erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>]',
   docs: 'Usage: erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>]',
   template: 'Usage: erdbook export template --out <file.xlsx>',
-  alter: 'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql>',
+  alter:
+    'Usage: erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver>',
 } as const;
 export type DocumentKind = keyof typeof DOCUMENT_USAGE;
 export const IMPORT_DBML_USAGE =
@@ -49,8 +50,10 @@ export const IMPORT_DBML_USAGE =
 export const isDocument = (kind: string | undefined): kind is DocumentKind =>
   kind !== undefined && Object.hasOwn(DOCUMENT_USAGE, kind);
 
-/** The dialects read and altered; the exported ones are `ddlDialects`'s. */
+/** The dialects DBML is written and read in. */
 export type Dialect = 'mysql' | 'postgresql';
+/** Those of the DDL, the workbook, the diagram and the `ALTER` draft. */
+export type ExportDialect = Dialect | 'sqlserver';
 type Open = (dir: string) => FileSystemAdapter;
 
 /** A line to stop with, and exit 2. */
@@ -113,8 +116,8 @@ export const dialectOf = (
   );
 
 /** The dialect of `export docs` and `export mermaid`: any the DDL is exported in. */
-const typesOf = (options: ReadonlyMap<string, string>, usage: string) =>
-  choice(
+export const typesOf = (options: ReadonlyMap<string, string>, usage: string) =>
+  choice<ExportDialect>(
     options,
     '--dialect',
     ['mysql', 'postgresql', 'sqlserver'],
@@ -206,7 +209,7 @@ function today(): string {
  */
 async function exportAlter(
   names: readonly string[],
-  dialect: Dialect,
+  dialect: ExportDialect,
   output: Output,
   open: Open,
 ): Promise<number> {
@@ -274,7 +277,7 @@ async function exportDocument(
     return 0;
   }
   if (kind === 'alter') {
-    const dialect = dialectOf(options, usage);
+    const dialect = typesOf(options, usage);
     if (dialect === undefined) throw new Refused(usage);
     return exportAlter(rest, dialect, output, open);
   }

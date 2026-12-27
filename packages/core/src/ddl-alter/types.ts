@@ -19,6 +19,8 @@ export type AlterWarningCode =
   | 'time-zone'
   /** Values become longer: zeros are added on the right. */
   | 'zeros-added'
+  /** Values are converted, some with a loss and no error, or it fails. */
+  | 'converted'
   /** Values are converted, or it fails. */
   | 'type-changed'
   /** Fails when rows have the same values. */
@@ -27,6 +29,10 @@ export type AlterWarningCode =
   | 'add-foreign-key'
   /** Only the comment of a key changes, and the DBMS makes the index anew for it: written as a comment. */
   | 'key-comment'
+  /** The DBMS cannot alter the column that way: it is left as it is. */
+  | 'not-altered'
+  /** A key or foreign key is not made: a column of it was left as it is. */
+  | 'key-not-made'
   /** What makes the values is not written in full. */
   | 'auto-increment'
   /** Another table or column takes a removed one's name: that one is `to` until it is dropped. */

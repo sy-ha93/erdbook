@@ -2,9 +2,11 @@
 
 모델의 두 버전에서 앞의 DB를 뒤의 DB로 바꾸는 SQL의 **초안**을 만든다. 실행하지 않는다. 2단계의 셋째다(2026-12-26).
 
+SQL Server에서 다른 것은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.md)에 있다.
+
 ## 1. 규칙
 
-### FR-01 `ddlAlter(전, 후, 'mysql' | 'postgresql')`
+### FR-01 `ddlAlter(전, 후, 'mysql' | 'postgresql' | 'sqlserver')`
 
 순수 함수다. `text`, 실행할 문장의 수(`statements`), 주석으로 둔 문장의 수(`commented`), `warnings`, 두 쪽의 내보내기 문제(`issues`)를 낸다. 어느 쪽이든 `exportDdl`의 오류가 있으면 `text`는 `''`이다. 같은 입력이면 바이트까지 같은 글이다.
 
@@ -42,14 +44,17 @@
 | `length-reduced`, `type-changed` | 넘치거나 바꿀 수 없는 값이 있으면 실패한다. PostgreSQL에서 길이가 있는 문자 타입으로는 `USING` 없이 바꾼다(캐스트를 적으면 오류 없이 잘린다) |
 | `values-cut` | 오류 없이 값이 반올림되거나 일부가 사라진다(소수를 정수로, 일시를 날짜로, `double`을 `real`로) |
 | `time-zone` | 시간대가 있는 일시와 없는 일시 사이. 실행하는 세션의 시간대로 읽거나 쓴다 |
-| `zeros-added` | PostgreSQL의 `bit(n)`이 길어진다. 오른쪽에 0이 붙는다 |
+| `zeros-added` | PostgreSQL의 `bit(n)`이나 SQL Server의 `binary(n)`이 길어진다. 오른쪽에 0이 붙는다 |
 | `add-unique`, `add-foreign-key` | 겹치는 값, 부모 없는 행이 있으면 실패한다 |
 | `auto-increment` | 자동 증가가 생기거나 없어진다 |
 | `key-comment` | MySQL에서 인덱스의 주석만 바뀐다. 인덱스를 다시 만드는 문장을 주석으로 둔다 |
+| `not-altered` | SQL Server가 있는 컬럼을 그렇게 고치지 못해 그대로 두었다([표](./ddl-sqlserver-alter.md)) |
+| `key-not-made` | 컬럼을 그대로 두어 그 컬럼의 새 키나 외래 키를 만들지 않았다 |
+| `converted` | SQL Server에서 종류가 다른 타입이 된다. 오류 없이 달라지는 값도, 실패하는 값도 있다 |
 | `name-in-use` | 없어질 것의 이름을 바꿔 두었다 |
 | `prerequisite` | 새 스키마나 사용자 타입. 초안은 만들지 않는다 |
 
-### FR-05 명령줄: `erdbook export alter <a> [<b>] --dialect <mysql|postgresql>`
+### FR-05 명령줄: `erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver>`
 
 - `<a>`와 `<b>`(없으면 현재 폴더)는 `erdbook diff`와 같이 폴더나 Git 버전이다. 양쪽에 모델이 하나씩이어야 한다.
 - 초안은 stdout, 주의는 stderr에 `warning: <문구> [<code>]`다. 양쪽 DDL의 경고도 함께 낸다. 문제의 줄은 앞에 `<쪽>: `이 붙는다.

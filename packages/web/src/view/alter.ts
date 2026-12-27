@@ -23,6 +23,8 @@ export function alterWarningText(warning: AlterWarning): string {
       return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 실행하는 세션의 시간대로 읽거나 쓰므로, 세션의 시간대를 먼저 확인하세요${/^datetime\b/i.test(from) ? '. 1970년~2038년 밖의 값이 있으면 실패합니다' : ''}`;
     case 'zeros-added':
       return `${at}: ${from}에서 ${to}(으)로 길어집니다. 있는 값의 오른쪽에 0이 붙습니다`;
+    case 'converted':
+      return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 오류 없이 모양이 바뀌거나 일부가 사라지는 값이 있고, 바꿀 수 없는 값이 있으면 실패합니다`;
     case 'type-changed':
       return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 바꿀 수 없는 값이 있으면 실패합니다`;
     case 'add-unique':
@@ -33,6 +35,12 @@ export function alterWarningText(warning: AlterWarning): string {
       return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 번호를 무엇이 만들고 어디서 이어지는지 확인하세요`;
     case 'key-comment':
       return `${at}: 인덱스의 주석만 바뀝니다. MySQL은 주석을 고치려면 인덱스를 다시 만들어야 해서 문장을 주석으로 두었습니다`;
+    case 'not-altered':
+      return from === ''
+        ? `${at}: IDENTITY 없이 더합니다. 없어질 IDENTITY 컬럼이 아직 테이블에 있습니다`
+        : `${at}: ${from}에서 ${to}(으)로 바꾸지 못해 그대로 두었습니다. SQL Server가 그렇게 고치지 않거나, 외래 키로 이어진 컬럼이 그대로 남기 때문입니다. 컬럼이나 테이블을 새로 만들어 옮기세요`;
+    case 'key-not-made':
+      return `${at}: 만들지 않았습니다. 이 키의 컬럼을 바꾸지 못했습니다`;
     case 'name-in-use':
       return `${at}: 다른 것이 이 이름을 씁니다. 없어질 것의 이름을 ${to}(으)로 바꿔 두었습니다`;
     case 'prerequisite':

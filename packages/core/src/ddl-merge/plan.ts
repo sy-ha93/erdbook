@@ -1,6 +1,7 @@
 import { compareCodeUnits } from '../compare.js';
 import { ddlDialects } from '../ddl/dialects/index.js';
 import type { DdlDialect } from '../ddl/types.js';
+import { wholeType } from '../ddl/dialects/sqlserver-type.js';
 import type { DdlImportDialect } from '../ddl-import/types.js';
 import type { DiffChange, DiffField } from '../diff/diff.js';
 import type { ReadonlyModel } from '../model/types.js';
@@ -976,45 +977,6 @@ export function findMerge(
       order.get(a)! - order.get(b)!,
   );
   return found;
-}
-
-/** What SQL Server takes when a type says no length, precision or scale. */
-const TYPE_DEFAULTS: Readonly<Record<string, string>> = {
-  binary: '1',
-  char: '1',
-  datetime2: '7',
-  datetimeoffset: '7',
-  decimal: '18,0',
-  float: '53',
-  nchar: '1',
-  numeric: '18,0',
-  nvarchar: '1',
-  time: '7',
-  varbinary: '1',
-  varchar: '1',
-};
-
-/** A SQL Server type with what the server fills in: its scripts write it, a model need not. */
-function wholeType(text: string): string {
-  if (/['"[]|--|\/\*/.test(text)) return text;
-  const low = text
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .replace(/ ?([(),]) ?/g, '$1')
-    .replace(/\)(?=\w)/g, ') ')
-    .trim()
-    .replace(/^integer\b/, 'int')
-    .replace(/^dec\b/, 'decimal')
-    .replace(/\bidentity\b(?!\()/, 'identity(1,1)');
-  const [, name = '', given, rest = ''] =
-    /^(\w+)(?:\(([^)]*)\))?(.*)$/.exec(low) ?? [];
-  if (!Object.hasOwn(TYPE_DEFAULTS, name)) return low;
-  const whole = TYPE_DEFAULTS[name]!;
-  const full =
-    whole === '18,0' && given !== undefined && !given.includes(',')
-      ? `${given},0`
-      : (given ?? whole);
-  return `${name}(${full})${rest}`;
 }
 
 /** Two defaults that say the same: words outside quotes in any case. */

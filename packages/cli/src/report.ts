@@ -26,8 +26,8 @@ import {
 } from './common.js';
 import { itemLines, summaryOf } from './diff-text.js';
 import {
-  type Dialect,
-  dialectOf,
+  type ExportDialect,
+  typesOf,
   parse,
   readOnce,
   Refused,
@@ -35,7 +35,7 @@ import {
 import { openSides } from './sides.js';
 
 export const REPORT_USAGE =
-  'Usage: erdbook report <a> [<b>] [--dialect <mysql|postgresql>]';
+  'Usage: erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver>]';
 
 /** The first line, by which a CI job finds the comment it wrote before. */
 const MARKER = '<!-- erdbook-report -->';
@@ -194,7 +194,11 @@ function drawing(model: Model, { items }: ModelDiff): Part[] {
   ];
 }
 
-function alterParts(before: Model, after: Model, dialect: Dialect): Part[] {
+function alterParts(
+  before: Model,
+  after: Model,
+  dialect: ExportDialect,
+): Part[] {
   const draft = ddlAlter(before, after, dialect);
   const errors: [string, DdlIssue[]][] = [
     ['This version', draft.issues.after.filter(isError)],
@@ -295,7 +299,7 @@ function namingParts(
 function modelParts(
   before: Loaded | undefined,
   after: Loaded,
-  given: Dialect | undefined,
+  given: ExportDialect | undefined,
 ): { parts: Part[]; same: boolean } {
   const { model, found } = after;
   const errors = found.filter(isError).length;
@@ -344,13 +348,15 @@ function modelParts(
     parts.push('**ALTER**: no draft, as the earlier version has errors.');
   } else {
     const named = (model.manifest?.data.targets ?? []).map(({ dbms }) => dbms);
-    const targets = named.flatMap((dbms): Dialect[] =>
-      dbms === 'mysql' || dbms === 'postgresql' ? [dbms] : [],
+    const targets = named.flatMap((dbms): ExportDialect[] =>
+      dbms === 'mysql' || dbms === 'postgresql' || dbms === 'sqlserver'
+        ? [dbms]
+        : [],
     );
     if (named.length === 0) targets.push('postgresql');
     if (targets.length === 0 && given === undefined) {
       parts.push(
-        `**ALTER**: no draft, as it is written for MySQL and PostgreSQL only.`,
+        `**ALTER**: no draft, as it is written for MySQL, PostgreSQL and SQL Server only.`,
       );
     }
     for (const dialect of new Set(given ? [given] : targets)) {
@@ -405,7 +411,7 @@ function reportText(
   before: Side,
   after: Side,
   names: readonly [string, string],
-  dialect: Dialect | undefined,
+  dialect: ExportDialect | undefined,
 ): string {
   const parts: Part[] = [
     MARKER,
@@ -466,7 +472,7 @@ export async function reportMain(
     const { rest, options } = parse(args, REPORT_USAGE, ['--dialect']);
     const [a, b = '.'] = rest;
     if (a === undefined || rest.length > 2) throw new Refused(REPORT_USAGE);
-    const dialect = dialectOf(options, REPORT_USAGE);
+    const dialect = typesOf(options, REPORT_USAGE);
     let before: Side;
     let after: Side;
     try {

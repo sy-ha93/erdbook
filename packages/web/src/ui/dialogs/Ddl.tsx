@@ -46,16 +46,16 @@ import { NewModelDialog } from './NewModel';
 /** The most problems listed; the rest are counted. */
 const ISSUES_SHOWN = 100;
 
-export const DIALECTS: readonly { value: Dialect; label: string }[] = [
+const DIALECTS: readonly { value: Dialect; label: string }[] = [
   { value: 'postgresql', label: 'PostgreSQL' },
   { value: 'mysql', label: 'MySQL' },
 ];
 
 /** Those the DDL and the workbook are exported in. */
-const EXPORT_DIALECTS: readonly { value: ExportDialect; label: string }[] = [
-  ...DIALECTS,
-  { value: 'sqlserver', label: 'SQL Server' },
-];
+export const EXPORT_DIALECTS: readonly {
+  value: ExportDialect;
+  label: string;
+}[] = [...DIALECTS, { value: 'sqlserver', label: 'SQL Server' }];
 
 export const TEXT_FORMATS = [
   { value: 'ddl', label: 'DDL' },
