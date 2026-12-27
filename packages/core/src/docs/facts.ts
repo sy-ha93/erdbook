@@ -13,7 +13,7 @@ import type {
   ValidValue,
 } from '../model/types.js';
 
-export type DocsDialect = 'mysql' | 'postgresql';
+export type DocsDialect = keyof typeof ddlDialects;
 
 type Entity = ReadonlyModel['entities'][number]['data'];
 type Attribute = Entity['attributes'][number];
@@ -147,10 +147,10 @@ export const markedWords = (names: readonly string[]): string =>
     )
     .join(' + ');
 
-/** The first of the model's targets that is one of the two; else PostgreSQL. */
+/** The first of the model's targets we have a dialect of; else PostgreSQL. */
 export function dialectOf(model: ReadonlyModel): DocsDialect {
   for (const { dbms } of model.manifest?.data.targets ?? []) {
-    if (dbms === 'mysql' || dbms === 'postgresql') return dbms;
+    if (Object.hasOwn(ddlDialects, dbms)) return dbms as DocsDialect;
   }
   return 'postgresql';
 }

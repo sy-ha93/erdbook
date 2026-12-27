@@ -7,7 +7,7 @@ import type { EntityData, Model } from '../../model/types.js';
  * no dialect function.
  */
 
-export type DbDialect = 'postgresql' | 'mysql';
+export type DbDialect = 'postgresql' | 'mysql' | 'sqlserver';
 
 /** A column as the catalog shows it. */
 export interface CatalogColumn {
@@ -41,20 +41,39 @@ export interface CatalogForeignKey {
 /** A pair of catalog type texts, appendix A's "카탈로그" columns. */
 type Types = Readonly<Record<DbDialect, string>>;
 
-const BIGINT: Types = { postgresql: 'bigint', mysql: 'bigint' };
-const INTEGER: Types = { postgresql: 'integer', mysql: 'int' };
+// The domains name a raw type for the first two only; SQL Server has the logical `integer`.
+const BIGINT: Types = {
+  postgresql: 'bigint',
+  mysql: 'bigint',
+  sqlserver: 'int',
+};
+const INTEGER: Types = {
+  postgresql: 'integer',
+  mysql: 'int',
+  sqlserver: 'int',
+};
 const varchar = (n: number): Types => ({
   postgresql: `character varying(${n})`,
   mysql: `varchar(${n})`,
+  sqlserver: `nvarchar(${n})`,
 });
-const AMOUNT: Types = { postgresql: 'numeric(15,2)', mysql: 'decimal(15,2)' };
-const DATE: Types = { postgresql: 'date', mysql: 'date' };
+const AMOUNT: Types = {
+  postgresql: 'numeric(15,2)',
+  mysql: 'decimal(15,2)',
+  sqlserver: 'decimal(15,2)',
+};
+const DATE: Types = { postgresql: 'date', mysql: 'date', sqlserver: 'date' };
 const DATETIME: Types = {
   postgresql: 'timestamp without time zone',
   mysql: 'datetime',
+  sqlserver: 'datetime2(7)',
 };
 // `SPEC`: the raw type `jsonb` in PostgreSQL, the logical `json` in MySQL.
-const SPEC: Types = { postgresql: 'jsonb', mysql: 'json' };
+const SPEC: Types = {
+  postgresql: 'jsonb',
+  mysql: 'json',
+  sqlserver: 'nvarchar(max)',
+};
 
 type ExampleColumn = readonly [name: string, types: Types, nullable: boolean];
 
@@ -317,13 +336,16 @@ export function tableModelForeignKeys(
   linked: string,
 ): CatalogForeignKey[] {
   const actions =
-    dialect === 'postgresql'
+    dialect !== 'mysql'
       ? ['cascade', 'restrict', 'set-null', 'set-default', 'none']
       : ['cascade', 'restrict', 'set-null', 'none'];
   const out: CatalogForeignKey[] = [];
   for (const action of actions) {
     const table = `act_${action.replace('-', '_')}`;
-    const rule = RULES[action]!;
+    const rule =
+      dialect === 'sqlserver' && action === 'restrict'
+        ? NO_ACTION
+        : RULES[action]!;
     out.push(
       fk(
         table,
@@ -400,6 +422,28 @@ export const TABLE_MODEL_TYPES: Readonly<
     bin_none: 'longblob',
     j: 'json',
     u: 'char(36)',
+  },
+  sqlserver: {
+    id: 'int',
+    s10: 'nvarchar(10)',
+    s_none: 'nvarchar(max)',
+    i: 'int',
+    d15_2: 'decimal(15,2)',
+    d15: 'decimal(15,0)',
+    d_none: 'decimal(18,0)',
+    f_none: 'float',
+    f10: 'real',
+    f30: 'float',
+    b: 'bit',
+    dt: 'date',
+    t_none: 'time(7)',
+    t3: 'time(3)',
+    ts_none: 'datetime2(7)',
+    ts6: 'datetime2(6)',
+    bin16: 'varbinary(16)',
+    bin_none: 'varbinary(max)',
+    j: 'nvarchar(max)',
+    u: 'uniqueidentifier',
   },
 };
 

@@ -71,12 +71,15 @@ function writtenType(
 ): string | undefined {
   // With no target the export takes PostgreSQL (`dialectOf`).
   const dbms = dbmsOf(model) || 'postgresql';
-  if (dbms !== 'mysql' && dbms !== 'postgresql') return undefined;
+  if (!Object.hasOwn(ddlDialects, dbms)) return undefined;
   let known = writtenTypes.get(model);
   if (known === undefined) {
     known = new Map();
     writtenTypes.set(model, known);
-    writers.set(model, ddlTypes(model, ddlDialects[dbms]));
+    writers.set(
+      model,
+      ddlTypes(model, ddlDialects[dbms as keyof typeof ddlDialects]),
+    );
   }
   if (!known.has(attribute)) {
     known.set(attribute, writers.get(model)!(attribute));

@@ -15,13 +15,15 @@ import { areasInTreeOrder } from '../../view/tree';
 import { buildView } from '../../view/view';
 import {
   dbmlDialect,
-  dialectOf,
+  dbmlDialectFor,
+  exportDialectOf,
   exportFileName,
   exportText,
   guessDialect,
   isDbml,
   readText,
   type Dialect,
+  type ExportDialect,
   type Format,
   type ReadText,
   type TextFormat,
@@ -46,6 +48,12 @@ const ISSUES_SHOWN = 100;
 export const DIALECTS: readonly { value: Dialect; label: string }[] = [
   { value: 'postgresql', label: 'PostgreSQL' },
   { value: 'mysql', label: 'MySQL' },
+];
+
+/** Those the DDL and the workbook are exported in. */
+const EXPORT_DIALECTS: readonly { value: ExportDialect; label: string }[] = [
+  ...DIALECTS,
+  { value: 'sqlserver', label: 'SQL Server' },
 ];
 
 export const TEXT_FORMATS = [
@@ -283,7 +291,7 @@ function ExportDialog() {
   const model = useApp((state) => state.loaded!.model);
   const shown = useApp((state) => state.names);
   const [format, setFormat] = useState<Format>('ddl');
-  const [dialect, setDialect] = useState(() => dialectOf(model));
+  const [dialect, setDialect] = useState(() => exportDialectOf(model));
   const [names, setNames] = useState<'logical' | 'physical'>(shown);
   const picture = format === 'image' || format === 'html';
   const bar = (
@@ -308,11 +316,11 @@ function ExportDialog() {
           onChoose={setNames}
         />
       ) : (
-        <Segment<Dialect>
+        <Segment<ExportDialect>
           label="DBMS"
           prefix="ddl-dialect"
-          choices={DIALECTS}
-          value={dialect}
+          choices={format === 'dbml' ? DIALECTS : EXPORT_DIALECTS}
+          value={format === 'dbml' ? dbmlDialectFor(dialect) : dialect}
           onChoose={setDialect}
         />
       )}
@@ -384,7 +392,7 @@ function TextExport({
 }: {
   bar: ReactNode;
   format: TextFormat;
-  dialect: Dialect;
+  dialect: ExportDialect;
   names: 'logical' | 'physical';
 }) {
   const model = useApp((state) => state.loaded!.model);
@@ -475,7 +483,7 @@ function ExcelExport({
   chosen: { template, reading, reset, take: read },
 }: {
   bar: ReactNode;
-  dialect: Dialect;
+  dialect: ExportDialect;
   chosen: ReturnType<typeof useTemplate>;
 }) {
   const model = useApp((state) => state.loaded!.model);

@@ -343,11 +343,16 @@ function modelParts(
   if (before !== undefined && !before.passed) {
     parts.push('**ALTER**: no draft, as the earlier version has errors.');
   } else {
-    const targets = (model.manifest?.data.targets ?? []).flatMap(
-      ({ dbms }): Dialect[] =>
-        dbms === 'mysql' || dbms === 'postgresql' ? [dbms] : [],
+    const named = (model.manifest?.data.targets ?? []).map(({ dbms }) => dbms);
+    const targets = named.flatMap((dbms): Dialect[] =>
+      dbms === 'mysql' || dbms === 'postgresql' ? [dbms] : [],
     );
-    if (targets.length === 0) targets.push('postgresql');
+    if (named.length === 0) targets.push('postgresql');
+    if (targets.length === 0 && given === undefined) {
+      parts.push(
+        `**ALTER**: no draft, as it is written for MySQL and PostgreSQL only.`,
+      );
+    }
     for (const dialect of new Set(given ? [given] : targets)) {
       parts.push(...alterParts(earlier, model, dialect));
     }

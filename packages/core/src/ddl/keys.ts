@@ -110,6 +110,7 @@ export function tableKeys(
       );
     }
     const columns: string[] = [];
+    const nullable: boolean[] = [];
     for (const [j, attributeId] of indexed(field(key, 'attributes'))) {
       out.cells += 1;
       if (typeof attributeId !== 'string') continue;
@@ -128,6 +129,7 @@ export function tableKeys(
         continue;
       }
       columns.push(column.name);
+      nullable.push(attribute.nullable !== false);
       if (!attribute.keyable) {
         issues.push({
           code: 'key-type',
@@ -147,6 +149,18 @@ export function tableKeys(
           file: place.file,
           path: `/attributes/${attribute.index}`,
           message: `${attributeObject(attributeId, place.entity)}: in the primary key but allows NULL; exported as NOT NULL`,
+        });
+      }
+    }
+    if (kind === 'uniqueKey' && dialect.singleNullInUnique) {
+      const open = columns.filter((_, at) => nullable[at]);
+      if (open.length > 0) {
+        issues.push({
+          code: 'nullable-unique-key',
+          severity: 'warning',
+          file: place.file,
+          path: `/keys/${i}`,
+          message: `${object}: ${dialect.id} takes one row with NULL in a unique key, and ${open.map((one) => `"${cite(one)}"`).join(', ')} allows NULL`,
         });
       }
     }

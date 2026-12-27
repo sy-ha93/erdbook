@@ -51,6 +51,7 @@ const CODES: Readonly<Record<Code, string>> = {
   'comment-too-long': '논리명이 주석의 한도보다 깁니다',
   'unencodable-text': 'DDL에 쓸 수 없는 문자가 있습니다',
   'key-column': '키의 속성이 논리에만 있어 컬럼이 없습니다',
+  'nullable-unique-key': '이 DBMS의 유일 키에는 NULL인 행이 하나만 들어갑니다',
   'key-type': '이 DBMS가 인덱스로 만들지 못하는 타입입니다',
   'foreign-key-not-physical': '외래 키에 쓸 컬럼이나 키가 논리에만 있습니다',
   'foreign-key-type': '외래 키와 부모 컬럼의 타입이 다릅니다',

@@ -22,6 +22,8 @@ const MEMBERS = [
   'identifierLimit',
   'commentLimit',
   'nameGroups',
+  'singleCascadePath',
+  'singleNullInUnique',
   'nameKey',
   'identifierProblem',
   'mapType',
@@ -56,6 +58,9 @@ const isText = (value: unknown): value is string =>
 type Check = (value: unknown) => { value: unknown } | undefined;
 
 const kept = (value: unknown) => ({ value });
+
+const flag: Check = (value) =>
+  value === undefined || value === true ? kept(value) : undefined;
 
 /** The checks of the members that are not functions, by member. */
 const SHAPES: Partial<Record<Member, Check>> = {
@@ -95,6 +100,8 @@ const SHAPES: Partial<Record<Member, Check>> = {
     }
     return kept(groups);
   },
+  singleCascadePath: flag,
+  singleNullInUnique: flag,
 };
 
 /** What each function must return (FR-02), as a copy; `undefined` when it does not. */
@@ -254,8 +261,16 @@ export function checkDialect(
   const commentLimit = values.get(
     'commentLimit',
   ) as CheckedDialect['commentLimit'];
-  if (commentLimit !== undefined) {
-    return { dialect: { ...checked, commentLimit } };
-  }
-  return { dialect: checked };
+  return {
+    dialect: {
+      ...checked,
+      ...(commentLimit !== undefined && { commentLimit }),
+      ...(values.get('singleCascadePath') === true && {
+        singleCascadePath: true,
+      }),
+      ...(values.get('singleNullInUnique') === true && {
+        singleNullInUnique: true,
+      }),
+    },
+  };
 }

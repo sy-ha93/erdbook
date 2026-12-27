@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
+import sqlserver from 'mssql';
 import mysql from 'mysql2/promise';
 import pg from 'pg';
 import { expect } from 'vitest';
@@ -19,6 +20,14 @@ export const postgresUrl = (): string =>
 export const mysqlUrl = (): string =>
   process.env.ERDMAKER_TEST_MYSQL_URL ??
   `mysql://root:${TEST_PASSWORD}@localhost:53306/`;
+
+/** SQL Server asks for capitals, small letters and digits in one password. */
+export const SQLSERVER_PASSWORD = 'Erdmaker-test-1';
+
+/** The administrator address of SQL Server: the variable or the compose port. */
+export const sqlserverUrl = (): string =>
+  process.env.ERDMAKER_TEST_SQLSERVER_URL ??
+  `mssql://sa:${SQLSERVER_PASSWORD}@localhost:51433/master`;
 
 /** The limit of one connection attempt. */
 export const CONNECT_TIMEOUT_MS = 2_000;
@@ -263,5 +272,74 @@ export function openMysql(ledger: Ledger): Promise<MysqlSession> {
     expect(modes).not.toContain('NO_BACKSLASH_ESCAPES');
     expect(modes).not.toContain('ANSI_QUOTES');
     return { hex, database: name, linked, client };
+  });
+}
+
+/** A test file's SQL Server database and the one connection to it. */
+export interface SqlserverSession {
+  hex: string;
+  database: string;
+  /** Runs one batch on the one connection and gives its last rows. */
+  batch<T = unknown>(text: string): Promise<T[]>;
+}
+
+async function connectSqlserver(
+  url: string,
+  database: string,
+): Promise<sqlserver.ConnectionPool> {
+  const { hostname, port, username, password } = new URL(url);
+  const pool = new sqlserver.ConnectionPool({
+    server: hostname,
+    port: Number(port || 1433),
+    user: decodeURIComponent(username),
+    password: decodeURIComponent(password),
+    database,
+    connectionTimeout: CONNECT_TIMEOUT_MS,
+    requestTimeout: 60_000,
+    // The throwaway server has a certificate of its own making.
+    options: { encrypt: false, trustServerCertificate: true },
+    pool: { min: 1, max: 1 },
+  });
+  pool.on('error', () => undefined);
+  try {
+    return await pool.connect();
+  } catch (error) {
+    await pool.close().catch(() => undefined);
+    throw error;
+  }
+}
+
+/**
+ * Waits for SQL Server, creates the file's database, connects to it and
+ * prints its version. Everything is written in `ledger`; when a step fails,
+ * `ledger` is cleaned first.
+ */
+export function openSqlserver(ledger: Ledger): Promise<SqlserverSession> {
+  return cleaningOnFailure(ledger, async () => {
+    const url = sqlserverUrl();
+    const admin = await waitFor(url, () => connectSqlserver(url, 'master'));
+    ledger.admin(() => admin.close());
+    const { hex, name } = newDatabaseName();
+    await admin.request().batch(`CREATE DATABASE ${name}`);
+    ledger.database(name, () =>
+      admin
+        .request()
+        .batch(
+          `ALTER DATABASE ${name} SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE ${name}`,
+        ),
+    );
+    console.log(`sqlserver database: ${name}`);
+    const pool = await connectSqlserver(url, name);
+    ledger.work(() => pool.close());
+    const batch = async <T>(text: string): Promise<T[]> =>
+      ((await pool.request().batch<T>(text)).recordset ?? []) as T[];
+    const [server] = await batch<{ version: string; collation: string }>(
+      `SELECT CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(40)) AS version,
+         CAST(DATABASEPROPERTYEX(DB_NAME(), 'Collation') AS nvarchar(80)) AS collation`,
+    );
+    console.log(`sqlserver ProductVersion: ${server!.version}`);
+    expect(server!.version).toMatch(/^16\./);
+    expect(server!.collation).toMatch(/_CI_AS$/);
+    return { hex, database: name, batch };
   });
 }

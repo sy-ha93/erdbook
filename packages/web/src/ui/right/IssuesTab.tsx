@@ -1,6 +1,6 @@
 import type { Issue } from '@erdmaker/core';
 import { useDeferredValue, useMemo } from 'react';
-import { dialectOf, exportText } from '../../view/ddl';
+import { exportDialectOf, exportText } from '../../view/ddl';
 import { issueTarget, targetName } from '../../view/issue-target';
 import { issueText, problemText } from '../../view/issue-text';
 import {
@@ -119,9 +119,12 @@ function DdlErrors() {
     if (loaded === null) return [];
     if (loaded.issues.some(({ severity }) => severity === 'error')) return [];
     const { model } = loaded;
-    return exportText(model, 'ddl', dialectOf(model), 'logical').issues.filter(
-      ({ severity }) => severity === 'error',
-    );
+    return exportText(
+      model,
+      'ddl',
+      exportDialectOf(model),
+      'logical',
+    ).issues.filter(({ severity }) => severity === 'error');
   }, [loaded]);
   if (loaded === null || errors.length === 0) return null;
   return (

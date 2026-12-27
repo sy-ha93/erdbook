@@ -37,8 +37,8 @@ import { openSides } from './sides.js';
 export const DOCUMENT_USAGE = {
   dbml: 'Usage: erdmaker export dbml <dir> [--dialect <mysql|postgresql>]',
   mermaid:
-    'Usage: erdmaker export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql>]',
-  docs: 'Usage: erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql>]',
+    'Usage: erdmaker export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>]',
+  docs: 'Usage: erdmaker export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>]',
   template: 'Usage: erdmaker export template --out <file.xlsx>',
   alter: 'Usage: erdmaker export alter <a> [<b>] --dialect <mysql|postgresql>',
 } as const;
@@ -49,6 +49,7 @@ export const IMPORT_DBML_USAGE =
 export const isDocument = (kind: string | undefined): kind is DocumentKind =>
   kind !== undefined && Object.hasOwn(DOCUMENT_USAGE, kind);
 
+/** The dialects read and altered; the exported ones are `ddlDialects`'s. */
 export type Dialect = 'mysql' | 'postgresql';
 type Open = (dir: string) => FileSystemAdapter;
 
@@ -107,6 +108,16 @@ export const dialectOf = (
     options,
     '--dialect',
     ['mysql', 'postgresql'],
+    'dialect',
+    usage,
+  );
+
+/** The dialect of `export docs` and `export mermaid`: any the DDL is exported in. */
+const typesOf = (options: ReadonlyMap<string, string>, usage: string) =>
+  choice(
+    options,
+    '--dialect',
+    ['mysql', 'postgresql', 'sqlserver'],
     'dialect',
     usage,
   );
@@ -270,7 +281,8 @@ async function exportDocument(
   const [dir] = rest;
   if (dir === undefined || rest.length > 1) throw new Refused(usage);
   if (kind === 'docs' && file === undefined) throw new Refused(usage);
-  const dialect = dialectOf(options, usage);
+  const ddl = kind === 'dbml' ? dialectOf(options, usage) : undefined;
+  const dialect = kind === 'dbml' ? undefined : typesOf(options, usage);
   const names = choice(
     options,
     '--names',
@@ -306,7 +318,7 @@ async function exportDocument(
     );
   }
   if (kind === 'dbml') {
-    const result: DdlExport = exportDbml(model, dialect, positions);
+    const result: DdlExport = exportDbml(model, ddl, positions);
     for (const issue of result.issues) err(ddlIssueLine(issue));
     const errors = result.issues.filter(({ severity }) => severity === 'error');
     return errors.length > 0

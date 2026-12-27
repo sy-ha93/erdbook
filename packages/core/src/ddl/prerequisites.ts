@@ -48,7 +48,8 @@ function ownType(text: string): string | undefined {
 
 /**
  * What the DDL of `exportDdl` leaves to the database (F06: it makes tables,
- * keys and comments only): schemas other than PostgreSQL's `public`, and
+ * keys and comments only): schemas other than PostgreSQL's `public` and
+ * SQL Server's `dbo`, and
  * PostgreSQL types of the user's own. Nothing for a model that does not export.
  */
 export function ddlPrerequisites(
@@ -58,18 +59,21 @@ export function ddlPrerequisites(
   const schemas = new Set<string>();
   const types = new Set<string>();
   const postgresql = dialect.id === 'postgresql';
+  const sqlserver = dialect.id === 'sqlserver';
+  /** The schema every database has. */
+  const own = postgresql ? 'public' : sqlserver ? 'dbo' : undefined;
   exportPhysical(model, dialect, ({ tables, foreignKeys }) => {
     const places = [...tables, ...foreignKeys.map((key) => key.references)];
     for (const { schema } of places) {
-      if (schema !== undefined && !(postgresql && schema === 'public')) {
+      if (schema !== undefined && schema !== own) {
         schemas.add(schema);
       }
     }
     if (postgresql) {
       for (const { columns } of tables) {
         for (const { type, mapped } of columns) {
-          const own = mapped === undefined ? ownType(type) : undefined;
-          if (own !== undefined) types.add(own);
+          const made = mapped === undefined ? ownType(type) : undefined;
+          if (made !== undefined) types.add(made);
         }
       }
     }
@@ -84,7 +88,12 @@ export function ddlPrerequisites(
     schemas: sorted,
     types: [...types].sort(),
     sql: sorted
-      .map((name) => `CREATE SCHEMA IF NOT EXISTS ${quoted(name)};\n`)
+      .map((name) =>
+        sqlserver
+          ? // `CREATE SCHEMA` must be a batch of its own.
+            `IF SCHEMA_ID(N'${name.replaceAll("'", "''")}') IS NULL EXEC(N'CREATE SCHEMA [${name.replaceAll(']', ']]').replaceAll("'", "''")}]');\n`
+          : `CREATE SCHEMA IF NOT EXISTS ${quoted(name)};\n`,
+      )
       .join(''),
   };
 }

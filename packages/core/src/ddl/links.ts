@@ -6,6 +6,7 @@ import type { DataType, ReferentialAction, Scope } from '../model/types.js';
 import { field, indexed } from '../validate/plain.js';
 import { keptParameters } from './column-type.js';
 import { checkText, type ComparedType } from './columns.js';
+import { CascadePaths } from './cascades.js';
 import type { CheckedDialect } from './dialect-check.js';
 import { asciiLower, trimSpaces } from './dialects/raw-type.js';
 import type { KeyAttribute } from './keys.js';
@@ -347,6 +348,7 @@ export function linkForeignKeys(
     entry.foreignKey = foreignKey;
   }
   built.sort(compareForeignKeys);
+  if (dialect.singleCascadePath) onePath(dialect, built, issues);
   const foreignKeys: DdlForeignKey[] = [];
   const named: NamedForeignKey[] = [];
   for (const one of built) {
@@ -354,6 +356,46 @@ export function linkForeignKeys(
     if (one.foreignKey !== undefined) foreignKeys.push(one.foreignKey);
   }
   return { foreignKeys, named, cells: cells + reader.cells };
+}
+
+/**
+ * For a DBMS with one cascade path to a table: the foreign keys in the
+ * order of the text, an action that makes a second path written as
+ * `NO ACTION` with a warning. The delete is kept before the update.
+ */
+function onePath(
+  dialect: CheckedDialect,
+  built: readonly BuiltForeignKey[],
+  issues: DdlIssue[],
+): void {
+  const key = ({ schema, name }: { schema?: string; name: string }) =>
+    JSON.stringify([dialect.nameKey(schema ?? ''), dialect.nameKey(name)]);
+  const paths = new CascadePaths();
+  for (const { foreignKey, named } of built) {
+    if (foreignKey === undefined) continue;
+    const { onDelete, onUpdate } = foreignKey;
+    const child = key(foreignKey.table);
+    const parent = key(foreignKey.references);
+    if (paths.add(child, parent, { onDelete, onUpdate })) continue;
+    const kept = paths.add(child, parent, { onDelete })
+      ? 'parentDelete'
+      : paths.add(child, parent, { onUpdate })
+        ? 'parentUpdate'
+        : undefined;
+    for (const [name, on] of EXPRESSED) {
+      const member = on === 'delete' ? 'onDelete' : 'onUpdate';
+      const text = foreignKey[member];
+      if (name === kept || text === undefined || text === 'NO ACTION') continue;
+      foreignKey[member] = 'NO ACTION';
+      issues.push({
+        code: 'referential-action-limited',
+        severity: 'warning',
+        file: named.file,
+        path: `/referentialIntegrity/${name}`,
+        message: `${named.object}: ${dialect.id} lets a delete or an update reach a table by one path only; ON ${on.toUpperCase()} ${text} is exported as NO ACTION`,
+      });
+    }
+  }
 }
 
 /**

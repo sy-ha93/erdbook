@@ -21,6 +21,7 @@ export type DdlIssueCode =
   | 'unencodable-text'
   | 'key-column'
   | 'key-type'
+  | 'nullable-unique-key'
   | 'foreign-key-not-physical'
   | 'foreign-key-type'
   | 'set-null-not-null'
@@ -141,6 +142,10 @@ export interface DdlDialect {
     readonly within: 'schema' | 'table';
     readonly kinds: readonly DdlNameKind[];
   }[];
+  /** A delete or an update may reach a table by one path only: an action that makes a second is written as `NO ACTION`, with a warning. */
+  readonly singleCascadePath?: true;
+  /** A unique key takes one NULL only: one over a nullable column gets a warning. */
+  readonly singleNullInUnique?: true;
   /** The key under which two names are the same name in this DBMS. */
   nameKey(name: string): string;
   /** Why the name cannot be used even quoted (FR-06), or `undefined`. */

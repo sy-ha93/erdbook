@@ -1,6 +1,7 @@
 import type { DdlDialect } from '../types.js';
 import { mysql } from './mysql.js';
 import { postgresql } from './postgresql.js';
+import { sqlserver } from './sqlserver.js';
 
 /** A dialect frozen with its limits and name groups, so no caller changes the built-in one. */
 function frozen(dialect: DdlDialect): DdlDialect {
@@ -18,4 +19,9 @@ function frozen(dialect: DdlDialect): DdlDialect {
 export const ddlDialects: {
   readonly mysql: DdlDialect;
   readonly postgresql: DdlDialect;
-} = Object.freeze({ mysql: frozen(mysql), postgresql: frozen(postgresql) });
+  readonly sqlserver: DdlDialect;
+} = Object.freeze({
+  mysql: frozen(mysql),
+  postgresql: frozen(postgresql),
+  sqlserver: frozen(sqlserver),
+});

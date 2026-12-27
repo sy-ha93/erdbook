@@ -23,6 +23,12 @@ import {
   type Value,
 } from './xlsx.js';
 
+const DBMS_NAMES: Readonly<Record<DocsDialect, string>> = {
+  mysql: 'MySQL',
+  postgresql: 'PostgreSQL',
+  sqlserver: 'SQL Server',
+};
+
 export interface DocsOptions {
   /** An `.xlsx` file with `{{…}}` cells; the built-in one when not given. */
   template?: Uint8Array;
@@ -382,7 +388,7 @@ function templateData(
       id: manifest?.id ?? '',
       name: manifest?.name ?? '',
       definition: manifest?.definition ?? '',
-      dbms: facts.dialect === 'mysql' ? 'MySQL' : 'PostgreSQL',
+      dbms: DBMS_NAMES[facts.dialect],
       date,
       ...counts,
     }).map(([name, value]) => [`model.${name}`, value]),
