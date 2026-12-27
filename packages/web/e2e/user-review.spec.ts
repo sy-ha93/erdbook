@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { idleView, openExample } from './support/canvas';
-import { whenIdle } from './support/idle';
+import { idleState, whenIdle } from './support/idle';
 
 test.describe('사용자 관점 검수 (docs/specs/user-review.md)', () => {
   test('FR-08: the legend hides the other areas’ entities, and shows them again', async ({
@@ -22,21 +22,44 @@ test.describe('사용자 관점 검수 (docs/specs/user-review.md)', () => {
     await expect.poll(ghosts).toBe(before);
   });
 
-  test('FR-08: the example opens with every box of its first tab in sight (U-23)', async ({
+  test('FR-08: the example opens readable, every box of its first tab in sight where the window allows (U-23)', async ({
     page,
   }) => {
+    /** The entity boxes and ghosts of the tab that are wholly in the canvas. */
+    const inSight = async () => {
+      const canvas = (await page.locator('.react-flow').boundingBox())!;
+      const seen: string[] = [];
+      for (const box of await page.locator('.react-flow__node').all()) {
+        const at = (await box.boundingBox())!;
+        if (
+          at.x >= canvas.x &&
+          at.x + at.width <= canvas.x + canvas.width &&
+          at.y >= canvas.y &&
+          at.y + at.height <= canvas.y + canvas.height
+        ) {
+          seen.push((await box.getAttribute('data-id'))!);
+        }
+      }
+      return seen.sort();
+    };
+    await page.setViewportSize({ width: 1600, height: 900 });
     await openExample(page);
+    const all = (await idleView(page)).nodes.map(({ id }) => id).sort();
+    expect(await inSight()).toEqual(all);
+    expect((await idleState(page)).tier).toBe('full');
+
+    // Narrower, the whole would have no texts: from the left at zoom 0.5.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.reload();
+    await expect.poll(async () => (await idleState(page)).status).toBe('ready');
+    expect((await idleState(page)).zoom).toBe(0.5);
+    const seen = await inSight();
+    expect(seen).toContain('category');
+    expect(seen).toContain('product');
+    expect(seen.length).toBeLessThan(all.length);
+    // The button still shows it whole.
+    await page.getByTestId('fit-view').click();
     await whenIdle(page);
-    await page.screenshot({ path: test.info().outputPath('first.png') });
-    const canvas = (await page.locator('.react-flow').boundingBox())!;
-    const boxes = page.locator('.react-flow__node');
-    expect(await boxes.count()).toBeGreaterThan(0);
-    for (const box of await boxes.all()) {
-      const at = (await box.boundingBox())!;
-      expect(at.x).toBeGreaterThanOrEqual(canvas.x);
-      expect(at.x + at.width).toBeLessThanOrEqual(canvas.x + canvas.width);
-      expect(at.y).toBeGreaterThanOrEqual(canvas.y);
-      expect(at.y + at.height).toBeLessThanOrEqual(canvas.y + canvas.height);
-    }
+    expect(await inSight()).toEqual(all);
   });
 });
