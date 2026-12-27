@@ -7,3 +7,5 @@ packages/core/src/generated/
 pnpm-lock.yaml
 packages/web/test-results/
 packages/web/playwright-report/
+packages/desktop/release/
+packages/desktop/test-results/

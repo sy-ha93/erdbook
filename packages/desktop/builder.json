@@ -1,0 +1,33 @@
+{
+  "appId": "io.github.sy-ha93.erdbook",
+  "productName": "erdbook",
+  "directories": {
+    "output": "release"
+  },
+  "files": ["dist/**/*.js"],
+  "extraResources": [
+    {
+      "from": "../web/dist",
+      "to": "web",
+      "filter": ["**/*", "!sw.js"]
+    }
+  ],
+  "icon": "../web/public/icon-512.png",
+  "win": {
+    "target": ["nsis"]
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "language": "1042",
+    "artifactName": "erdbook-setup-${version}.${ext}"
+  },
+  "mac": {
+    "target": ["dmg"],
+    "category": "public.app-category.developer-tools"
+  },
+  "dmg": {
+    "artifactName": "erdbook-${version}-${arch}.${ext}"
+  }
+}

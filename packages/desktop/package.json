@@ -1,0 +1,23 @@
+{
+  "name": "@erdbook/desktop",
+  "productName": "erdbook",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "dist/main.js",
+  "devDependencies": {
+    "@erdbook/web": "workspace:*",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "version": "0.0.0",
+  "description": "erdbook: ERD modeler",
+  "author": "erdbook",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc -p tsconfig.test.json && tsc -p tsconfig.e2e.json",
+    "start": "electron .",
+    "pack:win": "electron-builder --win --x64 --config builder.json --publish never",
+    "pack:mac": "electron-builder --mac --arm64 --config builder.json --publish never"
+  }
+}
