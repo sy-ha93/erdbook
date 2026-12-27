@@ -231,7 +231,7 @@ function findParent(
   catalog: Catalog,
   dialect: DdlImportDialect,
 ): Table | undefined {
-  if (fk.parent.schema !== undefined || dialect === 'postgresql') {
+  if (fk.parent.schema !== undefined || dialect !== 'mysql') {
     return catalog.find(fk.parent, fk.searchPath ?? []);
   }
   // mysql: the schema of the child only.

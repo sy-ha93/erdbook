@@ -1,4 +1,5 @@
 import { asciiLower, trimSpaces } from '../ddl/dialects/raw-type.js';
+import { BatchReader } from './batch.js';
 import type { DdlImportDialect } from './types.js';
 
 /**
@@ -42,6 +43,8 @@ const isWordStart = (c: number): boolean =>
 /** A character that continues a word (appendix A.1): also U+0080 and above, and `$`. */
 export const isWordPart = (c: number): boolean =>
   isWordStart(c) || isDigit(c) || c === 0x24;
+/** `@` and `#`: SQL Server's variables and temporary tables, and any place in a name. */
+const isSqlServerSign = (c: number): boolean => c === 0x40 || c === 0x23;
 const isOctal = (c: number): boolean => c >= 0x30 && c <= 0x37;
 const hexValue = (c: number): number =>
   isDigit(c)
@@ -95,12 +98,17 @@ export class Lexer {
   private conditional = -1;
   private stopped: LexStop = { kind: 'end' };
   private readonly mysql: boolean;
+  private readonly postgresql: boolean;
+  /** SQL Server only: where a statement ends without a `;`. */
+  private readonly batch?: BatchReader;
 
   constructor(
     private readonly text: string,
     dialect: DdlImportDialect,
   ) {
     this.mysql = dialect === 'mysql';
+    this.postgresql = dialect === 'postgresql';
+    if (dialect === 'sqlserver') this.batch = new BatchReader(text);
     this.matcher = new DelimiterMatcher(text, ';', 0);
   }
 
@@ -141,14 +149,27 @@ export class Lexer {
       }
     } else {
       const c = text.charCodeAt(this.pos);
-      if (c === 0x3b) {
+      if (c === 0x3b && !this.batch?.wholeBatch) {
         this.pos += 1;
         return this.end();
       }
-      if (c === 0x5c && this.first) return this.lineToken(this.pos);
+      if (c === 0x5c && this.first && this.postgresql)
+        return this.lineToken(this.pos);
     }
     const token = this.token();
     if (!token) return undefined;
+    if (this.batch) {
+      const separator = this.batch.separatorEnd(token);
+      if (separator !== undefined) {
+        this.pos = separator;
+        return this.end();
+      }
+      if (!this.first && this.batch.starts(token)) {
+        this.pos = token.start;
+        return this.end();
+      }
+      this.batch.take(token);
+    }
     if (
       this.mysql &&
       this.first &&
@@ -200,6 +221,7 @@ export class Lexer {
   }
 
   private end(): undefined {
+    this.batch?.reset();
     this.first = true;
     this.stopped = { kind: 'end' };
     return undefined;
@@ -231,9 +253,10 @@ export class Lexer {
 
   /** Whether `at` can continue a word or a number (mysql's end text stops it). */
   private wordPartAt(at: number): boolean {
+    if (at >= this.text.length) return false;
+    const c = this.text.charCodeAt(at);
     return (
-      at < this.text.length &&
-      isWordPart(this.text.charCodeAt(at)) &&
+      (isWordPart(c) || (this.batch !== undefined && isSqlServerSign(c))) &&
       this.free(at)
     );
   }
@@ -351,15 +374,25 @@ export class Lexer {
     if (c === 0x60 && this.mysql) {
       return this.quotedText(start, start, 0x60, 'quoted');
     }
-    if (c === 0x24 && !this.mysql) {
+    if (c === 0x5b && this.batch) {
+      return this.quotedText(start, start, 0x5d, 'quoted');
+    }
+    if (
+      this.batch &&
+      (c === 0x4e || c === 0x6e) &&
+      text.charCodeAt(start + 1) === 0x27
+    ) {
+      return this.quotedText(start, start + 1, 0x27, 'string');
+    }
+    if (c === 0x24 && this.postgresql) {
       const dollar = this.dollarQuote(start);
       if (dollar !== null) return dollar;
     }
-    if (isWordStart(c)) {
+    if (isWordStart(c) || (this.batch && isSqlServerSign(c))) {
       let p = start + 1;
       while (this.wordPartAt(p)) p += 1;
       if (
-        !this.mysql &&
+        this.postgresql &&
         p === start + 1 &&
         (c === 0x45 || c === 0x65) &&
         text.charCodeAt(p) === 0x27
@@ -400,6 +433,14 @@ export class Lexer {
 
   private number(start: number): Token {
     let p = this.numberEnd(start);
+    // SQL Server's `1.`.
+    if (
+      this.batch !== undefined &&
+      this.text[p] === '.' &&
+      !this.text.slice(start, p).includes('.')
+    ) {
+      p += 1;
+    }
     if (!this.wordPartAt(p)) return this.made('number', start, p);
     while (this.wordPartAt(p)) p += 1;
     return this.made('word', start, p);
@@ -446,8 +487,9 @@ export class Lexer {
   }
 
   /**
-   * `'…'`, `"…"` or `` `…` `` from `quote`: the doubled quote is one, and in
-   * mysql strings `\` escapes (appendix A.1).
+   * `'…'`, `"…"`, `` `…` `` or `[…]` from `quote`: the doubled quote is one,
+   * in mysql strings `\` escapes (appendix A.1), and in SQL Server's a `\` and
+   * the line break after it are left out (of a lone CR, the `\` only).
    */
   private quotedText(
     start: number,
@@ -458,6 +500,7 @@ export class Lexer {
     const text = this.text;
     const length = text.length;
     const escapes = this.mysql && kind === 'string';
+    const joins = this.batch !== undefined && kind === 'string';
     let value = '';
     let from = quote + 1;
     let p = from;
@@ -468,6 +511,12 @@ export class Lexer {
         const next = text[p + 1]!;
         value += text.slice(from, p) + (MYSQL_ESCAPES[next] ?? next);
         p += 2;
+        from = p;
+      } else if (c === 0x5c && joins && /[\r\n]/.test(text[p + 1] ?? '')) {
+        value += text.slice(from, p);
+        p += 1;
+        if (text.startsWith('\r\n', p)) p += 2;
+        else if (text[p] === '\n') p += 1;
         from = p;
       } else if (c === mark) {
         value += text.slice(from, p);

@@ -15,9 +15,9 @@ import {
   type ReadonlyModel,
 } from '@erdbook/core';
 
-/** The dialects read, altered and written as DBML (ddl-screen FR-01). */
+/** The dialects altered and written as DBML (ddl-screen FR-01). */
 export type Dialect = 'postgresql' | 'mysql';
-/** The dialects exported. */
+/** The dialects whose DDL is written and read. */
 export type ExportDialect = keyof typeof ddlDialects;
 
 const isDialect = (name: string): name is Dialect =>
@@ -37,8 +37,10 @@ export function dialectOf(model: ReadonlyModel | undefined): Dialect {
 }
 
 /** The first of the model's targets the DDL is exported for; else PostgreSQL. */
-export function exportDialectOf(model: ReadonlyModel): ExportDialect {
-  for (const { dbms } of model.manifest?.data.targets ?? []) {
+export function exportDialectOf(
+  model: ReadonlyModel | undefined,
+): ExportDialect {
+  for (const { dbms } of model?.manifest?.data.targets ?? []) {
     if (Object.hasOwn(ddlDialects, dbms)) return dbms as ExportDialect;
   }
   return 'postgresql';
@@ -48,9 +50,15 @@ export function exportDialectOf(model: ReadonlyModel): ExportDialect {
 export const dbmlDialectFor = (dialect: ExportDialect): Dialect =>
   isDialect(dialect) ? dialect : 'postgresql';
 
-/** MySQL's own marks in a DDL text: a quoting backtick or a table's engine. */
-export const guessDialect = (text: string): Dialect =>
-  /`|\bengine\s*=/i.test(text) ? 'mysql' : 'postgresql';
+/** What only SQL Server's scripts have: a `GO` line, names in brackets, its own types and procedure. */
+const SQLSERVER_MARKS =
+  /^[ \t]*go[ \t]*\r?$|\bcreate\s+table\s+\[|\]\.\[|\bn(?:var)?char\s*\(|(?<!\bas\s)\bidentity\s*\(\s*-?\d|\buniqueidentifier\b|\bdatetime2\b|\bsp_addextendedproperty\b/im;
+
+/** The DBMS whose own marks a DDL text has: MySQL's are a quoting backtick and a table's engine. */
+export function guessDialect(text: string): ExportDialect {
+  if (/`|\bengine\s*=/i.test(text)) return 'mysql';
+  return SQLSERVER_MARKS.test(text) ? 'sqlserver' : 'postgresql';
+}
 
 /** Whether the text is DBML: an element that opens a block. */
 export const isDbml = (text: string): boolean =>
@@ -120,13 +128,17 @@ export interface ReadText {
 export function readText(
   text: string,
   format: 'ddl' | 'dbml',
-  dialect: Dialect,
+  dialect: ExportDialect,
   name: string,
 ): ReadText {
   const modelName = name.trim() || 'model';
   const options = { modelName, modelId: slugify(modelName) || 'model' };
   if (format === 'dbml') {
-    return { ...importDbml(text, { ...options, dialect }), skipped: 0 };
+    const read = importDbml(text, {
+      ...options,
+      dialect: dbmlDialectFor(dialect),
+    });
+    return { ...read, skipped: 0 };
   }
   const result = importDdl(text, dialect, options);
   const { unparsed, unsupported } = result.counts.statements;

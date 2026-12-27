@@ -34,6 +34,7 @@ mysqldump --no-data mydb > schema.sql          # MySQL
 erdbook import ddl schema.sql --dialect postgresql --out ./mydb
 ```
 
+- SQL Server는 SSMS의 "스크립트 생성"으로 받은 파일을 `--dialect sqlserver`로 가져온다. 설명(`MS_Description`)이 주석이다([규칙](../specs/ddl-sqlserver-import.md)).
 - `--out`은 없거나 빈 폴더여야 한다.
 - 테이블과 컬럼의 주석이 논리명이 된다. 여러 줄이거나 60자를 넘으면 논리명 대신 `physical.comment`에 들어간다. 인덱스의 주석도 그 칸이다.
 - 내보낼 때는 `physical.comment`가 주석이고, 비어 있으면 논리명이다. 논리명이 물리명과 같으면 주석을 쓰지 않는다.
@@ -59,7 +60,7 @@ erdbook export ddl ./mydb --dialect mysql > schema.sql
 ```
 
 - 전체 DDL이다. 있는 DB를 고칠 때는 `erdbook export alter <앞 버전> [<폴더>] --dialect <mysql|postgresql>`로 `ALTER` 초안을 만든다. 버전은 `main`, `HEAD~1` 같은 Git 버전이나 폴더다. 테이블과 컬럼의 `DROP`은 주석이고, 주의는 stderr에 나온다([규칙](../specs/ddl-alter.md)).
-- `--dialect`는 `mysql`, `postgresql`, `sqlserver`다. SQL Server는 내보내기만 된다. 가져오기와 `ALTER` 초안은 아직이다. SQL Server에서 달라지는 것(NULL이 하나뿐인 UNIQUE, `NO ACTION`으로 바뀌는 연쇄)은 경고로 알린다([규칙](../specs/ddl-sqlserver.md)).
+- `--dialect`는 `mysql`, `postgresql`, `sqlserver`다. SQL Server의 `ALTER` 초안은 아직이다. SQL Server에서 달라지는 것(NULL이 하나뿐인 UNIQUE, `NO ACTION`으로 바뀌는 연쇄)은 경고로 알린다([규칙](../specs/ddl-sqlserver.md)).
 - `note:`로 시작하는 줄은 DDL이 만들지 않는 스키마나 타입이다. DB에 먼저 만든다.
 - 경고는 표준 오류로 나온다. 타입을 비슷한 것으로 바꾼 자리를 확인한다.
 - 같은 모델이면 결과가 바이트까지 같다. 저장소에 함께 두고 차이를 볼 수 있다.

@@ -1,6 +1,6 @@
 # Dump fixtures
 
-The two files here are the golden DDL (`packages/core/src/ddl/golden/`) loaded into a real server and dumped back (`docs/specs/ddl-import.md`, FR-14). The content comes from the public example model. The files are kept byte for byte as the dump tools wrote them.
+`shop.pg_dump.sql` and `shop.mysqldump.sql` are the golden DDL (`packages/core/src/ddl/golden/`) loaded into a real server and dumped back (`docs/specs/ddl-import.md`, FR-14). The content comes from the public example model. The files are kept byte for byte as the dump tools wrote them.
 
 | File                 | Image            | Tool                               |
 | -------------------- | ---------------- | ---------------------------------- |
@@ -30,3 +30,5 @@ $c mysql mysql -uroot -perdbook-test -e 'DROP DATABASE <db>'
 `--default-character-set=utf8mb4` is needed on both MySQL clients: without it the Korean comments are broken.
 
 Lines that differ on every dump: the text of `\restrict` and `\unrestrict` in `shop.pg_dump.sql`, and the database name (`-- Host: … Database:`) and the time (`-- Dump completed on`) in `shop.mysqldump.sql`.
+
+`shop.ssms.sql` is written by hand in the form SQL Server Management Studio's "Generate Scripts" gives; `sqlserver.dbtest.ts` runs it on a real server.

@@ -21,7 +21,7 @@
    - 가져오기: erwin XML, ERDCloud·DA#·eXERD, Prisma, Mermaid
    - 내보내기: ORM 스키마, JSON Schema, Flyway·Liquibase
    - 모델링: IDEF1X 표기, 화면에서 서브타입 만들기와 물리 변환, N항 관계, 끄고 켜는 린트 규칙
-   - DBMS: SQL Server의 가져오기와 `ALTER` 초안(내보내기는 됐다). 그다음 Oracle, SQLite
+   - DBMS: SQL Server의 `ALTER` 초안(내보내기와 가져오기는 됐다). 그다음 Oracle, SQLite
    - DB 읽기: 조회문을 사용자가 DB에서 실행하고 그 결과를 붙여 넣어 가져오기(기획 3.4)
    - AI: 정의 초안·정규화 검토 같은 전용 기능
    - Git: GitLab용 PR 보고서 틀(명령은 지금도 된다)
@@ -102,6 +102,16 @@
   - Claude Code에 `erdmaker`로 등록한 MCP 서버는 그대로 돈다. 이름을 바꾸려면 지우고 다시 등록한다.
   - GitHub 저장소가 `sy-ha93/erdbook`이 됐다. 옛 주소는 새 주소로 넘어가지만, PR 보고서의 워크플로는 새 이름으로 고쳐야 한다.
 - **확인할 것**: 없다.
+
+### SQL Server 가져오기 (12-27)
+
+- **알아야 할 것**
+  - SQL Server의 DDL로 새 모델을 만들고, 있는 모델과 합칠 수 있다. SSMS의 "스크립트 생성"으로 받은 파일을 그대로 고르면 된다.
+  - `dbo` 스키마는 이름에 붙지 않는다. 내보낸 DDL에는 `[dbo]`가 적힌다.
+  - 뷰, 프로시저, CHECK 제약, 필터 인덱스, 사용자 타입을 만드는 문장은 가져오지 않고 알린다.
+  - 화면의 DDL 파일은 UTF-16과 CP949로 저장한 것도 읽는다.
+  - `ALTER` 초안은 아직이다.
+- **확인할 것**: 실제 SSMS가 저장한 파일로는 해 보지 못했다. 쓰는 DB의 스크립트를 가져와 경고를 읽어 본다.
 
 ### DB 주석 칸 (12-27)
 

@@ -16,6 +16,7 @@ import {
   Brackets,
   type Cursor,
   firstMismatch,
+  isDefaultSchema,
   isName,
   isSymbol,
   keyword,
@@ -25,6 +26,7 @@ import {
   unexpected,
   Unparsed,
 } from './cursor.js';
+import { asciiLower } from '../ddl/dialects/raw-type.js';
 import { quote } from './issues.js';
 import type { Token } from './lexer.js';
 import { asciiUpper, type ReadKind } from './statements.js';
@@ -48,6 +50,8 @@ export type AlterAction =
   | { kind: 'modify'; column: ColumnDef; notes: Note[] }
   | { kind: 'set-default'; column: NameRef; value: Token[] }
   | { kind: 'drop-default'; column: NameRef }
+  /** SQL Server's `ALTER COLUMN`: a type and whether it takes NULL; the default stays. */
+  | { kind: 'retype'; column: ColumnDef }
   | { kind: 'not-null'; column: NameRef; notNull: boolean }
   | { kind: 'identity'; column: NameRef; text: string };
 
@@ -63,6 +67,15 @@ export type ParsedStatement =
       comment?: string;
     }
   | { kind: 'comment-on-index'; index: QualifiedRef; comment?: string }
+  /** SQL Server: the description of an index or a constraint. */
+  | {
+      kind: 'comment-on-key';
+      table: QualifiedRef;
+      key: NameRef;
+      comment?: string;
+    }
+  /** Of something the model does not hold. */
+  | { kind: 'nothing' }
   | { kind: 'drop-table'; tables: QualifiedRef[] }
   | {
       kind: 'alter-sequence';
@@ -78,6 +91,7 @@ export const STATEMENT_LABELS: Readonly<Record<ReadKind, string>> = {
   'create-index': 'CREATE INDEX',
   'alter-table': 'ALTER TABLE',
   'comment-on': 'COMMENT ON',
+  'extended-property': 'sp_addextendedproperty',
   'drop-table': 'DROP TABLE',
   use: 'USE',
   'search-path': 'SET search_path',
@@ -136,6 +150,7 @@ const PARSERS: Readonly<Record<ReadKind, (c: Cursor) => ParsedStatement>> = {
   },
   'alter-table': alterTable,
   'comment-on': commentOn,
+  'extended-property': extendedProperty,
   'drop-table': dropTable,
   'alter-sequence': alterSequence,
   use: (c) => {
@@ -183,7 +198,13 @@ function createTable(c: Cursor): CreateTable {
   };
   for (const part of parts) {
     const inner = reading.cursor(part.from, part.to, part.after);
-    if (inner.done()) throw inner.missing();
+    if (inner.done()) {
+      // SQL Server takes a comma after the last one.
+      if (reading.sqlserver && parts.length > 1 && part === parts.at(-1)) {
+        break;
+      }
+      throw inner.missing();
+    }
     if (reading.postgresql && inner.word() === 'like') {
       statement.notes.push(optionNote(inner.peek()!, 'LIKE'));
       continue;
@@ -236,6 +257,9 @@ function alterTable(c: Cursor): ParsedStatement {
   c.take('only');
   const table = c.qualified();
   c.takeSymbol('*');
+  if (reading.sqlserver) {
+    return { kind: 'alter-table', table, actions: sqlserverActions(c) };
+  }
   const actions = reading
     .split(c.i, c.to, undefined)
     .map((part) => alterAction(reading.cursor(part.from, part.to, part.after)));
@@ -259,7 +283,7 @@ function unsupported(c: Cursor, label?: string): AlterAction {
 
 /** MySQL's `FIRST` or `AFTER <column>` at the end of a column definition: taken off with a note. */
 function placement(c: Cursor, notes: Note[]): Cursor {
-  if (c.reading.postgresql) return c;
+  if (!c.reading.mysql) return c;
   const last = c.to - 1;
   const tokens = c.reading.tokens;
   let cut = -1;
@@ -287,7 +311,6 @@ function placement(c: Cursor, notes: Note[]): Cursor {
 function alterAction(c: Cursor): AlterAction {
   if (c.done()) return { kind: 'silent' };
   const word = c.word();
-  const pg = c.reading.postgresql;
   if (word === 'add') {
     const after = c.reading.cursor(c.i + 1, c.to, c.after);
     if (isTableConstraint(after)) {
@@ -306,7 +329,7 @@ function alterAction(c: Cursor): AlterAction {
       notes,
     };
   }
-  if (word === 'modify' && !pg) {
+  if (word === 'modify' && c.reading.mysql) {
     const after = c.reading.cursor(c.i + 1, c.to, c.after);
     after.take('column');
     const notes: Note[] = [];
@@ -317,6 +340,145 @@ function alterAction(c: Cursor): AlterAction {
   if (word !== undefined && SILENT_ACTIONS.has(word)) return { kind: 'silent' };
   if (word === 'set' && c.word(1) !== 'schema') return { kind: 'silent' };
   return unsupported(c);
+}
+
+/** SQL Server's one action of `ALTER TABLE`: `ADD` holds a list, the others are read as one. */
+function sqlserverActions(c: Cursor): AlterAction[] {
+  const { reading } = c;
+  if (c.take('with')) c.expect('check', 'nocheck');
+  if (c.done()) throw c.missing();
+  if (c.word() === 'add') {
+    c.i += 1;
+    return reading.split(c.i, c.to, undefined).map((part): AlterAction => {
+      const inner = reading.cursor(part.from, part.to, part.after);
+      if (inner.done()) throw inner.missing();
+      return (
+        defaultFor(inner) ?? {
+          kind: 'add',
+          definitions: definitions(inner),
+          notes: [],
+        }
+      );
+    });
+  }
+  if (c.word() === 'alter' && c.word(1) === 'column') {
+    if (
+      isName(c.peek(2)) &&
+      (c.word(3) === 'add' || c.word(3) === 'drop') &&
+      !isSymbol(c.peek(4), '(')
+    ) {
+      return [unsupported(c, 'ALTER COLUMN')];
+    }
+    c.i += 2;
+    return [{ kind: 'retype', column: columnDefinition(c) }];
+  }
+  return [unsupported(c)];
+}
+
+/** `[CONSTRAINT <name>] DEFAULT <value> FOR <column> [WITH VALUES]`: a default given from outside. */
+function defaultFor(c: Cursor): AlterAction | undefined {
+  const at =
+    c.word() === 'constraint' && isName(c.peek(1)) && c.word(2) === 'default'
+      ? 2
+      : c.word() === 'default'
+        ? 0
+        : -1;
+  if (at < 0) return undefined;
+  const { tokens } = c.reading;
+  let end = c.to;
+  if (keyword(tokens[end - 1]) === 'values') end -= 2;
+  const from = c.i + at + 1;
+  if (end - 2 < from || keyword(tokens[end - 2]) !== 'for') {
+    throw c.to === c.i + at + 1 ? c.missing() : unexpected(tokens[end - 1]!);
+  }
+  const value = readDefault(
+    c.reading.cursor(from, end - 2, tokens[end - 2]),
+    true,
+  );
+  const column = c.reading.cursor(end - 1, end, tokens[end]).name();
+  return { kind: 'set-default', column, value };
+}
+
+/** The parameters of `sp_addextendedproperty`, in the order they take without names. */
+const PROPERTY_PARAMETERS = [
+  '@name',
+  '@value',
+  '@level0type',
+  '@level0name',
+  '@level1type',
+  '@level1name',
+  '@level2type',
+  '@level2name',
+];
+
+/** `EXEC sys.sp_addextendedproperty …`: SQL Server's comment of a table, or of a column or key of it. */
+function extendedProperty(c: Cursor): ParsedStatement {
+  const { reading } = c;
+  c.take('exec', 'execute');
+  c.qualified();
+  const given = new Map<string, NameRef>();
+  reading.split(c.i, c.to, undefined).forEach((part, k) => {
+    const inner = reading.cursor(part.from, part.to, part.after);
+    const named = inner.word()?.startsWith('@') && isSymbol(inner.peek(1), '=');
+    const parameter = named ? inner.word()! : PROPERTY_PARAMETERS[k];
+    if (named) inner.i += 2;
+    const token = inner.next();
+    // A value out of a variable is not known here.
+    const { kind } = token;
+    if (
+      (kind !== 'string' && kind !== 'quoted' && kind !== 'word') ||
+      (kind === 'word' && token.text.startsWith('@'))
+    ) {
+      throw unexpected(token);
+    }
+    inner.end();
+    if (parameter === undefined || keyword(token) === 'null') return;
+    const value = token.value ?? token.text;
+    reading.checkValue(token, value);
+    given.set(parameter, { value, token });
+  });
+  const kindOf = (parameter: string) =>
+    asciiLower(given.get(parameter)?.value ?? '');
+  const schema = given.get('@level0name');
+  const table = given.get('@level1name');
+  if (
+    kindOf('@name') !== 'ms_description' ||
+    kindOf('@level1type') !== 'table' ||
+    table === undefined
+  ) {
+    return { kind: 'nothing' };
+  }
+  const target: QualifiedRef = {
+    ...(schema !== undefined &&
+      !isDefaultSchema(schema.value) && { schema: schema.value }),
+    table: table.value,
+    first: table.token,
+  };
+  const text = given.get('@value')?.value;
+  const comment = text === undefined || text === '' ? {} : { comment: text };
+  const inside = given.get('@level2name');
+  if (inside === undefined) {
+    return { kind: 'comment-on', table: target, ...comment };
+  }
+  switch (kindOf('@level2type')) {
+    case 'column':
+      return {
+        kind: 'comment-on',
+        table: target,
+        column: inside,
+        ...comment,
+      };
+    case 'index':
+    case 'constraint':
+      return {
+        kind: 'comment-on-key',
+        table: target,
+        key: inside,
+        ...comment,
+      };
+    default:
+      return { kind: 'nothing' };
+  }
 }
 
 /** `ALTER [COLUMN] <c> …` (appendix A.2). */

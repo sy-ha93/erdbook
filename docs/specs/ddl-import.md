@@ -2,6 +2,8 @@
 
 작성: 2026-11-30 (Codex 스펙 리뷰 3회 반영, 분석 뒤 수정: 결정 47~58과 [분석 보고서](../analysis/ddl-import.md)의 I1~I12·S1~S30. 구현 중 반영: 결정 기록 D-06, 대조표는 10장) · 기준 문서: [stage1-backlog.md](../stage1-backlog.md) F07·P5·D3, [format-v0.md](../format-v0.md), [ddl-export.md](./ddl-export.md)(F06)와 [그 부록](./ddl-export-appendix.md), [core-relationships.md](./core-relationships.md)(F04), [core-commands.md](./core-commands.md)(F03), [core-model-io.md](./core-model-io.md)(F02), [결정 기록](../decisions/ddl-import.md), `CLAUDE.md` · 부록: [ddl-import-appendix.md](./ddl-import-appendix.md)(읽는 문법, 타입 표, 예제의 기대값, 파서 실험, 대체 스키마)
 
+> **SQL Server**(2026-12-27)를 셋째 방언으로 더했다. 다른 규칙은 [`ddl-sqlserver-import.md`](./ddl-sqlserver-import.md)에 있고, 이 문서는 MySQL과 PostgreSQL의 것이다. CLI는 BOM이 있는 UTF-16도 읽는다.
+
 - **상태**: 확정. 구현 중의 결정(결정 기록 D-06)을 반영했다(2026-12-01). 2장은 구현 전에 돌려 본 기록이다
 - **브랜치**: `feature/ddl-import`
 - **분량**: 5일
@@ -35,7 +37,7 @@
 
 ## 3. 범위
 
-**포함**: 순수 함수 `importDdl`(렉서, 문장 나누기, 읽는 문장의 파서, 모델 만들기). 테이블·컬럼·타입·NULL 여부·기본값·주석, PK·UNIQUE·인덱스, FK와 참조 동작. 스키마와 `schemas`. 주제영역 초안과 격자 배치, 초안을 끄는 옵션. 가져올 때의 문제 22종(FR-10). CLI `erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir>`. 공개용 대체 스키마의 생성기와 덤프 표본. 실제 DB에 내보낸 글을 넣어 보는 테스트(`pnpm test:db`)와 비공개 스키마용 선택 테스트.
+**포함**: 순수 함수 `importDdl`(렉서, 문장 나누기, 읽는 문장의 파서, 모델 만들기). 테이블·컬럼·타입·NULL 여부·기본값·주석, PK·UNIQUE·인덱스, FK와 참조 동작. 스키마와 `schemas`. 주제영역 초안과 격자 배치, 초안을 끄는 옵션. 가져올 때의 문제 22종(FR-10). CLI `erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver> --out <dir>`. 공개용 대체 스키마의 생성기와 덤프 표본. 실제 DB에 내보낸 글을 넣어 보는 테스트(`pnpm test:db`)와 비공개 스키마용 선택 테스트.
 
 **제외**:
 
@@ -480,7 +482,7 @@ interface DdlImportIssue {
 | 기본값 `-0`, `'0'`, `00000001.50`                                                                                                                                                              | `0`, `0`(`tinyint(1)`이면 `false`), `1.5`. 왕복이 같다                                                                                                                                                                                                    |                                                                  | 확인(분석 뒤)                                 |
 | `ANSI_QUOTES`로 뜬 MySQL 글(`CREATE TABLE "t"`)                                                                                                                                                | `"t"`가 글 리터럴이라 `unparsed-statement`                                                                                                                                                                                                                |                                                                  | 규칙                                          |
 
-### FR-13 CLI `erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas]`
+### FR-13 CLI `erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver> --out <dir> [--no-subject-areas]`
 
 - **인자**: `import` 다음은 `ddl`이다. 그 뒤로 `<file>` 하나, `--dialect` 하나, `--out` 하나, `--no-subject-areas`(없거나 하나)가 어느 순서로든 온다. `--dialect <이름>`·`--dialect=<이름>`, `--out <dir>`·`--out=<dir>` 둘 다 된다. `--dialect`와 `--out` 바로 뒤의 토큰은 `-`로 시작해도 그 값이다. 값이 빈 글이면 값이 없는 것이다: 붙여 준 `--out=`·`--dialect=`도, 따로 준 `--out ''`·`--dialect ''`도 사용법 오류다(`export ddl`과 같다). `-`로 시작하는 `<file>`은 `./-x`처럼 준다. 표준 입력은 읽지 않는다.
 - **종료 2와 그 한 줄**(stdout은 비어 있고 아무것도 쓰지 않는다). 검사의 차례는 표의 위에서 아래다. 표의 `\|`는 실제로 `|`다.

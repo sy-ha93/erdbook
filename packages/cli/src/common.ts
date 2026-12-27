@@ -173,8 +173,15 @@ export async function readInput(
   try {
     // A BOM is left in: `importDdl` drops one itself (FR-01 step 3), so the
     // CLI and the API see the same text and give the same places.
+    // SQL Server's tools save scripts as UTF-16; its mark tells.
+    const encoding =
+      bytes[0] === 0xff && bytes[1] === 0xfe
+        ? 'utf-16le'
+        : bytes[0] === 0xfe && bytes[1] === 0xff
+          ? 'utf-16be'
+          : 'utf-8';
     return {
-      text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+      text: new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(
         bytes,
       ),
     };

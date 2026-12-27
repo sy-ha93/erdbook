@@ -96,6 +96,13 @@ export function unstorable(text: string): boolean {
   return false;
 }
 
+/**
+ * Whether `schema` is SQL Server's `dbo`: the schema of a name that has
+ * none, and the one the export writes for a table with none. It is left out.
+ */
+export const isDefaultSchema = (schema: string | undefined): boolean =>
+  schema !== undefined && asciiLower(schema) === 'dbo';
+
 /** A name as FR-03 folds it, and its token. */
 export interface NameRef {
   value: string;
@@ -125,12 +132,16 @@ export interface Part {
 export class Reading {
   readonly problems: Unparsed[] = [];
   readonly postgresql: boolean;
+  readonly mysql: boolean;
+  readonly sqlserver: boolean;
 
   constructor(
     readonly tokens: readonly Token[],
-    dialect: DdlImportDialect,
+    readonly dialect: DdlImportDialect,
   ) {
     this.postgresql = dialect === 'postgresql';
+    this.mysql = dialect === 'mysql';
+    this.sqlserver = dialect === 'sqlserver';
   }
 
   get last(): Token {
@@ -306,13 +317,33 @@ export class Cursor {
     while (isSymbol(this.peek(), '.')) {
       if (parts.length === 3) throw unexpected(this.peek()!);
       this.i += 1;
+      // SQL Server's `db..t`: the schema left out.
+      if (
+        this.reading.sqlserver &&
+        parts.length === 1 &&
+        isSymbol(this.peek(), '.')
+      ) {
+        this.i += 1;
+        return this.placed([], this.name().value, parts[0]!.token);
+      }
       parts.push(this.name());
     }
     const table = parts[parts.length - 1]!.value;
     const first = parts[0]!.token;
-    return parts.length === 1
+    return this.placed(parts, table, first);
+  }
+
+  /** The name of `table` in the schema before it; SQL Server's `dbo` is none. */
+  private placed(
+    parts: readonly NameRef[],
+    table: string,
+    first: Token,
+  ): QualifiedRef {
+    const schema = parts[parts.length - 2]?.value;
+    return schema === undefined ||
+      (this.reading.sqlserver && isDefaultSchema(schema))
       ? { table, first }
-      : { schema: parts[parts.length - 2]!.value, table, first };
+      : { schema, table, first };
   }
 
   /** Two to four names joined by `.`: a qualified name and its last part, the column. */
@@ -330,10 +361,7 @@ export class Cursor {
     const table = parts[parts.length - 1]!.value;
     const first = parts[0]!.token;
     return {
-      table:
-        parts.length === 1
-          ? { table, first }
-          : { schema: parts[parts.length - 2]!.value, table, first },
+      table: this.placed(parts, table, first),
       column,
     };
   }

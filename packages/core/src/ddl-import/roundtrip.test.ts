@@ -16,6 +16,9 @@ import { validateModel } from '../validate/index.js';
 import { importDdl } from './import.js';
 import type { DdlImport, DdlImportDialect, DdlImportOptions } from './types.js';
 
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+
 /**
  * AC-02 (FR-11): import → export → import gives the same files and the
  * same second export, on the golden DDL, the synthetic schemas, the dump
@@ -23,10 +26,10 @@ import type { DdlImport, DdlImportDialect, DdlImportOptions } from './types.js';
  * (decision 33, spec chapter 8), which have no text to go round.
  */
 
-const both: DdlImportDialect[] = ['postgresql', 'mysql'];
+const both: Two[] = ['postgresql', 'mysql'];
 const SHOP = { modelId: 'shop' };
 
-const golden = (dialect: DdlImportDialect): string =>
+const golden = (dialect: Two): string =>
   readFileSync(
     new URL(`../ddl/golden/shop.${dialect}.sql`, import.meta.url),
     'utf8',
@@ -37,7 +40,7 @@ const DUMPS = {
   mysql: 'shop.mysqldump.sql',
 } as const;
 
-const dump = (dialect: DdlImportDialect): string =>
+const dump = (dialect: Two): string =>
   readFileSync(
     new URL(`./fixtures/${DUMPS[dialect]}`, import.meta.url),
     'utf8',
@@ -59,7 +62,7 @@ interface RoundTrip {
  */
 function roundTrip(
   text: string,
-  dialect: DdlImportDialect,
+  dialect: Two,
   options?: DdlImportOptions,
 ): RoundTrip {
   const r1 = importDdl(text, dialect, options);
@@ -257,7 +260,7 @@ describe('왕복', () => {
      * Decision 33 and spec chapter 8: the import has no error and the model
      * passes validateModel, but exportDdl refuses it with `code`.
      */
-    const refused = (text: string, dialect: DdlImportDialect, code: string) => {
+    const refused = (text: string, dialect: Two, code: string) => {
       const result = importDdl(text, dialect);
       expect(errorsOf(result.issues)).toEqual([]);
       expect(result.model).toBeDefined();

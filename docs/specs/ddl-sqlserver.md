@@ -1,6 +1,6 @@
 # SQL Server
 
-SQL Server를 세 번째 DBMS로 더한다(사용자 결정, 2026-12-27). 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나누고 단계마다 실제 서버에 넣어 본다. **지금은 내보내기까지다.**
+SQL Server를 세 번째 DBMS로 더한다(사용자 결정, 2026-12-27). 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나누고 단계마다 실제 서버에 넣어 본다. **지금은 가져오기까지다.** 가져오기의 규칙은 [`ddl-sqlserver-import.md`](./ddl-sqlserver-import.md)에 있다.
 
 ## 1. 되는 것과 아직인 것
 
@@ -8,7 +8,8 @@ SQL Server를 세 번째 DBMS로 더한다(사용자 결정, 2026-12-27). 내보
 | --- | --- |
 | DDL 내보내기(화면, `erdbook export ddl`, MCP `generate_ddl`) | 된다 |
 | 엑셀 정의서, Mermaid의 물리 타입, 새 모델의 DBMS, 캔버스의 물리 타입 | 된다 |
-| DDL 가져오기, DB와 합치기, `ALTER` 초안, DBML | 아직이다. 고를 수 없다 |
+| DDL 가져오기(화면, `erdbook import ddl`), DB와 합치기 | 된다 |
+| `ALTER` 초안, DBML | 아직이다. 고를 수 없다 |
 
 - `targets`의 첫 DBMS가 SQL Server뿐인 모델에서 `ALTER` 초안과 DBML은 PostgreSQL이 기본이다. `erdbook report`는 그런 모델에 `ALTER` 초안을 내지 않고 그렇게 적는다.
 - 기준은 SQL Server 2022(16.0)이고, 다른 버전과 Azure SQL에서는 돌려 보지 않았다.

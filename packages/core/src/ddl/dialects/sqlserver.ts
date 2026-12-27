@@ -100,7 +100,10 @@ function foreignKeyType(text: string): { text: string; identity?: true } {
   if (name === 'rowversion' || name === 'timestamp') {
     return { text, identity: true };
   }
-  const rest = trimSpaces(text.replace(IDENTITY, ''));
+  // One column of a table may be the ROWGUIDCOL, so the copy is not it.
+  const rest = trimSpaces(
+    text.replace(IDENTITY, '').replace(/\s+rowguidcol(?=\s|$)/i, ''),
+  );
   return rest !== trimSpaces(text) && rest !== ''
     ? { text: rest }
     : asWritten(text, IDENTITY_WORDS);
@@ -191,6 +194,12 @@ function defaultText(column: DdlColumn): string {
  */
 function columnLine(column: DdlColumn): string {
   let line = `${quote(column.name)} ${column.type}`;
+  // A computed column takes NOT NULL when it is stored, never NULL or a default.
+  if (/^\s*as\b/i.test(column.type)) {
+    return column.notNull && /\bpersisted\s*$/i.test(column.type)
+      ? `${line} NOT NULL`
+      : line;
+  }
   if (column.notNull) line += ' NOT NULL';
   else if (
     column.mapped !== undefined ||

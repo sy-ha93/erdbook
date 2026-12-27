@@ -140,17 +140,22 @@ describe('DDL 가져오기 (ddl-screen)', () => {
     expect(screen.queryByTestId('ddl-counts')).toBeNull();
     fireEvent.click(by('ddl-read'));
     expect(by('ddl-create')).toBeTruthy();
-    expect(screen.queryByTestId('ddl-dialect-sqlserver')).toBeNull();
-    fireEvent.click(by('ddl-dialect-mysql'));
+    fireEvent.click(by('ddl-dialect-sqlserver'));
     expect(by('ddl-read')).toBeTruthy();
+    // DBML has no SQL Server.
+    fireEvent.click(by('ddl-format-dbml'));
+    expect(screen.queryByTestId('ddl-dialect-sqlserver')).toBeNull();
+    expect(by('ddl-dialect-postgresql').getAttribute('aria-checked')).toBe(
+      'true',
+    );
   });
 
-  test('a file gives its text, dialect and name; one not in UTF-8 is refused', async () => {
+  test('a file gives its text, dialect and name; one that is no text is refused', async () => {
     atStart();
     fireEvent.click(by('open-ddl'));
     const give = (file: File) =>
       fireEvent.change(by('ddl-file-input'), { target: { files: [file] } });
-    give(new File([new Uint8Array([0xb0, 0xa1])], 'old.sql'));
+    give(new File([new Uint8Array([0, 1, 0xff])], 'old.sql'));
     await waitFor(() =>
       expect(by('ddl-problem').textContent).toContain('UTF-8'),
     );
@@ -158,6 +163,21 @@ describe('DDL 가져오기 (ddl-screen)', () => {
     await waitFor(() => expect(text('ddl-input')).toContain('`a`'));
     expect(text('ddl-model-name')).toBe('my shop');
     expect(by('ddl-dialect-mysql').getAttribute('aria-checked')).toBe('true');
+    // As SQL Server Management Studio saves a script.
+    const script =
+      '\ufeffCREATE TABLE [dbo].[고객](\r\n\t[Id] [int] NULL\r\n)\r\nGO\r\n';
+    give(
+      new File(
+        [Uint16Array.from(script, (c) => c.charCodeAt(0))],
+        'script.sql',
+      ),
+    );
+    await waitFor(() => expect(text('ddl-input')).toContain('[고객]'));
+    expect(by('ddl-dialect-sqlserver').getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    fireEvent.click(by('ddl-read'));
+    expect(by('ddl-counts').textContent).toContain('엔터티 1');
   });
 
   /** A file whose bytes come when they are let go. */

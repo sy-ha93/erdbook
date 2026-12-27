@@ -68,6 +68,14 @@ function sequenceName(text: string): QualifiedRef | undefined {
   }
 }
 
+/** Whether a SQL Server default holds `NEXT VALUE FOR`. */
+export const takesNextValue = (tokens: readonly Token[]): boolean =>
+  ['next', 'value', 'for'].every((word) =>
+    tokens.some(
+      ({ kind, text }) => kind === 'word' && asciiLower(text) === word,
+    ),
+  );
+
 /**
  * The calls of `nextval` in a default (D-06): the word `nextval`, ASCII case
  * folded and with no qualifier but `pg_catalog`, then `(`. Each gives the

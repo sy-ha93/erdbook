@@ -24,6 +24,9 @@ import {
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { main } from './main.js';
 
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+
 const PACKAGE_DIR = fileURLToPath(new URL('../', import.meta.url));
 const REPO_DIR = fileURLToPath(new URL('../../../', import.meta.url));
 const EXAMPLE = 'format/v0/examples/shop';
@@ -31,9 +34,9 @@ const GOLDEN_DIR = join(REPO_DIR, 'packages/core/src/ddl/golden');
 
 // FR-13's lines, as the spec writes them.
 const IMPORT_USAGE =
-  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas]';
+  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver> --out <dir> [--no-subject-areas]';
 const COMMANDS_USAGE =
-  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql> | erdbook import ddl <file> --dialect <mysql|postgresql> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql> | erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 const NO_TABLES =
   'no table was imported: the input has no CREATE TABLE statement the import could read [no-tables]';
 const NOT_READ =
@@ -48,7 +51,7 @@ const isRoot = process.getuid?.() === 0;
 
 let bin = '';
 let base = '';
-const golden: Record<DdlImportDialect, string> = {
+const golden: Record<Two, string> = {
   postgresql: '',
   mysql: '',
 };
@@ -131,7 +134,7 @@ async function filesIn(dir: string): Promise<Record<string, string>> {
 /** What `importDdl` gives as files, `path → text`. */
 function expectedFiles(
   text: string,
-  dialect: DdlImportDialect,
+  dialect: Two,
   options: Parameters<typeof importDdl>[2],
 ): Record<string, string> {
   const result = importDdl(text, dialect, options);
@@ -572,6 +575,27 @@ describe('import ddl', () => {
         );
       },
     );
+
+    test('a SQL Server script in UTF-16, as its tools save it', async () => {
+      const script =
+        '\ufeffCREATE TABLE [dbo].[고객]([Id] [int] NOT NULL)\r\nGO\r\n';
+      const little = Buffer.from(script, 'utf16le');
+      for (const bytes of [little, Buffer.from(little).swap16()]) {
+        const out = join(await folder(), 'm');
+        const result = await run(
+          'import',
+          'ddl',
+          await file(bytes),
+          '--dialect',
+          'sqlserver',
+          '--out',
+          out,
+        );
+        expect(result.code).toBe(0);
+        expect(result.stderr).toBe('');
+        expect(result.stdout).toContain('Imported: 1 entities, 1 attributes');
+      }
+    });
 
     test('a byte 0xff: not UTF-8 text', async () => {
       const path = await file(

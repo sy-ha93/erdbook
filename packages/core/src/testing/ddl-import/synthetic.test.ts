@@ -17,6 +17,9 @@ import {
   type SyntheticTable,
 } from './synthetic.js';
 
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+
 /**
  * AC-14 (FR-14, appendix E): the conditions of appendix E, counted in the
  * schema's data (not in an import), the shape of the dump texts, and the
@@ -24,14 +27,14 @@ import {
  * the SHA-256 of the text and the counts (plan decision 9).
  */
 
-const both: DdlImportDialect[] = ['postgresql', 'mysql'];
+const both: Two[] = ['postgresql', 'mysql'];
 const one = syntheticSchema(SYNTHETIC_SEED);
 const two = syntheticSchema(SYNTHETIC_SEED, SYNTHETIC_TABLES, 2);
 const schemaOf = (schemas: 1 | 2): SyntheticSchema =>
   schemas === 1 ? one : two;
 
 const texts = new Map<string, string>();
-const textOf = (dialect: DdlImportDialect, schemas: 1 | 2): string => {
+const textOf = (dialect: Two, schemas: 1 | 2): string => {
   const key = `${dialect}${schemas}`;
   let text = texts.get(key);
   if (text === undefined) {
@@ -667,7 +670,7 @@ describe('대체 스키마', () => {
 
   describe('the import (plan decision 9)', () => {
     const results = new Map<string, DdlImport>();
-    const importOf = (dialect: DdlImportDialect, schemas: 1 | 2): DdlImport => {
+    const importOf = (dialect: Two, schemas: 1 | 2): DdlImport => {
       const key = `${dialect}${schemas}`;
       let result = results.get(key);
       if (result === undefined) {
@@ -755,7 +758,7 @@ describe('대체 스키마', () => {
 describe('대체 스키마: 단계 8 리뷰', () => {
   // D-06 (stage 8 review): the dump shape is what the dump tools write.
   /** The column lines of each table's CREATE TABLE in `text`, by table. */
-  const columnLines = (text: string, dialect: DdlImportDialect) =>
+  const columnLines = (text: string, dialect: Two) =>
     one.tables.map((table) => {
       const head =
         dialect === 'mysql'

@@ -15,17 +15,19 @@ import {
 import { ddlMergeCommand } from './command.js';
 import { type MergeRename, planDdlMerge } from './plan.js';
 
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+
 /** `docs/specs/ddl-merge.md`. */
 
-const both: DdlImportDialect[] = ['postgresql', 'mysql'];
+const both: Two[] = ['postgresql', 'mysql'];
 
 const read = (path: string) =>
   readFileSync(new URL(path, import.meta.url), 'utf8');
 
-const golden = (dialect: DdlImportDialect) =>
-  read(`../ddl/golden/shop.${dialect}.sql`);
+const golden = (dialect: Two) => read(`../ddl/golden/shop.${dialect}.sql`);
 
-const imported = (text: string, dialect: DdlImportDialect): Model => {
+const imported = (text: string, dialect: Two): Model => {
   const { model, issues } = importDdl(text, dialect, { subjectAreas: false });
   if (!model) throw new Error(JSON.stringify(issues));
   return model;
@@ -46,7 +48,7 @@ const lines = (plan: ReturnType<typeof planDdlMerge>) =>
 function taken(
   model: ReadonlyModel,
   next: ReadonlyModel,
-  dialect: DdlImportDialect,
+  dialect: Two,
   renames: MergeRename[] = [],
   chosen?: string[],
 ): ReadonlyModel {
@@ -90,6 +92,60 @@ describe('a database that did not change', () => {
     const next = imported(read(`../ddl-import/fixtures/${file}`), dialect);
     expect(lines(planDdlMerge(model, next, dialect))).toEqual([]);
   });
+});
+
+test('sqlserver: its own DDL changes nothing, and what a script changed is taken', async () => {
+  const model = await example();
+  const text = read('../ddl/golden/shop.sqlserver.sql');
+  const from = (script: string) =>
+    importDdl(script, 'sqlserver', { subjectAreas: false }).model!;
+  expect(lines(planDdlMerge(model, from(text), 'sqlserver'))).toEqual([]);
+  const next = from(
+    `${replaced(text, '[ZIP_CD] nvarchar(10) NULL', '[ZIP_CD] [varchar](12) NOT NULL')}
+GO
+ALTER TABLE [dbo].[ADDRESS] ADD [NOTE] [nvarchar](max) NULL
+GO`,
+  );
+  const plan = planDdlMerge(model, next, 'sqlserver');
+  expect(plan.items.map(({ change, name }) => `${change} ${name}`)).toEqual([
+    'modified ZIP_CD',
+    'added NOTE',
+  ]);
+  const editor = createEditor(model);
+  const command = ddlMergeCommand(model, next, 'sqlserver', {
+    chosen: plan.items.map(({ id }) => id),
+  });
+  const result = editor.execute(command!);
+  if (!result.ok) throw new Error(result.message);
+  expect(lines(planDdlMerge(result.model, next, 'sqlserver'))).toEqual([]);
+});
+
+test('sqlserver: a type is the same with what the server fills in', () => {
+  const from = (types: string[]) =>
+    importDdl(
+      `CREATE TABLE t (${types.map((type, k) => `c${k} ${type}`).join(', ')})`,
+      'sqlserver',
+      { subjectAreas: false },
+    ).model!;
+  const short = ['datetime2', 'time', 'decimal', 'datetimeoffset', 'nchar'];
+  const whole = [
+    '[datetime2](7)',
+    '[time](7)',
+    '[decimal](18, 0)',
+    '[datetimeoffset](7)',
+    '[nchar](1)',
+  ];
+  const plan = (a: string[], b: string[]) =>
+    lines(planDdlMerge(from(a), from(b), 'sqlserver'));
+  expect(
+    plan([...short, 'int IDENTITY'], [...whole, '[int] IDENTITY(1,1)']),
+  ).toEqual([]);
+  expect(
+    plan(
+      ['datetime2', 'decimal(9)', 'int IDENTITY'],
+      ['datetime2(3)', 'decimal(9, 2)', 'int IDENTITY(5,1)'],
+    ),
+  ).toHaveLength(3);
 });
 
 describe('synthetic schemas', () => {

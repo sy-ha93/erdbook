@@ -15,7 +15,7 @@ DBML, Mermaid, 엑셀은 F15가 같은 대화상자에 더했다: [export-docs](
 
 - 상단 바의 "내보내기"(`open-ddl`. F15 전에는 "DDL")는 내보내기로 연다. 대화상자 안에서 "가져오기"로 바꾼다.
 - 시작 화면의 "DDL·DBML에서 만들기"(`open-ddl`)는 가져오기로 연다. 모델이 없으므로 내보내기는 없다.
-- DBMS는 PostgreSQL과 MySQL이다. 내보내기의 처음 값은 모델의 `targets` 가운데 둘 중 하나인 첫째, 없으면 PostgreSQL이다.
+- DBMS는 PostgreSQL, MySQL, SQL Server다(DBML은 앞의 둘). 내보내기의 처음 값은 모델의 `targets` 가운데 이 셋 중 하나인 첫째, 없으면 PostgreSQL이다.
 
 ### FR-02 내보내기
 

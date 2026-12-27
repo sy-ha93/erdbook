@@ -6,9 +6,10 @@ import type { DdlImportDialect } from './types.js';
  * The "매개변수" column of appendix B: `n` length, `n1` length or 1, `p`
  * precision, `ps` precision and scale, `width` a display width that is
  * dropped, `none` no parameter (`pairs`: mysql `double` takes `(m,d)` and
- * then has no spelling).
+ * then has no spelling). `p0`: a precision that may be 0, which the logical
+ * type cannot say and leaves out.
  */
-type Parameters = 'n' | 'n1' | 'p' | 'ps' | 'width' | 'none' | 'pairs';
+type Parameters = 'n' | 'n1' | 'p' | 'p0' | 'ps' | 'width' | 'none' | 'pairs';
 
 interface Row {
   base: DataType['base'];
@@ -94,15 +95,94 @@ const MYSQL = new Map<string, Row>([
   ...rows(['json'], row('json', 'none', 'json')),
 ]);
 
+const SQLSERVER = new Map<string, Row>([
+  ...rows(['int', 'integer'], row('integer', 'none', 'int')),
+  ...rows(['bigint', 'smallint', 'tinyint'], row('integer', 'none')),
+  ...rows(['decimal', 'dec'], row('decimal', 'ps', 'decimal')),
+  // A type of its own: a reference between the two is refused.
+  ...rows(['numeric'], row('decimal', 'ps')),
+  ...rows(['money', 'smallmoney'], row('decimal', 'none')),
+  ...rows(['float', 'double precision'], row('float', 'p', 'float')),
+  ...rows(['real'], row('float', 'none')),
+  ...rows(['bit'], row('boolean', 'none', 'bit')),
+  ...rows(
+    ['nvarchar', 'national character varying', 'national char varying'],
+    row('string', 'n1', 'nvarchar'),
+  ),
+  ...rows(
+    [
+      'nvarchar(max)',
+      'national character varying(max)',
+      'national char varying(max)',
+    ],
+    row('string', 'none', 'nvarchar(max)'),
+  ),
+  ...rows(
+    [
+      'varchar',
+      'character varying',
+      'char varying',
+      'nchar',
+      'national character',
+      'national char',
+      'char',
+      'character',
+    ],
+    row('string', 'n1'),
+  ),
+  ...rows(
+    [
+      'varchar(max)',
+      'character varying(max)',
+      'char varying(max)',
+      'text',
+      'ntext',
+      'national text',
+      'xml',
+    ],
+    row('string', 'none'),
+  ),
+  ...rows(['varbinary', 'binary varying'], row('binary', 'n1', 'varbinary')),
+  ...rows(
+    ['varbinary(max)', 'binary varying(max)'],
+    row('binary', 'none', 'varbinary(max)'),
+  ),
+  ...rows(['binary'], row('binary', 'n1')),
+  ...rows(['image', 'rowversion', 'timestamp'], row('binary', 'none')),
+  ...rows(['date'], row('date', 'none', 'date')),
+  ...rows(['time'], row('time', 'p0', 'time')),
+  ...rows(['datetime2'], row('datetime', 'p0', 'datetime2')),
+  ...rows(['datetimeoffset'], row('datetime', 'p0')),
+  ...rows(['datetime', 'smalldatetime'], row('datetime', 'none')),
+  ...rows(['json'], row('json', 'none')),
+  ...rows(['uniqueidentifier'], row('uuid', 'none', 'uniqueidentifier')),
+]);
+
+/** SQL Server's types with no logical one. */
+const SQLSERVER_OTHERS: ReadonlySet<string> = new Set([
+  'geography',
+  'geometry',
+  'hierarchyid',
+  'sql_variant',
+  'sysname',
+  'vector',
+]);
+
+/** Whether `name` (lower case) is a type of the server itself, not one a script makes. */
+export const isBuiltInType = (name: string, dialect: 'sqlserver'): boolean =>
+  TABLES[dialect].has(name) || SQLSERVER_OTHERS.has(name);
+
 const TABLES: Readonly<Record<DdlImportDialect, ReadonlyMap<string, Row>>> = {
   postgresql: POSTGRESQL,
   mysql: MYSQL,
+  sqlserver: SQLSERVER,
 };
 
 /** The names of each table, longest first: the first that fits is the longest (appendix B.2). */
 const NAMES: Readonly<Record<DdlImportDialect, readonly string[]>> = {
   postgresql: [...POSTGRESQL.keys()].sort((a, b) => b.length - a.length),
   mysql: [...MYSQL.keys()].sort((a, b) => b.length - a.length),
+  sqlserver: [...SQLSERVER.keys()].sort((a, b) => b.length - a.length),
 };
 
 /** Whether `text` has `word` at `at`, not followed by a word character of the lexer (D-06). */
@@ -199,6 +279,11 @@ function typeOf(found: Row, numbers: readonly string[]): DataType | undefined {
       if (values.length > 1) return undefined;
       if (first === undefined) return type;
       return first < 1 ? undefined : { ...type, precision: first };
+    case 'p0':
+      if (values.length > 1) return undefined;
+      return first === undefined || first === 0
+        ? type
+        : { ...type, precision: first };
     case 'ps':
       if (first === undefined) return type;
       if (first < 1) return undefined;

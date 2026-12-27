@@ -1,5 +1,8 @@
 import type { DdlImportDialect } from '../../ddl-import/types.js';
 
+/** The dialects these cases are written in; SQL Server has its own. */
+type Two = Exclude<DdlImportDialect, 'sqlserver'>;
+
 /**
  * Hand-written DDL for the round trip (FR-11, AC-02): each uses the grammar
  * of appendix A once or more, in the shapes the dump tools write (analysis
@@ -8,7 +11,7 @@ import type { DdlImportDialect } from '../../ddl-import/types.js';
  */
 export interface DdlSample {
   name: string;
-  dialect: DdlImportDialect;
+  dialect: Two;
   text: string;
 }
 
@@ -404,7 +407,7 @@ CREATE TABLE §ac§ (
 `);
 
 /** The hand-written texts of the DB tests (FR-14 2), one a dialect. */
-export const DB_SAMPLES: Readonly<Record<DdlImportDialect, string>> = {
+export const DB_SAMPLES: Readonly<Record<Two, string>> = {
   postgresql: PG_DB,
   mysql: MYSQL_DB,
 };
