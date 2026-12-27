@@ -64,6 +64,8 @@ export function declaresAutoIncrement(
   if (dialect === 'sqlserver' || dialect === 'oracle') {
     return tokens.includes('identity');
   }
+  // Its key says it.
+  if (dialect === 'sqlite') return false;
   if (name !== undefined && SERIALS.has(name)) return true;
   return tokens.some((_, k) =>
     IDENTITIES.some((words) =>

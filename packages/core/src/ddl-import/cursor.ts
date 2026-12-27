@@ -96,12 +96,20 @@ export function unstorable(text: string): boolean {
   return false;
 }
 
+const DEFAULT_SCHEMAS: Partial<Record<DdlImportDialect, string>> = {
+  sqlserver: 'dbo',
+  sqlite: 'main',
+};
+
 /**
- * Whether `schema` is SQL Server's `dbo`: the schema of a name that has
- * none, and the one the export writes for a table with none. It is left out.
+ * Whether `schema` is SQL Server's `dbo` or SQLite's `main`: the schema of a
+ * name that has none. It is left out.
  */
-export const isDefaultSchema = (schema: string | undefined): boolean =>
-  schema !== undefined && asciiLower(schema) === 'dbo';
+export const isDefaultSchema = (
+  schema: string | undefined,
+  dialect: DdlImportDialect,
+): boolean =>
+  schema !== undefined && asciiLower(schema) === DEFAULT_SCHEMAS[dialect];
 
 /** An unquoted name as the DBMS holds it. */
 export const foldWord = (text: string, dialect: DdlImportDialect): string =>
@@ -143,6 +151,7 @@ export class Reading {
   readonly mysql: boolean;
   readonly sqlserver: boolean;
   readonly oracle: boolean;
+  readonly sqlite: boolean;
 
   constructor(
     readonly tokens: readonly Token[],
@@ -152,6 +161,7 @@ export class Reading {
     this.mysql = dialect === 'mysql';
     this.sqlserver = dialect === 'sqlserver';
     this.oracle = dialect === 'oracle';
+    this.sqlite = dialect === 'sqlite';
   }
 
   get last(): Token {
@@ -350,8 +360,7 @@ export class Cursor {
     first: Token,
   ): QualifiedRef {
     const schema = parts[parts.length - 2]?.value;
-    return schema === undefined ||
-      (this.reading.sqlserver && isDefaultSchema(schema))
+    return schema === undefined || isDefaultSchema(schema, this.reading.dialect)
       ? { table, first }
       : { schema, table, first };
   }

@@ -8,7 +8,7 @@ import { versions } from '../testing/ddl-alter/cases.js';
 import { ddlAlter } from './alter.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle' | 'sqlite'>;
 
 /** `docs/specs/ddl-alter.md`. The real databases are in `testing/ddl-alter/alter.dbtest.ts`. */
 

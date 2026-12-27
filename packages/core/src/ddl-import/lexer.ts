@@ -1,5 +1,6 @@
 import { asciiLower, trimSpaces } from '../ddl/dialects/raw-type.js';
 import { BatchReader } from './batch.js';
+import { TriggerReader } from './sqlite.js';
 import { SqlplusReader } from './sqlplus.js';
 import type { DdlImportDialect } from './types.js';
 
@@ -22,6 +23,8 @@ export interface Token {
    * literal that cannot be read (appendix A.1).
    */
   value?: string;
+  /** SQLite: the comment after it on its line. */
+  comment?: string;
 }
 
 /** What was left open at the end of the text (FR-02). */
@@ -104,6 +107,10 @@ export class Lexer {
   private readonly batch?: BatchReader;
   /** Oracle only: the same, and the commands of SQL*Plus. */
   private readonly sqlplus?: SqlplusReader;
+  /** SQLite only: the statements inside a trigger. */
+  private readonly trigger?: TriggerReader;
+  /** SQLite: the token a comment on its line is of. */
+  private commented: Token | undefined;
 
   constructor(
     private readonly text: string,
@@ -113,6 +120,7 @@ export class Lexer {
     this.postgresql = dialect === 'postgresql';
     if (dialect === 'sqlserver') this.batch = new BatchReader(text);
     if (dialect === 'oracle') this.sqlplus = new SqlplusReader(text);
+    if (dialect === 'sqlite') this.trigger = new TriggerReader();
     this.matcher = new DelimiterMatcher(text, ';', 0);
   }
 
@@ -153,11 +161,20 @@ export class Lexer {
       }
     } else {
       const c = text.charCodeAt(this.pos);
-      if (c === 0x3b && !this.batch?.wholeBatch && !this.sqlplus?.block) {
+      if (
+        c === 0x3b &&
+        !this.batch?.wholeBatch &&
+        !this.sqlplus?.block &&
+        !this.trigger?.inside
+      ) {
         this.pos += 1;
         return this.end();
       }
-      if (c === 0x5c && this.first && this.postgresql)
+      // The commands of psql and of the `sqlite3` program.
+      if (
+        this.first &&
+        ((c === 0x5c && this.postgresql) || (c === 0x2e && this.trigger))
+      )
         return this.lineToken(this.pos);
       const slash = c === 0x2f ? this.sqlplus?.slashEnd(this.pos) : undefined;
       if (slash !== undefined) {
@@ -167,6 +184,10 @@ export class Lexer {
     }
     const token = this.token();
     if (!token) return undefined;
+    if (this.trigger) {
+      this.trigger.take(token);
+      this.commented = token;
+    }
     if (this.sqlplus) {
       if (this.first && this.sqlplus.isCommand(token)) {
         return this.lineToken(token.start);
@@ -242,6 +263,8 @@ export class Lexer {
   private end(): undefined {
     this.batch?.reset();
     this.sqlplus?.reset();
+    this.trigger?.reset();
+    this.commented = undefined;
     this.first = true;
     this.stopped = { kind: 'end' };
     return undefined;
@@ -314,6 +337,7 @@ export class Lexer {
         const e = text.charCodeAt(at + 2);
         if (!this.mysql || at + 2 >= length || e < 0x20 || isSpace(e)) {
           this.skipLine();
+          this.keepComment(at, this.pos);
           continue;
         }
         return true;
@@ -325,6 +349,7 @@ export class Lexer {
       if (c === 0x2f && d === 0x2a) {
         if (this.mysql && this.skipConditionalMark(at)) continue;
         if (!this.skipBlockComment(at)) return false;
+        this.keepComment(at, this.pos);
         continue;
       }
       if (this.mysql && this.conditional >= 0 && c === 0x2a && d === 0x2f) {
@@ -335,6 +360,25 @@ export class Lexer {
       return true;
     }
     return true;
+  }
+
+  /**
+   * SQLite has no other place for a comment, and keeps these. `text[at..end)`
+   * is one: that which starts on the line of the token before it is of that
+   * token. `key='value'` is a tag Rails writes after a statement.
+   */
+  private keepComment(at: number, end: number): void {
+    const token = this.commented;
+    if (token === undefined) return;
+    this.commented = undefined;
+    const { text } = this;
+    if (/[\r\n]/.test(text.slice(token.end, at))) return;
+    const said = text
+      .slice(at + 2, text.charCodeAt(at) === 0x2f ? end - 2 : end)
+      .trim();
+    if (!/^[\w.%-]+='[^']*'(?:,[\w.%-]+='[^']*')*$/.test(said)) {
+      token.comment = said;
+    }
   }
 
   private skipLine(): void {
@@ -371,12 +415,23 @@ export class Lexer {
           this.pos = p;
           return true;
         }
-      } else if (c === 0x2f && d === 0x2a && !this.mysql && !this.sqlplus) {
+      } else if (
+        c === 0x2f &&
+        d === 0x2a &&
+        !this.mysql &&
+        !this.sqlplus &&
+        !this.trigger
+      ) {
         p += 2;
         depth += 1;
       } else {
         p += 1;
       }
+    }
+    if (this.trigger) {
+      // The end of the text closes it.
+      this.pos = length;
+      return true;
     }
     this.unclosed('comment', at);
     return false;
@@ -393,10 +448,10 @@ export class Lexer {
         ? this.quotedText(start, start, 0x22, 'string')
         : this.quotedText(start, start, 0x22, 'quoted');
     }
-    if (c === 0x60 && this.mysql) {
+    if (c === 0x60 && (this.mysql || this.trigger)) {
       return this.quotedText(start, start, 0x60, 'quoted');
     }
-    if (c === 0x5b && this.batch) {
+    if (c === 0x5b && (this.batch || this.trigger)) {
       return this.quotedText(start, start, 0x5d, 'quoted');
     }
     if (
@@ -405,6 +460,15 @@ export class Lexer {
       text.charCodeAt(start + 1) === 0x27
     ) {
       return this.quotedText(start, start + 1, 0x27, 'string');
+    }
+    if (
+      this.trigger &&
+      (c === 0x58 || c === 0x78) &&
+      text.charCodeAt(start + 1) === 0x27
+    ) {
+      // Bytes: written as they are.
+      const bytes = this.quotedText(start, start + 1, 0x27, 'string');
+      return bytes && this.made('word', start, bytes.end);
     }
     if (this.sqlplus) {
       const quoted = this.alternativeQuote(start);
@@ -459,9 +523,9 @@ export class Lexer {
 
   private number(start: number): Token {
     let p = this.numberEnd(start);
-    // SQL Server's `1.`.
+    // SQL Server's and SQLite's `1.`.
     if (
-      this.batch !== undefined &&
+      (this.batch !== undefined || this.trigger !== undefined) &&
       this.text[p] === '.' &&
       !this.text.slice(start, p).includes('.')
     ) {

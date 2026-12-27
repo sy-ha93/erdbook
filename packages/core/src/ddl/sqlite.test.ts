@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { importDdl } from '../ddl-import/import.js';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, test } from 'vitest';
 import type { DataType, KeyData, ReadonlyModel } from '../model/types.js';
@@ -118,7 +120,7 @@ describe('SQLite 내보내기', () => {
             [
               typed('a', int, { name: '하나; 둘' }),
               typed('b', int, {
-                physical: { name: 'b', comment: "it's\r\n\n-- two" },
+                physical: { name: 'b', comment: "it's\r\n\n-- two */" },
               }),
             ],
             {
@@ -140,13 +142,13 @@ describe('SQLite 내보내기', () => {
     const [first, second] = all('SELECT sql FROM sqlite_schema').map((row) =>
       String(row.sql),
     );
-    expect(first).toBe(`CREATE TABLE "ta""ble" ( -- 표
-  "a" integer, -- 하나; 둘
-  "b" integer -- it's
-  --
-  -- -- two
+    expect(first).toBe(`CREATE TABLE "ta""ble" ( /* 표 */
+  "a" integer /* 하나; 둘 */,
+  "b" integer /* it's
+
+-- two * / */
 )`);
-    expect(second).toContain('( -- of the index\n  "a", "b"\n)');
+    expect(second).toContain('("a", "b" /* of the index */)');
   });
 
   test('AUTOINCREMENT is written in the key, and a foreign key does not take it', () => {
@@ -382,5 +384,24 @@ describe('SQLite 내보내기', () => {
         }),
       ).codes,
     ).toEqual([['identifier-not-allowed', 'error']]);
+  });
+
+  test('a comment stays with its column when the database adds or drops one', () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec(
+      readFileSync(
+        new URL('./golden/shop.sqlite.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    db.exec('ALTER TABLE CUSTOMER ADD COLUMN LATE text');
+    db.exec('ALTER TABLE PRODUCT_TAG RENAME TO PT');
+    const sql = db
+      .prepare("SELECT sql FROM sqlite_schema WHERE name = 'CUSTOMER'")
+      .get()!.sql as string;
+    const { model } = importDdl(sql, 'sqlite');
+    expect(model!.entities[0]!.data.attributes.map(({ name }) => name)).toEqual(
+      ['고객번호', '고객명', '고객유형코드', '이메일', 'LATE'],
+    );
   });
 });

@@ -1,3 +1,4 @@
+import { ddlDialects } from '../../ddl/dialects/index.js';
 import { asciiLower } from '../../ddl/dialects/raw-type.js';
 import type {
   AttributeData,
@@ -5,7 +6,7 @@ import type {
   DefaultValue,
 } from '../../model/types.js';
 import { literalOnly, unwrapDefault } from '../column.js';
-import { isSymbol, keyword } from '../cursor.js';
+import { isSymbol, keyword, unstorable } from '../cursor.js';
 import { isWordPart, type Token } from '../lexer.js';
 import type { DdlImportDialect } from '../types.js';
 import { joinPieces, piecesOf } from './types.js';
@@ -151,6 +152,28 @@ function oracleLiteral(
   }
 }
 
+/** SQLite: whether a column of numbers in the model has a type that keeps texts there. */
+function keepsText({ type, physical }: AttributeData): boolean {
+  const raw = physical?.types?.sqlite;
+  return (
+    raw !== undefined &&
+    !TEXT_BASES.has(type?.base) &&
+    ddlDialects.sqlite.comparableType(raw) === 'text'
+  );
+}
+
+/** SQLite: the text whose bytes `x'…'` is, as the export writes one. */
+function textOfBytes(value: readonly Token[]): string | undefined {
+  const hex = /^x'((?:[0-9a-f]{2})+)'$/i.exec(value[0]!.text)?.[1];
+  if (value.length !== 1 || hex === undefined) return undefined;
+  try {
+    const text = decodeURIComponent(hex.replace(/../g, '%$&'));
+    return unstorable(text) ? undefined : text;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The number text of FR-06 row 3: one number, or `-`/`+` touching one. */
 function numberText(value: readonly Token[]): string | undefined {
   const [first, second] = value;
@@ -191,6 +214,17 @@ export function defaultOf(
     if (first.kind === 'string' && READ_BY_SESSION.has(base)) {
       return expressionOf(value);
     }
+  }
+  // A text there stays a text, where the export writes the bytes of one.
+  if (dialect === 'sqlite') {
+    if (
+      first.kind === 'string' &&
+      (base === 'binary' || keepsText(attribute))
+    ) {
+      return expressionOf(value);
+    }
+    const bytes = base === 'binary' ? textOfBytes(value) : undefined;
+    if (bytes !== undefined) return bytes;
   }
   const number = numberText(value);
   if (number !== undefined) {

@@ -212,6 +212,70 @@ const ORACLE = new Map<string, Row>([
   ...rows(['boolean', 'bool'], row('boolean', 'none')),
 ]);
 
+const SQLITE = new Map<string, Row>([
+  ...rows(['integer'], row('integer', 'width', 'integer')),
+  ...rows(
+    [
+      'int',
+      'tinyint',
+      'smallint',
+      'mediumint',
+      'bigint',
+      'unsigned big int',
+      'int2',
+      'int4',
+      'int8',
+      'int64',
+      'long',
+    ],
+    row('integer', 'width'),
+  ),
+  ...rows(['decimal'], row('decimal', 'ps', 'decimal')),
+  ...rows(['numeric', 'number', 'dec', 'money'], row('decimal', 'ps')),
+  ...rows(['real'], row('float', 'none', 'real')),
+  ...rows(['double precision', 'double', 'float'], row('float', 'pairs')),
+  ...rows(['boolean'], row('boolean', 'none', 'boolean')),
+  ...rows(['bool', 'bit'], row('boolean', 'none')),
+  ...rows(['varchar'], row('string', 'n', 'varchar')),
+  ...rows(['text'], row('string', 'none', 'text')),
+  ...rows(
+    [
+      'char',
+      'character',
+      'varying character',
+      'character varying',
+      'varchar2',
+      'nvarchar',
+      'nvarchar2',
+      'nchar',
+      'native character',
+      'string',
+      'tinytext',
+      'mediumtext',
+      'longtext',
+      'ntext',
+      'clob',
+      'long varchar',
+      'long char',
+      'long character',
+      'long nvarchar',
+      'long text',
+    ],
+    row('string', 'n'),
+  ),
+  ...rows(['blob'], row('binary', 'none', 'blob')),
+  ...rows(
+    ['tinyblob', 'mediumblob', 'longblob', 'binary', 'varbinary', 'bytea'],
+    row('binary', 'n'),
+  ),
+  ...rows(['date'], row('date', 'none', 'date')),
+  ...rows(['time'], row('time', 'p0', 'time')),
+  ...rows(['datetime'], row('datetime', 'p0', 'datetime')),
+  ...rows(['timestamp', 'timestamptz'], row('datetime', 'p0')),
+  ...rows(['json', 'jsonb'], row('json', 'none')),
+  ...rows(['uuid', 'guid', 'uniqueidentifier'], row('uuid', 'none')),
+]);
+
 const ORACLE_TEXT =
   /^(varchar2?|char|character|character varying|char varying|varchar)\((\d+)(?: (char|byte))?\)/;
 const ORACLE_NUMBER =
@@ -266,6 +330,7 @@ const TABLES: Readonly<Record<DdlImportDialect, ReadonlyMap<string, Row>>> = {
   mysql: MYSQL,
   sqlserver: SQLSERVER,
   oracle: ORACLE,
+  sqlite: SQLITE,
 };
 
 /** The names of each table, longest first: the first that fits is the longest (appendix B.2). */
@@ -274,6 +339,7 @@ const NAMES: Readonly<Record<DdlImportDialect, readonly string[]>> = {
   mysql: [...MYSQL.keys()].sort((a, b) => b.length - a.length),
   sqlserver: [...SQLSERVER.keys()].sort((a, b) => b.length - a.length),
   oracle: [...ORACLE.keys()].sort((a, b) => b.length - a.length),
+  sqlite: [...SQLITE.keys()].sort((a, b) => b.length - a.length),
 };
 
 /** Whether `text` has `word` at `at`, not followed by a word character of the lexer (D-06). */

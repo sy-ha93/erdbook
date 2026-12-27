@@ -17,10 +17,10 @@ import {
 
 /** The dialects written as DBML (ddl-screen FR-01). */
 export type Dialect = 'postgresql' | 'mysql';
-/** The dialects whose DDL is written. */
+/** The dialects whose DDL is written and read. */
 export type ExportDialect = keyof typeof ddlDialects;
-/** Those whose DDL is read, and altered. */
-export type ReadDialect = Exclude<ExportDialect, 'sqlite'>;
+/** Those an `ALTER` is drafted for. */
+export type AlterDialect = Exclude<ExportDialect, 'sqlite'>;
 
 const isDialect = (name: string): name is Dialect =>
   name === 'postgresql' || name === 'mysql';
@@ -40,8 +40,8 @@ export function exportDialectOf(
   return 'postgresql';
 }
 
-/** The dialect a DDL is read or altered in when the model's is `dialect`. */
-export const readDialectFor = (dialect: ExportDialect): ReadDialect =>
+/** The dialect of the `ALTER` draft when the model's is `dialect`. */
+export const alterDialectFor = (dialect: ExportDialect): AlterDialect =>
   dialect === 'sqlite' ? 'postgresql' : dialect;
 
 /** The dialect DBML is written in when the DDL's is `dialect`. */
@@ -56,13 +56,27 @@ const SQLSERVER_MARKS =
 const ORACLE_MARKS =
   /\bn?varchar2\s*\(|\bnumber\s*\(\s*[\d*]|"\s+number\b|\bsegment\s+creation\b/i;
 
+/** What only SQLite's scripts have. */
+const SQLITE_MARKS =
+  /\bautoincrement\b|\bwithout\s+rowid\b|^[ \t]*pragma[ \t]+(?:\w+\.)?(?:application_id|auto_vacuum|defer_foreign_keys|encoding|foreign_keys|journal_mode|legacy_alter_table|page_size|recursive_triggers|synchronous|user_version|writable_schema)\b|\bsqlite_(?:schema|master|sequence|stat\d)\b/im;
+
+/** The line this program writes over a DDL. */
+const OWN_MARK = /^-- dialect: (\w+)\r?$/m;
+
 /** Texts and comments, where `number (10` may be said of anything. */
 const TEXTS = /'[^']*'|--[^\n]*|\/\*[\s\S]*?\*\//g;
 
 /** The DBMS whose own marks a DDL text has: MySQL's are a quoting backtick and a table's engine. */
-export function guessDialect(text: string): ReadDialect {
+export function guessDialect(text: string): ExportDialect {
+  const own = OWN_MARK.exec(text)?.[1];
+  if (own !== undefined && Object.hasOwn(ddlDialects, own)) {
+    return own as ExportDialect;
+  }
+  const code = text.replace(TEXTS, ' ');
+  if (/\)[^;()']*\bengine\s*=/i.test(text)) return 'mysql';
+  if (ORACLE_MARKS.test(code)) return 'oracle';
+  if (SQLITE_MARKS.test(code.replace(/`[^`]*`/g, ' '))) return 'sqlite';
   if (/`|\bengine\s*=/i.test(text)) return 'mysql';
-  if (ORACLE_MARKS.test(text.replace(TEXTS, ' '))) return 'oracle';
   return SQLSERVER_MARKS.test(text) ? 'sqlserver' : 'postgresql';
 }
 
@@ -134,7 +148,7 @@ export interface ReadText {
 export function readText(
   text: string,
   format: 'ddl' | 'dbml',
-  dialect: ReadDialect,
+  dialect: ExportDialect,
   name: string,
 ): ReadText {
   const modelName = name.trim() || 'model';
