@@ -279,12 +279,82 @@ describe('SQLite 내보내기', () => {
     ]);
   });
 
-  test('a function SQLite has not is told', () => {
-    const now = (expression: string) =>
-      run(one({ base: 'datetime' }, { default: { expression } })).codes;
-    expect(now('now()')).toEqual([['default-refused', 'warning']]);
-    expect(now('CURRENT_TIMESTAMP')).toEqual([]);
-    expect(now(`datetime('now', 'localtime')`)).toEqual([]);
+  test.each([
+    ['now()', 'row'],
+    ['max(1)', 'row'],
+    ['CURRENT_TIMESTAMP(3)', 'table'],
+    ['SYSDATE', 'table'],
+    [`'x'::text`, 'table'],
+    ['(select 1)', 'table'],
+    ['a + 1', 'table'],
+    ['CURRENT_TIMESTAMP', ''],
+    [`datetime('now', 'localtime')`, ''],
+    [`cast(1.5 as varchar(9)) || x'41' || 1e3`, ''],
+    [`case when 1 in (1, 2) or (not null) then max(1, 2) else null end`, ''],
+  ])('the default %s: what is refused is told', (expression, refused) => {
+    const model = ddlModel({
+      entities: [
+        table('t', [
+          typed('a', text, { default: { expression } }),
+          typed('b', int),
+        ]),
+      ],
+    });
+    const { text: ddl, codes } = run(model);
+    expect(codes).toEqual(
+      refused === '' ? [] : [['default-refused', 'warning']],
+    );
+    const db = new DatabaseSync(':memory:');
+    if (refused === 'table') return expect(() => db.exec(ddl)).toThrow();
+    db.exec(ddl);
+    const add = () => db.exec('INSERT INTO t (b) VALUES (1)');
+    if (refused === 'row') expect(add).toThrow();
+    else add();
+  });
+
+  test('a default that is not used or not kept as written is told', () => {
+    const { codes } = run(
+      ddlModel({
+        entities: [
+          table(
+            't',
+            [
+              typed('a', int, { nullable: false, default: 100 }),
+              typed('b', { base: 'date' }, { default: '20240101' }),
+              typed('c', { base: 'date' }, { default: '2024-01-01' }),
+            ],
+            { keys: primaryKey('a') },
+          ),
+        ],
+      }),
+    );
+    expect(codes.filter(([code]) => code === 'default-refused')).toHaveLength(
+      2,
+    );
+  });
+
+  test('no foreign key to another schema: its name may be a table here', () => {
+    const { text: ddl, codes } = run(
+      ddlModel({
+        schemas: [{ name: 'auth', role: 'linked' }],
+        entities: [
+          table('au', [typed('id', int, { nullable: false })], {
+            physical: { name: 'users', schema: 'auth' },
+            keys: primaryKey('id'),
+          }),
+          table('ap', [typed('id', int)], { physical: { name: 'users' } }),
+          table('c', [
+            typed('u', int, {
+              rolenamed: true,
+              migratedFrom: migratedFrom('r', 'id'),
+            }),
+          ]),
+        ],
+        relationships: [relationship('r', 'au', 'c')],
+      }),
+    );
+    expect(codes).toEqual([['foreign-key-not-written', 'warning']]);
+    expect(ddl).not.toContain('FOREIGN KEY');
   });
 
   test('schemas go, once told of, and tables of two may clash', () => {

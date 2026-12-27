@@ -14,7 +14,7 @@ SQLite를 다섯 번째 DBMS로 더한다. 내보내기 → 가져오기 → `AL
 
 - **외래 키**: 만든 테이블에 외래 키를 더하는 문장이 없어 `CREATE TABLE` 안에 적는다. 뒤에 만들 테이블을 가리켜도 되고 서로 가리켜도 된다.
 - **외래 키의 검사**: 연결마다 `PRAGMA foreign_keys = ON;`을 실행해야 한다. DDL에 넣지 않고 먼저 실행할 것으로 알린다(화면, CLI의 `note:`, MCP의 `prerequisites`).
-- **스키마**: 없다. 이름을 빼고 쓰고 스키마마다 한 번 `schema-not-written` 경고를 낸다(`main`은 알리지 않는다). 그래서 다른 스키마의 같은 이름 둘은 `duplicate-name` 오류다.
+- **스키마**: 없다. 이름을 빼고 쓰고 스키마마다 한 번 `schema-not-written` 경고를 낸다(`main`은 알리지 않는다). 그래서 다른 스키마의 같은 이름 둘은 `duplicate-name` 오류다. 연결된(`linked`) 스키마의 테이블을 가리키는 외래 키는 쓰지 않고 `foreign-key-not-written` 경고를 낸다. 이름만 남기면 다른 테이블을 가리킬 수 있다.
 - **같은 이름**: 테이블과 인덱스가 한 무리다. 영문 대소문자를 가리지 않는다. `sqlite_`로 시작하는 테이블과 인덱스는 만들 수 없다(`identifier-not-allowed`). 제약의 이름은 겹쳐도 되지만 한 테이블 안에서는 다르게 둔다.
 - **타입**: SQLite는 타입의 이름을 그대로 두고, 이름에 든 글자로 값을 어떻게 담을지 정한다. 길이와 자릿수는 검사하지 않는다.
 
@@ -24,13 +24,13 @@ SQLite를 다섯 번째 DBMS로 더한다. 내보내기 → 가져오기 → `AL
   | `integer`, `boolean` | `integer`, `boolean` | 참·거짓은 1·0이다 |
   | `decimal(p,s)` | `decimal(p,s)` | 부동소수점으로 담는다. p가 15를 넘으면 경고 |
   | `float` | `real` | |
-  | `date`, `time(p)`, `datetime(p)` | 같은 이름 | 글로 넣은 값은 글로 담긴다 |
+  | `date`, `time(p)`, `datetime(p)` | 같은 이름 | 글로 넣은 값은 글로 담긴다. `20240101`처럼 숫자뿐인 글은 숫자가 된다(기본값이면 경고) |
   | `binary` | `blob` | |
   | `json` | `text` | `json`이라고 쓰면 `'1'`이 숫자가 된다 |
   | `uuid` | `char(36)` | |
 
-- **자동 증가**: `integer` 기본 키 하나면 적지 않아도 번호가 생긴다. 지운 번호를 다시 쓰지 않으려면 `physical.types.sqlite`에 `integer autoincrement`라고 적는다. 기본 키 줄에 `AUTOINCREMENT`로 쓴다. 다른 타입이나 컬럼이 여럿인 키면 `unsupported-type` 오류다. FK 컬럼에서는 뗀다.
-- **기본값**: 식은 괄호로 싼다. 없는 함수를 부르는 식은 테이블은 만들어지고 행을 넣을 때 실패하므로 `default-refused` 경고를 낸다(예: `now()`. `CURRENT_TIMESTAMP`를 쓴다).
+- **자동 증가**: `integer` 기본 키 하나면 적지 않아도 번호가 생긴다. 지운 번호를 다시 쓰지 않으려면 `physical.types.sqlite`에 `integer autoincrement`라고 적는다. 기본 키 줄에 `AUTOINCREMENT`로 쓴다. 다른 타입이나 컬럼이 여럿인 키면 `unsupported-type` 오류다. FK 컬럼에서는 뗀다. 화면의 타입 칸에도 그대로 적을 수 있다.
+- **기본값**: 식은 괄호로 싼다. SQLite가 받지 않는 식은 `default-refused` 경고를 낸다: 없는 함수(`now()`. 행을 넣을 때 실패한다. `CURRENT_TIMESTAMP`를 쓴다), `CURRENT_TIMESTAMP(3)`, `SYSDATE`나 컬럼 이름 같은 낱말, `::`(테이블을 만들 때 실패한다). `integer` 기본 키 하나의 기본값도 쓰이지 않으므로 알린다.
 - **주석**: 주석을 다는 문장이 없다. `CREATE TABLE`과 `CREATE INDEX` 안에 `-- 주석`으로 쓴다. 이 글은 DB의 `sqlite_schema`에 남는다. 여러 줄이면 다음 줄에 `--`를 이어 쓴다.
 - **참조 동작**: 다섯 가지가 모두 된다.
 
@@ -48,6 +48,5 @@ SQLite를 다섯 번째 DBMS로 더한다. 내보내기 → 가져오기 → `AL
 ## 5. 알려진 한계
 
 - 적은 그대로 쓰는 타입(`physical.types.sqlite`)이 문법에 맞는지 보지 않는다. `enum('x')`이나 숫자가 셋인 타입은 SQLite가 거부한다.
-- 다른 컬럼을 읽는 기본값은 SQLite가 거부한다. 알리지 않는다.
 - 컬럼은 테이블에 2,000개까지다. 보지 않는다.
 - `STRICT`와 `WITHOUT ROWID`는 쓰지 않는다.

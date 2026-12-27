@@ -336,8 +336,8 @@ export function checkDialect(
           call('typeProblem', [column, primaryKey]) as string | undefined,
       }),
       ...(values.get('defaultProblem') !== undefined && {
-        defaultProblem: (column: DdlColumn) =>
-          call('defaultProblem', [column]) as string | undefined,
+        defaultProblem: (column: DdlColumn, primaryKey?: DdlKey) =>
+          call('defaultProblem', [column, primaryKey]) as string | undefined,
       }),
       ...(defaultSchema !== undefined && { defaultSchema }),
     },

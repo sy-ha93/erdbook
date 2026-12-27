@@ -118,17 +118,19 @@ export interface Physical {
 /** The text of FR-09. */
 function ddlText({ modelId, dialect, tables, foreignKeys }: Physical): string {
   const pieces = [header(modelId, dialect.id)];
-  const own = (table: DdlTable) =>
-    foreignKeys
-      .filter(
-        ({ table: { schema, name } }) =>
-          schema === table.schema && name === table.name,
-      )
-      .map(foreignKeyCopy);
+  const place = ({ schema, name }: { schema?: string; name: string }) =>
+    JSON.stringify([schema, name]);
+  const own = new Map<string, DdlForeignKey[]>();
+  for (const key of dialect.foreignKeysInTable ? foreignKeys : []) {
+    const at = place(key.table);
+    const list = own.get(at);
+    if (list === undefined) own.set(at, [foreignKeyCopy(key)]);
+    else list.push(foreignKeyCopy(key));
+  }
   for (const table of tables) {
     pieces.push('\n');
     for (const statement of dialect.foreignKeysInTable
-      ? dialect.createTable(table, own(table))
+      ? dialect.createTable(table, own.get(place(table)) ?? [])
       : dialect.createTable(table)) {
       pieces.push(statement, ';\n');
     }
@@ -397,7 +399,7 @@ function exportChecked(
       for (const [at, { attribute, index: i }] of columnNames.entries()) {
         const column = built[at]!;
         if (column.default === undefined) continue;
-        const problem = dialect.defaultProblem(column);
+        const problem = dialect.defaultProblem(column, keys.primaryKey);
         if (problem === undefined) continue;
         const own = field(byIndex.get(i), 'default') !== undefined;
         issues.push({

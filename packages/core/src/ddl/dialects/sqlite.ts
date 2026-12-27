@@ -93,6 +93,14 @@ function comparableType(text: string): string {
   return type === '' || type.includes('blob') ? 'blob' : 'number';
 }
 
+/** The words a default may have that are no call. */
+const WORDS = new Set(
+  (
+    'null true false current_date current_time current_timestamp and or not is isnull notnull in like glob between ' +
+    'escape collate nocase binary rtrim case when then else end distinct from'
+  ).split(' '),
+);
+
 /** The functions a default can call, and the words before a bracket that are none. */
 const FUNCTIONS = new Set(
   (
@@ -100,25 +108,58 @@ const FUNCTIONS = new Set(
     'likelihood likely lower ltrim max min nullif octet_length printf quote random randomblob replace round rtrim ' +
     'sign soundex sqlite_compileoption_get sqlite_compileoption_used sqlite_source_id sqlite_version substr substring ' +
     'total_changes trim typeof unhex unicode unistr unistr_quote unlikely upper zeroblob ' +
-    'date time datetime julianday unixepoch strftime timediff current_date current_time current_timestamp ' +
+    'date time datetime julianday unixepoch strftime timediff ' +
     'acos acosh asin asinh atan atan2 atanh ceil ceiling cos cosh degrees exp floor ln log log10 log2 mod pi pow ' +
     'power radians sin sinh sqrt tan tanh trunc ' +
     'json jsonb json_array jsonb_array json_array_length json_error_position json_extract jsonb_extract json_insert ' +
     'jsonb_insert json_object jsonb_object json_patch jsonb_patch json_pretty json_quote json_remove jsonb_remove ' +
     'json_replace jsonb_replace json_set jsonb_set json_type json_valid ' +
-    'and as between case cast else escape in is not or then when varchar decimal numeric'
+    'and or as between case cast else escape in is not or then when varchar decimal numeric'
   ).split(' '),
 );
 
-function defaultProblem({ default: value }: DdlColumn): string | undefined {
-  if (value?.kind !== 'expression') return undefined;
-  const code = value.text.replace(/'(?:[^']|'')*'/g, "''");
-  for (const [, name] of code.matchAll(/([A-Za-z_][\w$.]*)\s*\(/g)) {
-    if (!FUNCTIONS.has(asciiLower(name!))) {
+const NUMBER = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i;
+
+function defaultProblem(
+  { name: column, type, mapped, default: value }: DdlColumn,
+  primaryKey?: DdlKey,
+): string | undefined {
+  if (value === undefined) return undefined;
+  if (
+    primaryKey?.columns.length === 1 &&
+    primaryKey.columns[0] === column &&
+    asciiLower(bareType(type)) === 'integer'
+  ) {
+    return 'an INTEGER primary key numbers its rows itself, so the default is never used';
+  }
+  if (value.kind === 'string') {
+    const moment = /^(?:date|time|datetime)$/.test(mapped?.base ?? '');
+    return moment && NUMBER.test(value.value)
+      ? 'a text of digits becomes a number in the column'
+      : undefined;
+  }
+  if (value.kind !== 'expression') return undefined;
+  const code = value.text
+    .replace(/(?:\bx)?'(?:[^']|'')*'/gi, "''")
+    .replace(/\bas\s+[\w ]+(?:\(\s*\d+(?:\s*,\s*\d+)?\s*\))?(?=\s*\))/gi, '');
+  if (code.includes('::')) return 'sqlite has no ::, so the table is refused';
+  for (const [, name, call] of code.matchAll(
+    /(?<![\w.$"`[])([A-Za-z_][\w$.]*)\s*(\()?/g,
+  )) {
+    const word = asciiLower(name!);
+    if (call === undefined) {
+      if (!WORDS.has(word)) {
+        return `sqlite takes no ${name} in a default, so the table is refused`;
+      }
+    } else if (word.startsWith('current_')) {
+      return `sqlite takes no brackets after ${name}, so the table is refused`;
+    } else if (!FUNCTIONS.has(word)) {
       return `sqlite has no function ${name}, so a row that leaves the column to it is refused`;
     }
   }
-  return undefined;
+  return /\b(?:max|min)\s*\([^(),]*\)/i.test(code)
+    ? 'max and min of one value are not for a default, so a row that leaves the column to it is refused'
+    : undefined;
 }
 
 function defaultText({ default: given, mapped }: DdlColumn): string {

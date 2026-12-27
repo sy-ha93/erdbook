@@ -190,7 +190,7 @@ export interface DdlDialect {
     primaryKey: DdlKey | undefined,
   ): string | undefined;
   /** Why the server refuses the column's default, or the rows left to it: a warning. Called once the primary key has made its columns NOT NULL. */
-  defaultProblem?(column: DdlColumn): string | undefined;
+  defaultProblem?(column: DdlColumn, primaryKey?: DdlKey): string | undefined;
   /** The raw type to **write** for the column of a migrated attribute (appendix B). `identity`: it looks like it generates values and was kept. */
   foreignKeyType(text: string): { text: string; identity?: true };
   /** The form a raw type takes when the two sides of a foreign key are **compared** (appendix B). Called for the parent too. */
