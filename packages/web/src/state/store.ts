@@ -359,7 +359,10 @@ export interface AppState extends AppActions {
   setLeftPanelOpen(open: boolean): void;
   /** Turns the left panel, opening it; the dictionary turns the right one to the checks (F13). */
   setLeftTab(tab: LeftTab): void;
-  /** Shows a kind of the dictionary, and an item of it over the canvas. */
+  /**
+   * Shows a kind of the dictionary, and an item of it over the canvas (`null`
+   * puts it away). A closed left panel stays closed: the item needs no list.
+   */
   openDictionary(kind: DictionaryKind, item: DictionaryView['item']): void;
   setNames(names: Names): void;
   setLevel(level: Level): void;
@@ -789,7 +792,6 @@ export function createAppStore(deps: AppStoreDeps): AppStore {
       openDictionary(kind, item) {
         set({
           leftTab: 'dictionary',
-          leftPanelOpen: true,
           dictionary: { kind, item },
           // As `setLeftTab`: the check is what the dictionary is worked with.
           ...(get().leftTab === 'dictionary' ? {} : { rightTab: 'issues' }),

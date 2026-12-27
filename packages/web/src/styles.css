@@ -500,8 +500,7 @@ button {
   flex: none;
   flex-direction: column;
   gap: 4px;
-  padding: 4px;
-  overflow-y: auto;
+  padding-top: 4px;
   border-right: 1px solid var(--border);
   background: var(--white);
   box-sizing: border-box;
@@ -671,7 +670,6 @@ button {
 /* The closed panel: a strip with the button that opens it. */
 .left-panel[data-open='false'] {
   align-items: center;
-  padding: 4px 0;
 }
 
 .right-panel[data-open='false'] {
@@ -2714,6 +2712,18 @@ textarea.input {
   padding-left: 24px;
 }
 
+/* The left panel scrolls under its tabs, so its close button stays in sight. */
+.left-panel-content {
+  flex: 1;
+  min-height: 0;
+  padding: 0 4px 4px;
+  overflow-y: auto;
+}
+
+.left-panel-content > * {
+  flex: none;
+}
+
 /* The dictionary (F13): the left panel's tabs and list. */
 .left-panel-content,
 .dictionary-list {
@@ -2726,6 +2736,7 @@ textarea.input {
   display: flex;
   flex: none;
   align-items: center;
+  margin: 0 4px;
   border-bottom: 1px solid var(--border);
 }
 

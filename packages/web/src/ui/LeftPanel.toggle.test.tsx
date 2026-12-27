@@ -41,8 +41,8 @@ test('closed, the panel is a strip with the open button; the focus goes from one
   expect(document.activeElement).toBe(by('left-panel-close'));
 });
 
-test('the search (Ctrl+K, the bar’s button) opens it with the focus in the box; so does a dictionary item', async () => {
-  const { h, open } = await shell();
+test('the search (Ctrl+K, the bar’s button) opens it with the focus in the box', async () => {
+  const { open } = await shell();
   click('left-panel-close');
   act(() => void fireEvent.keyDown(window, { key: 'k', ctrlKey: true }));
   expect(open()).toBe(true);
@@ -50,9 +50,15 @@ test('the search (Ctrl+K, the bar’s button) opens it with the focus in the box
   click('left-panel-close');
   click('focus-search');
   expect(document.activeElement).toBe(by('search-input'));
+});
+
+test('a dictionary item shown, made or put away leaves it closed', async () => {
+  const { h, open } = await shell();
   click('left-panel-close');
-  change(() => h.store.getState().openDictionary('word', null));
-  expect(open()).toBe(true);
+  for (const item of [{ id: 'customer' }, { create: '' }, null]) {
+    change(() => h.store.getState().openDictionary('word', item));
+    expect(open()).toBe(false);
+  }
 });
 
 test('choosing an entity keeps it closed', async () => {
