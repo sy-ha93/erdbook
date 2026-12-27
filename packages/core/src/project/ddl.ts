@@ -39,7 +39,7 @@ export function exportDdlProject(
     }
     const ddl = exportDdl(loaded.model, dialect, loaded.positions);
     const prerequisites = ddlPrerequisites(loaded.model, dialect);
-    return prerequisites.schemas.length + prerequisites.types.length === 0
+    return prerequisites.sql === '' && prerequisites.types.length === 0
       ? { ...result, ddl }
       : { ...result, ddl, prerequisites };
   });
