@@ -15,6 +15,8 @@ export default defineConfig(
     'pnpm-lock.yaml',
     'packages/web/test-results/**',
     'packages/web/playwright-report/**',
+    'packages/desktop/release/**',
+    'packages/desktop/test-results/**',
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,

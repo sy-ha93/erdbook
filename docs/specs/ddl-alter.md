@@ -50,6 +50,7 @@ SQL Server에서 다른 것은 [`ddl-sqlserver-alter.md`](./ddl-sqlserver-alter.
 | `key-comment` | MySQL에서 인덱스의 주석만 바뀐다. 인덱스를 다시 만드는 문장을 주석으로 둔다 |
 | `not-altered` | SQL Server나 Oracle이 있는 컬럼을 그렇게 고치지 못해 그대로 두었다([SQL Server](./ddl-sqlserver-alter.md), [Oracle](./ddl-oracle-alter.md)) |
 | `needs-empty` | Oracle에서 컬럼에 값이 하나라도 있으면 거부된다 |
+| `computed-anew` | Oracle의 가상 컬럼을 새로 계산한다. 타입에 들어가지 않는 값이 있으면 읽을 때 실패한다 |
 | `table-not-moved` | Oracle은 테이블을 다른 스키마로 옮기지 못한다. 빈 테이블을 새로 만든다 |
 | `key-not-made` | 컬럼을 그대로 두어 그 컬럼의 새 키나 외래 키를 만들지 않았다 |
 | `converted` | SQL Server나 Oracle에서 종류가 다른 타입이 된다. 오류 없이 달라지는 값도, 실패하는 값도 있다 |

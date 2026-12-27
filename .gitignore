@@ -13,3 +13,7 @@ docs/.yyy-workflow-state.json
 # Playwright 산출물 (packages/web/playwright.config.ts)
 packages/web/test-results/
 packages/web/playwright-report/
+
+# 데스크톱 시험판의 산출물 (packages/desktop)
+packages/desktop/release/
+packages/desktop/test-results/
