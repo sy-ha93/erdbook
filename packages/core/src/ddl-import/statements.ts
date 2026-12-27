@@ -246,6 +246,17 @@ export const tellsOfTable = (first?: string, second?: string): boolean =>
     : first === 'disable' &&
       ['constraint', 'primary', 'unique'].includes(second ?? '');
 
+/** What SQLite's scripts have besides. */
+const SQLITE_FIRST: ReadonlySet<string> = new Set([
+  'attach',
+  'detach',
+  'end',
+  'explain',
+  'pragma',
+  'values',
+  'with',
+]);
+
 const UNKNOWN = 'not a statement the import reads';
 
 /** The keyword of a word token (ASCII case folded), or `undefined`. */
@@ -368,6 +379,7 @@ class Classifier {
   private readonly postgresql: boolean;
   private readonly sqlserver: boolean;
   private readonly oracle: boolean;
+  private readonly sqlite: boolean;
 
   constructor(
     private readonly tokens: StatementTokens,
@@ -376,6 +388,7 @@ class Classifier {
     this.postgresql = dialect === 'postgresql';
     this.sqlserver = dialect === 'sqlserver';
     this.oracle = dialect === 'oracle';
+    this.sqlite = dialect === 'sqlite';
   }
 
   private word(index: number): string | undefined {
@@ -430,7 +443,8 @@ class Classifier {
     if (
       SILENT_FIRST.has(word) ||
       (this.sqlserver && SQLSERVER_FIRST.has(word)) ||
-      (this.oracle && ORACLE_FIRST.has(word))
+      (this.oracle && ORACLE_FIRST.has(word)) ||
+      (this.sqlite && SQLITE_FIRST.has(word))
     ) {
       return { type: 'ignored' };
     }
@@ -568,7 +582,10 @@ class Classifier {
     let name = i + 1;
     const after = this.tokens.at(i + 1);
     if (
-      (next === 'materialized' || next === 'foreign' || next === 'recursive') &&
+      (next === 'materialized' ||
+        next === 'foreign' ||
+        next === 'recursive' ||
+        (this.sqlite && next === 'virtual')) &&
       after?.kind === 'word'
     ) {
       label += ` ${asciiUpper(after.text)}`;
@@ -605,6 +622,10 @@ class Classifier {
     const qualified = this.qualifiedName(this.skipIfNotExists(at));
     if (!qualified) return this.read('create-table');
     const { name, next } = qualified;
+    // SQLite's own tables, which `.schema` lists too.
+    if (this.sqlite && /^sqlite_/i.test(name.table)) {
+      return { type: 'ignored' };
+    }
     const after = this.tokens.at(next);
     if (isSymbol(after, '(')) {
       const all = this.tokens.all();
@@ -641,7 +662,12 @@ class Classifier {
           }
         }
       }
-      if (!this.postgresql && !this.oracle && this.word(next + 1) === 'like') {
+      if (
+        !this.postgresql &&
+        !this.oracle &&
+        !this.sqlite &&
+        this.word(next + 1) === 'like'
+      ) {
         return unsupported('CREATE TABLE … LIKE', name);
       }
       return this.read('create-table');
@@ -767,7 +793,7 @@ class Classifier {
       parts.length === 1
         ? { table }
         : { schema: parts[parts.length - 2]!, table };
-    if (this.sqlserver && isDefaultSchema(name.schema)) delete name.schema;
+    if (isDefaultSchema(name.schema, this.dialect)) delete name.schema;
     return { name, next: k };
   }
 

@@ -21,7 +21,7 @@
    - 가져오기: erwin XML, ERDCloud·DA#·eXERD, Prisma, Mermaid
    - 내보내기: ORM 스키마, JSON Schema, Flyway·Liquibase
    - 모델링: IDEF1X 표기, 화면에서 서브타입 만들기와 물리 변환, N항 관계, 끄고 켜는 린트 규칙
-   - DBMS: Oracle의 가져오기와 `ALTER` 초안, SQLite(SQL Server는 DBML만 남았다)
+   - DBMS: SQLite의 `ALTER` 초안(SQL Server와 Oracle은 DBML만 남았다)
    - DB 읽기: 조회문을 사용자가 DB에서 실행하고 그 결과를 붙여 넣어 가져오기(기획 3.4)
    - AI: 정의 초안·정규화 검토 같은 전용 기능
    - Git: GitLab용 PR 보고서 틀(명령은 지금도 된다)
@@ -103,10 +103,18 @@
   - GitHub 저장소가 `sy-ha93/erdbook`이 됐다. 옛 주소는 새 주소로 넘어가지만, PR 보고서의 워크플로는 새 이름으로 고쳐야 한다.
 - **확인할 것**: 없다.
 
-### SQLite 내보내기 (12-27)
+### SQLite 가져오기 (12-28)
 
 - **알아야 할 것**
-  - DDL, 엑셀 정의서, Mermaid에서 SQLite를 고를 수 있다. 가져오기와 `ALTER` 초안은 아직이다.
+  - `sqlite3 <파일> .schema`의 결과를 "DDL·DBML에서 만들기"나 "DB와 합치기"에 넣는다. DB 파일은 읽지 않는다.
+  - 줄 끝에 적은 `-- 주석`이 논리명이 된다. 60자를 넘으면 DB 주석 칸에 들어간다.
+  - 타입이 없는 컬럼은 `blob`이 되고 알린다.
+- **확인할 것**: 쓰는 앱의 SQLite 스키마를 가져와 본다.
+
+### SQLite 내보내기 (12-27, PR #57)
+
+- **알아야 할 것**
+  - DDL, 엑셀 정의서, Mermaid에서 SQLite를 고를 수 있다. `ALTER` 초안은 아직이다.
   - 외래 키는 연결할 때마다 `PRAGMA foreign_keys = ON`을 실행해야 검사된다.
   - `varchar(20)`이라고 써도 SQLite는 길이를 검사하지 않는다.
   - 주석은 `CREATE TABLE` 안의 `--` 줄로 쓴다. DB에도 남는다.

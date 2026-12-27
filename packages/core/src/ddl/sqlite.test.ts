@@ -144,7 +144,7 @@ describe('SQLite 내보내기', () => {
   "a" integer, -- 하나; 둘
   "b" integer -- it's
   --
-  -- -- two
+  --   -- two
 )`);
     expect(second).toContain('( -- of the index\n  "a", "b"\n)');
   });

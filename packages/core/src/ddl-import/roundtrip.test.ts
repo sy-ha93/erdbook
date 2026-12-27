@@ -17,7 +17,7 @@ import { importDdl } from './import.js';
 import type { DdlImport, DdlImportDialect, DdlImportOptions } from './types.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle' | 'sqlite'>;
 
 /**
  * AC-02 (FR-11): import → export → import gives the same files and the

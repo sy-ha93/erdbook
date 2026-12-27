@@ -59,7 +59,7 @@ const EXPORT_USAGE =
   'Usage: erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle|sqlite>';
 /** The usage of `import ddl` (F07 FR-13). */
 const IMPORT_USAGE =
-  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle> --out <dir> [--no-subject-areas]';
+  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle|sqlite> --out <dir> [--no-subject-areas]';
 /** The usage of `diff` (F14). */
 const DIFF_USAGE = 'Usage: erdbook diff <a> [<b>]';
 const withoutUsage = (line: string) => line.slice('Usage: '.length);
@@ -344,12 +344,7 @@ async function importDdlMain(
     return 2;
   }
   const { file, dialect, dir, subjectAreas } = parsed;
-  if (
-    dialect !== 'mysql' &&
-    dialect !== 'postgresql' &&
-    dialect !== 'sqlserver' &&
-    dialect !== 'oracle'
-  ) {
+  if (!isDialect(dialect)) {
     err(`Unknown dialect: ${dialect}. ${IMPORT_USAGE}`);
     return 2;
   }

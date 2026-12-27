@@ -12,6 +12,7 @@ import {
   type Reading,
   unexpected,
   Unparsed,
+  unstorable,
 } from './cursor.js';
 import { quote } from './issues.js';
 import { identityOptions } from './identity.js';
@@ -37,6 +38,8 @@ export interface KeyElement {
   prefix: boolean;
   /** `DESC`, `NULLS`, `COLLATE`, `an operator class`, in order. */
   options: string[];
+  /** SQLite's `AUTOINCREMENT`. */
+  counts?: Token;
 }
 
 /** A key as written: a constraint, a MySQL index, a column clause or `CREATE INDEX`. */
@@ -136,6 +139,7 @@ const ATTRIBUTE_WORDS = {
     'virtual',
     'visible',
   ]),
+  sqlite: new Set(['as', 'collate', 'generated', 'stored', 'virtual']),
 };
 
 const COMMON_STOPS = [
@@ -185,6 +189,7 @@ const STOP_WORDS = {
     'with',
   ]),
   oracle: new Set([...COMMON_STOPS, 'disable', 'enable']),
+  sqlite: new Set([...COMMON_STOPS, 'as', 'autoincrement', 'on']),
 };
 
 /** The words a cut default value cannot end with (FR-06). */
@@ -341,7 +346,7 @@ export function unwrapDefault(
   dialect: DdlImportDialect,
 ): readonly Token[] {
   if (dialect === 'postgresql') return value;
-  if (dialect === 'mysql' || dialect === 'oracle') {
+  if (dialect !== 'sqlserver') {
     return opens(value[0]) && matchingClose(value) === value.length - 1
       ? value.slice(1, -1)
       : value;
@@ -543,6 +548,7 @@ function keyElement(reading: Reading, tokens: readonly Token[]): KeyElement {
   if (!isName(first)) return expression;
   const named: Token[] = [first];
   const options: string[] = [];
+  let counts: Token | undefined;
   let prefix = false;
   let k = 1;
   if (
@@ -571,6 +577,9 @@ function keyElement(reading: Reading, tokens: readonly Token[]): KeyElement {
     else if (word === 'desc') {
       options.push('DESC');
       k += 1;
+    } else if (word === 'autoincrement' && reading.sqlite) {
+      counts = tokens[k];
+      k += 1;
     } else if (word === 'nulls' && tokens[k + 1]?.kind === 'word') {
       options.push('NULLS');
       k += 2;
@@ -591,6 +600,7 @@ function keyElement(reading: Reading, tokens: readonly Token[]): KeyElement {
     expression: false,
     prefix,
     options,
+    ...(counts && { counts }),
   };
 }
 
@@ -658,6 +668,11 @@ function keyTail(c: Cursor, key: KeyDef, createIndex: boolean): void {
       case 'indextype':
         // An index of Oracle Text and the like: on a CLOB, a plain one is refused.
         if (c.reading.oracle) key.fulltext = 'domain';
+        break;
+      case 'on':
+        if (c.reading.sqlite && c.take('conflict')) {
+          key.options.push(`ON CONFLICT ${asciiUpper(c.next().text)}`);
+        }
         break;
       case 'where':
         if (createIndex) {
@@ -813,14 +828,14 @@ const constraintIgnored = (first: Token, what: string): Note => ({
 function clauseWord(c: Cursor): string | undefined {
   const word = c.word();
   const pg = c.reading.postgresql;
-  const { sqlserver, oracle } = c.reading;
+  const { sqlserver, oracle, sqlite } = c.reading;
   if (oracle && word !== undefined && STATES.has(word)) return word;
   switch (word) {
     case 'not': {
       const next = c.word(1);
       return next === 'null' ||
         next === 'enforced' ||
-        ((pg || oracle) && next === 'deferrable')
+        ((pg || oracle || sqlite) && next === 'deferrable')
         ? word
         : undefined;
     }
@@ -836,13 +851,17 @@ function clauseWord(c: Cursor): string | undefined {
     case 'comment':
     case 'key':
       return c.reading.mysql ? word : undefined;
+    case 'autoincrement':
+      return sqlite ? word : undefined;
+    case 'on':
+      if (sqlite) return c.word(1) === 'conflict' ? word : undefined;
+      return sqlserver ? word : undefined;
     case 'foreign':
     case 'index':
-    case 'on':
       return sqlserver ? word : undefined;
     case 'deferrable':
     case 'initially':
-      return pg || oracle ? word : undefined;
+      return pg || oracle || sqlite ? word : undefined;
     case 'nulls':
     case 'include':
       return pg ? word : undefined;
@@ -1071,6 +1090,8 @@ export function columnDefinition(c: Cursor): ColumnDef {
       case 'primary':
       case 'key': {
         if (clause === 'primary') c.expect('key');
+        const down =
+          reading.sqlite && keyword(c.take('asc', 'desc')) === 'desc';
         const key: KeyDef = {
           kind: 'primary',
           first: token,
@@ -1078,6 +1099,7 @@ export function columnDefinition(c: Cursor): ColumnDef {
           options: [],
           where: false,
         };
+        if (down) key.options.push('DESC');
         if (!reading.mysql && pending !== undefined) key.name = pending;
         clustering(c, key);
         // With no comma before it, a key of the table.
@@ -1115,7 +1137,8 @@ export function columnDefinition(c: Cursor): ColumnDef {
           !(
             NAMED_CLAUSES.has(next) ||
             (next === 'not' && c.word(1) === 'null') ||
-            (reading.sqlserver && (next === 'default' || next === 'foreign'))
+            (reading.sqlserver && (next === 'default' || next === 'foreign')) ||
+            (reading.sqlite && next === 'default')
           )
         ) {
           const following = c.peek();
@@ -1164,7 +1187,21 @@ export function columnDefinition(c: Cursor): ColumnDef {
         column.keys.push(key);
         break;
       }
+      case 'autoincrement':
+        column.typeTokens.push(token);
+        break;
       case 'on':
+        if (reading.sqlite) {
+          c.i += 1;
+          const what = `ON CONFLICT ${asciiUpper(c.next().text)}`;
+          column.notes.push({
+            code: 'option-ignored',
+            at: token.start,
+            message: (table, col) =>
+              `column ${quote(table)}.${quote(col!)}: ${what} is not imported`,
+          });
+          break;
+        }
         // The file group or partition scheme of the key before.
         c.name();
         if (isSymbol(c.peek(), '(')) c.group();
@@ -1226,6 +1263,16 @@ export function columnDefinition(c: Cursor): ColumnDef {
     }
   }
   if (saysNull) column.saysNull = true;
+  if (reading.sqlite && column.typeTokens.length === 0) {
+    const { start, end } = name.token;
+    column.typeTokens.push({ kind: 'word', start, end, text: 'blob' });
+    column.notes.push({
+      code: 'option-ignored',
+      at: start,
+      message: (table, col) =>
+        `column ${quote(table)}.${quote(col!)}: it has no type; imported as blob, which keeps every value as it is too`,
+    });
+  }
   if (reading.sqlserver) {
     plainTypeName(column);
     const type = keyword(column.typeTokens[0]);
@@ -1389,6 +1436,10 @@ export function tableOptions(c: Cursor, notes: Note[]): string | undefined {
     } else if (word === 'inherits' && c.reading.postgresql && !inherits) {
       inherits = true;
       notes.push(optionNote(token, 'INHERITS'));
+    } else if (c.reading.sqlite && (word === 'without' || word === 'strict')) {
+      notes.push(
+        optionNote(token, word === 'strict' ? 'STRICT' : 'WITHOUT ROWID'),
+      );
     } else if (word === 'partition' && !partition) {
       partition = true;
       notes.push(optionNote(token, 'PARTITION BY'));
@@ -1396,6 +1447,14 @@ export function tableOptions(c: Cursor, notes: Note[]): string | undefined {
   }
   return comment;
 }
+
+/** SQLite: the comment after `token`, when a model can hold it. */
+export const storable = (token: Token | undefined): string | undefined =>
+  token?.comment === undefined ||
+  token.comment.trim() === '' ||
+  unstorable(token.comment)
+    ? undefined
+    : token.comment;
 
 export const optionNote = (token: Token, option: string): Note => ({
   code: 'option-ignored',
@@ -1428,6 +1487,7 @@ export function createIndex(c: Cursor): { table: QualifiedRef; key: KeyDef } {
     c.i += 3;
   // Oracle's index is of a schema of its own, nearly always the table's.
   if (oracle) key.name = c.qualified().table;
+  else if (c.reading.sqlite) key.name = c.qualified().table;
   else if (c.word() !== 'on' && !(mysql && c.word() === 'using'))
     key.name = c.name().value;
   if (mysql && c.take('using')) method(c, key.options);
@@ -1436,6 +1496,8 @@ export function createIndex(c: Cursor): { table: QualifiedRef; key: KeyDef } {
   if (oracle && c.word() === 'cluster') throw unexpected(c.peek()!);
   const table = c.qualified();
   if (c.take('using')) method(c, key.options);
+  const said = c.reading.sqlite ? storable(c.peek()) : undefined;
+  if (said !== undefined) key.comment = said;
   key.elements = keyElements(c);
   keyTail(c, key, true);
   return { table, key };

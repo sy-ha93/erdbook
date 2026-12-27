@@ -158,6 +158,7 @@ export class Catalog {
       postgresql: (name: string) => name,
       sqlserver: (name: string) => ddlDialects.sqlserver.nameKey(name),
       oracle: (name: string) => name,
+      sqlite: asciiLower,
     }[dialect];
     /** SQL Server's folding is slow, and a description looks through its table's keys. */
     const known = new Map<string, string>();

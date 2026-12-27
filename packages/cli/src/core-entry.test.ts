@@ -329,7 +329,7 @@ describe('명령 직렬화: 공개 이름', () => {
         message: 'statement: not a statement the import reads',
       },
     ]);
-    expect(() => importDdl('', 'sqlite' as DdlImportDialect)).toThrow(
+    expect(() => importDdl('', 'db2' as DdlImportDialect)).toThrow(
       new TypeError('Cannot import: unknown dialect'),
     );
     expect(typeof slugify).toBe('function');

@@ -192,6 +192,10 @@ export function defaultOf(
       return expressionOf(value);
     }
   }
+  // A text there stays a text, where the export writes the bytes of one.
+  if (dialect === 'sqlite' && base === 'binary' && first.kind === 'string') {
+    return expressionOf(value);
+  }
   const number = numberText(value);
   if (number !== undefined) {
     return readNumber(number, base, dialect) ?? expressionOf(value);

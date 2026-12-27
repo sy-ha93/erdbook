@@ -1,7 +1,8 @@
 import type { Model } from '../model/types.js';
 
 /** The dialects `importDdl` reads (FR-01). */
-export type DdlImportDialect = 'mysql' | 'postgresql' | 'sqlserver' | 'oracle';
+export type DdlImportDialect =
+  'mysql' | 'postgresql' | 'sqlserver' | 'oracle' | 'sqlite';
 
 /** The options of `importDdl` (FR-01). */
 export interface DdlImportOptions {

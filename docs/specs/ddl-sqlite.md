@@ -1,6 +1,6 @@
 # SQLite
 
-SQLite를 다섯 번째 DBMS로 더한다. 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나누고, 지금은 내보내기까지다. 공통 규칙은 [`ddl-export.md`](./ddl-export.md)이고 여기에는 다른 것만 적는다. 코드는 `packages/core/src/ddl/dialects/sqlite.ts`다.
+SQLite를 다섯 번째 DBMS로 더한다. 내보내기 → 가져오기 → `ALTER` 초안의 차례로 나누고, 지금은 가져오기까지다. 공통 규칙은 [`ddl-export.md`](./ddl-export.md)이고 여기에는 다른 것만 적는다. 코드는 `packages/core/src/ddl/dialects/sqlite.ts`다.
 
 ## 1. 되는 것과 아직인 것
 
@@ -8,7 +8,8 @@ SQLite를 다섯 번째 DBMS로 더한다. 내보내기 → 가져오기 → `AL
 | --- | --- |
 | DDL 내보내기(화면, `erdbook export ddl`, MCP `generate_ddl`) | 된다 |
 | 엑셀 정의서, Mermaid의 물리 타입, 새 모델의 DBMS, 캔버스의 물리 타입 | 된다 |
-| DDL 가져오기, DB와 합치기, `ALTER` 초안, DBML | 아직이다. 고를 수 없다 |
+| DDL 가져오기, DB와 합치기 | 된다([규칙](./ddl-sqlite-import.md)) |
+| `ALTER` 초안, DBML | 아직이다. 고를 수 없다 |
 
 ## 2. 규칙
 
@@ -31,7 +32,7 @@ SQLite를 다섯 번째 DBMS로 더한다. 내보내기 → 가져오기 → `AL
 
 - **자동 증가**: `integer` 기본 키 하나면 적지 않아도 번호가 생긴다. 지운 번호를 다시 쓰지 않으려면 `physical.types.sqlite`에 `integer autoincrement`라고 적는다. 기본 키 줄에 `AUTOINCREMENT`로 쓴다. 다른 타입이나 컬럼이 여럿인 키면 `unsupported-type` 오류다. FK 컬럼에서는 뗀다. 화면의 타입 칸에도 그대로 적을 수 있다.
 - **기본값**: 식은 괄호로 싼다. SQLite가 받지 않는 식은 `default-refused` 경고를 낸다: 없는 함수(`now()`. 행을 넣을 때 실패한다. `CURRENT_TIMESTAMP`를 쓴다), `CURRENT_TIMESTAMP(3)`, `SYSDATE`나 컬럼 이름 같은 낱말, `::`(테이블을 만들 때 실패한다). `integer` 기본 키 하나의 기본값도 쓰이지 않으므로 알린다.
-- **주석**: 주석을 다는 문장이 없다. `CREATE TABLE`과 `CREATE INDEX` 안에 `-- 주석`으로 쓴다. 이 글은 DB의 `sqlite_schema`에 남는다. 여러 줄이면 다음 줄에 `--`를 이어 쓴다.
+- **주석**: 주석을 다는 문장이 없다. `CREATE TABLE`과 `CREATE INDEX` 안에 `-- 주석`으로 쓴다. 이 글은 DB의 `sqlite_schema`에 남는다. 여러 줄이면 다음 줄에 `--`와 칸 셋을 두고 이어 쓴다. 가져올 때 이어진 줄임을 안다.
 - **참조 동작**: 다섯 가지가 모두 된다.
 
 ## 3. 결정

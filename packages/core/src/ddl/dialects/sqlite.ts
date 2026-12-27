@@ -178,13 +178,13 @@ function defaultText({ default: given, mapped }: DdlColumn): string {
   }
 }
 
-/** A comment to the end of its line; more lines of it stand alone below. SQLite keeps them in the table's text. */
+/** A comment to the end of its line; more lines of it stand alone below, three spaces in, which tells the import they go on. SQLite keeps them in the table's text. */
 const comment = (text: string | undefined): string =>
   text === undefined || text === ''
     ? ''
     : ` ${text
         .split(/\r\n|\r|\n/)
-        .map((line) => `-- ${line}`.trimEnd())
+        .map((line, at) => `--${at === 0 ? ' ' : '   '}${line}`.trimEnd())
         .join('\n  ')}`;
 
 const columnLine = (column: DdlColumn): string =>

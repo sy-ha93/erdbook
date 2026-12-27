@@ -25,7 +25,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { main } from './main.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle' | 'sqlite'>;
 
 const PACKAGE_DIR = fileURLToPath(new URL('../', import.meta.url));
 const REPO_DIR = fileURLToPath(new URL('../../../', import.meta.url));
@@ -34,9 +34,9 @@ const GOLDEN_DIR = join(REPO_DIR, 'packages/core/src/ddl/golden');
 
 // FR-13's lines, as the spec writes them.
 const IMPORT_USAGE =
-  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle> --out <dir> [--no-subject-areas]';
+  'Usage: erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle|sqlite> --out <dir> [--no-subject-areas]';
 const COMMANDS_USAGE =
-  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle|sqlite> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver|oracle|sqlite>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver|oracle|sqlite>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle> | erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
+  'Usage: erdbook <validate|check-naming> <dir> | erdbook export ddl <dir> --dialect <mysql|postgresql|sqlserver|oracle|sqlite> | erdbook export dbml <dir> [--dialect <mysql|postgresql>] | erdbook export mermaid <dir> [--names <logical|physical>] [--dialect <mysql|postgresql|sqlserver|oracle|sqlite>] | erdbook export docs <dir> --out <file.xlsx> [--template <file.xlsx>] [--dialect <mysql|postgresql|sqlserver|oracle|sqlite>] | erdbook export template --out <file.xlsx> | erdbook export alter <a> [<b>] --dialect <mysql|postgresql|sqlserver|oracle> | erdbook import ddl <file> --dialect <mysql|postgresql|sqlserver|oracle|sqlite> --out <dir> [--no-subject-areas] | erdbook import dbml <file> --out <dir> [--dialect <mysql|postgresql>] [--no-subject-areas] | erdbook diff <a> [<b>] | erdbook report <a> [<b>] [--dialect <mysql|postgresql|sqlserver|oracle>] | erdbook merge [<dir>] [--take <what>=<ours|theirs>]... [--ours|--theirs] [--base <version>] [--overwrite]';
 const NO_TABLES =
   'no table was imported: the input has no CREATE TABLE statement the import could read [no-tables]';
 const NOT_READ =
@@ -518,7 +518,7 @@ describe('import ddl', () => {
       },
     );
 
-    test.each(['sqlite', 'toString', 'MySQL', '-x'])(
+    test.each(['db2', 'toString', 'MySQL', '-x'])(
       '--dialect %s: Unknown dialect',
       async (name) => {
         expectExit2(
@@ -799,11 +799,11 @@ describe('import ddl', () => {
           'ddl',
           'none.sql',
           '--dialect',
-          'sqlite',
+          'db2',
           '--out',
           'd',
         ),
-        `Unknown dialect: sqlite. ${IMPORT_USAGE}`,
+        `Unknown dialect: db2. ${IMPORT_USAGE}`,
       );
     });
 

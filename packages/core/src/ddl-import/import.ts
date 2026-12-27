@@ -79,7 +79,8 @@ function settingsOf(
     dialect !== 'mysql' &&
     dialect !== 'postgresql' &&
     dialect !== 'sqlserver' &&
-    dialect !== 'oracle'
+    dialect !== 'oracle' &&
+    dialect !== 'sqlite'
   ) {
     fail('unknown dialect');
   }

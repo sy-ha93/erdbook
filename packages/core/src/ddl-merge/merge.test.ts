@@ -16,7 +16,7 @@ import { ddlMergeCommand } from './command.js';
 import { type MergeRename, planDdlMerge } from './plan.js';
 
 /** The dialects these cases are written in; SQL Server has its own. */
-type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle'>;
+type Two = Exclude<DdlImportDialect, 'sqlserver' | 'oracle' | 'sqlite'>;
 
 /** `docs/specs/ddl-merge.md`. */
 

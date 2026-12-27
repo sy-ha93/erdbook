@@ -9,6 +9,7 @@ import {
   type KeyDef,
   type Note,
   optionNote,
+  storable,
   tableConstraint,
   tableOptions,
 } from './column.js';
@@ -29,6 +30,7 @@ import {
 import { asciiLower } from '../ddl/dialects/raw-type.js';
 import { quote } from './issues.js';
 import type { Token } from './lexer.js';
+import { tidySqlite } from './sqlite.js';
 import { asciiUpper, tellsOfTable, type ReadKind } from './statements.js';
 import type { DdlImportDialect } from './types.js';
 
@@ -107,9 +109,10 @@ export const STATEMENT_LABELS: Readonly<Record<ReadKind, string>> = {
  */
 export function parseStatement(
   read: ReadKind,
-  tokens: readonly Token[],
+  given: readonly Token[],
   dialect: DdlImportDialect,
 ): ParsedStatement | Unparsed {
+  const tokens = dialect === 'sqlite' ? tidySqlite(given) : given;
   const reading = new Reading(tokens, dialect);
   const c = reading.cursor(0, tokens.length);
   let parsed: ParsedStatement | undefined;
@@ -223,13 +226,42 @@ function createTable(c: Cursor): CreateTable {
     ) {
       continue;
     }
-    statement.elements.push(definitions(inner));
+    const element = definitions(inner);
+    statement.elements.push(element);
+    if (!reading.sqlite) continue;
+    const said =
+      (isSymbol(part.after, ',') ? storable(part.after) : undefined) ??
+      storable(reading.tokens[part.to - 1]);
+    const of = element.column ?? element.keys[0];
+    if (said !== undefined && of !== undefined) of.comment = said;
   }
+  if (reading.sqlite) countingColumns(statement);
   if (close < 0) throw c.missing();
   c.i = close + 1;
   const comment = tableOptions(c, statement.notes);
   if (comment !== undefined) statement.comment = comment;
+  if (reading.sqlite) {
+    const said =
+      storable(reading.tokens[open - 1]) ?? storable(reading.tokens[open - 2]);
+    if (said !== undefined) statement.comment = said;
+  }
   return statement;
+}
+
+/** SQLite: `PRIMARY KEY (id AUTOINCREMENT)` says it of the column. */
+function countingColumns({ elements }: CreateTable): void {
+  for (const { keys } of elements) {
+    for (const { counts, name } of keys.flatMap((key) => key.elements)) {
+      if (counts === undefined || name === undefined) continue;
+      elements
+        .find(
+          ({ column }) =>
+            column !== undefined &&
+            asciiLower(column.name.value) === asciiLower(name.value),
+        )
+        ?.column!.typeTokens.push(counts);
+    }
+  }
 }
 
 /** The words after which a second word joins the label of `unsupported-alter` (FR-10). */
@@ -548,7 +580,7 @@ function extendedProperty(c: Cursor): ParsedStatement {
   }
   const target: QualifiedRef = {
     ...(schema !== undefined &&
-      !isDefaultSchema(schema.value) && { schema: schema.value }),
+      !isDefaultSchema(schema.value, 'sqlserver') && { schema: schema.value }),
     table: table.value,
     first: table.token,
   };
