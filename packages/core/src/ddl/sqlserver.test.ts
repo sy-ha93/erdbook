@@ -129,7 +129,7 @@ describe('SQL Server 내보내기', () => {
           {
             keys: [
               { id: 'ak', kind: 'alternate', attributes: ['c', 'd'] },
-              ...primaryKey('c', 'd'),
+              ...primaryKey('c', 'd')!,
             ],
           },
         ),
