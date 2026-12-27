@@ -110,12 +110,18 @@ export interface TabViewports {
   ): ViewportPlan;
   /** Keeps `viewport` as tab `key`'s. */
   save(key: string, viewport: Viewport): void;
+  /**
+   * "ERD만 보기" keeps viewports of its own, forgotten when it is turned on
+   * again: what was seen before it is there after it, whatever was done in it.
+   */
+  setAlone(alone: boolean): void;
   /** Tab `key`'s kept viewport, if any. */
   saved(key: string): Viewport | undefined;
 }
 
 export function createTabViewports(): TabViewports {
-  const kept = new Map<string, Viewport>();
+  const usual = new Map<string, Viewport>();
+  let kept = usual;
   let taken: { focus: Focus; key: string; kept: boolean } | null = null;
   return {
     plan(key, entering, focus, boxOf) {
@@ -136,6 +142,10 @@ export function createTabViewports(): TabViewports {
     save(key, viewport) {
       kept.set(key, { ...viewport });
       if (taken?.key === key) taken.kept = true;
+    },
+    setAlone(alone) {
+      if (alone === (kept !== usual)) return;
+      kept = alone ? new Map<string, Viewport>() : usual;
     },
     saved: (key) => kept.get(key),
   };

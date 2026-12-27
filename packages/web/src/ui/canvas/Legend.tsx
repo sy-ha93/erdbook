@@ -54,7 +54,7 @@ export function Legend() {
             기본 키<span className="legend-key">FK</span>
             외래 키<span className="legend-key pk">PF</span>둘 다
           </li>
-          <SaveDisplay />
+          <SaveDisplay as="li" near="legend-toggle" />
         </ul>
       )}
     </Panel>
@@ -62,7 +62,14 @@ export function Legend() {
 }
 
 /** Offers to make the open tab's names and level the ones its file gives everyone. */
-function SaveDisplay() {
+export function SaveDisplay({
+  as: Tag,
+  near,
+}: {
+  as: 'li' | 'div';
+  /** The test ID of what takes the focus when the button goes. */
+  near: string;
+}) {
   const shown = useApp((state) => {
     if (state.activeTab === null || !canEdit(state)) return false;
     const written = layoutDisplay(state.loaded?.model, state.activeTab);
@@ -71,7 +78,7 @@ function SaveDisplay() {
   const save = useApp((state) => state.saveDisplay);
   if (!shown) return null;
   return (
-    <li>
+    <Tag>
       이 보기는 이 브라우저에만 있습니다
       <button
         type="button"
@@ -83,13 +90,13 @@ function SaveDisplay() {
             // This button goes with the difference: the focus stays near.
             if (document.activeElement === document.body)
               document
-                .querySelector<HTMLElement>('[data-testid="legend-toggle"]')
+                .querySelector<HTMLElement>(`[data-testid="${near}"]`)
                 ?.focus();
           })
         }
       >
         기본으로 저장
       </button>
-    </li>
+    </Tag>
   );
 }

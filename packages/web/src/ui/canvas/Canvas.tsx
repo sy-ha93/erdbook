@@ -38,6 +38,7 @@ import { comparisonOf, shownModel } from '../../view/compare';
 import { lineEnds, neighbors } from '../../view/focus';
 import { boxAt, LINE_REACH, lineAt } from '../../view/hit';
 import { buildView, type CanvasView } from '../../view/view';
+import { canvasAlone } from '../canvas-only';
 import { canEdit } from '../right/editable';
 import { relate } from '../relate';
 import { useApp, useAppStore } from '../store-context';
@@ -162,6 +163,9 @@ function Flow({
   const editable = useApp(canEdit);
   const setZoom = useApp((state) => state.setZoom);
   const tier = useTier();
+  const legendShown = useApp((state) => state.legendShown);
+  const minimapShown = useApp((state) => state.minimapShown);
+  const alone = useApp(canvasAlone);
   const rf = useReactFlow<CanvasNode>();
   const initialized = useNodesInitialized();
   const frame = useRef<HTMLDivElement>(null);
@@ -316,6 +320,9 @@ function Flow({
     [view],
   );
 
+  // Before a viewport is asked for or kept.
+  useEffect(() => viewports.setAlone(alone), [viewports, alone]);
+
   // Entering the tab: center a reveal, else the kept viewport, else open it
   // (FR-14); later, a reveal of an entity of this tab.
   useEffect(() => {
@@ -329,6 +336,37 @@ function Flow({
     fitsSeen.current = fitRequest;
     apply({ kind: 'fit' });
   }, [apply, fitRequest]);
+
+  // "ERD만 보기" opens the drawing anew in the room it gets, and ending it
+  // goes back to where the tab was. React Flow learns the new size in the
+  // first frame; the move is made in the second, unless it is turned again.
+  const applyNow = useRef(apply);
+  useEffect(() => {
+    applyNow.current = apply;
+  });
+  const wasAlone = useRef(alone);
+  useEffect(() => {
+    if (wasAlone.current === alone) return;
+    wasAlone.current = alone;
+    const end = begin();
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        const viewport = viewports.saved(tabKey);
+        applyNow.current(
+          viewport === undefined
+            ? { kind: 'open' }
+            : { kind: 'restore', viewport },
+        );
+        end();
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+      end();
+    };
+  }, [alone, begin, viewports, tabKey]);
 
   // The first screen is drawn two frames after the nodes are known (P-02);
   // again after each read of the model, which may be the one marked loaded.
@@ -520,20 +558,23 @@ function Flow({
             onZoomIn={() => zoomBy(rf.zoomIn)}
             onZoomOut={() => zoomBy(rf.zoomOut)}
           />
-          <Legend />
+          {/* "ERD만 보기" hides it (the CSS): it stays folded as it was. */}
+          {legendShown && <Legend />}
           {/* React Flow sets the minimap's own data-testid; ours is around it. */}
-          <div className="minimap-place" data-testid="minimap">
-            <MiniMap
-              pannable
-              position="bottom-right"
-              ariaLabel="미니맵"
-              nodeColor={(node) =>
-                node.type === 'subtype'
-                  ? 'transparent'
-                  : 'var(--erd-ghost-line)'
-              }
-            />
-          </div>
+          {minimapShown && !alone && (
+            <div className="minimap-place" data-testid="minimap">
+              <MiniMap
+                pannable
+                position="bottom-right"
+                ariaLabel="미니맵"
+                nodeColor={(node) =>
+                  node.type === 'subtype'
+                    ? 'transparent'
+                    : 'var(--erd-ghost-line)'
+                }
+              />
+            </div>
+          )}
         </ReactFlow>
       </ConnectContext>
     </div>

@@ -195,3 +195,20 @@ describe('캔버스의 일', () => {
     expect(activity.busy()).toBe(false);
   });
 });
+
+test('ERD만 보기 keeps its own viewports, and the ones before it are there after it', () => {
+  const viewports = createTabViewports();
+  const before = { x: 1, y: 2, zoom: 1 };
+  viewports.save('a', before);
+  viewports.setAlone(true);
+  expect(viewports.saved('a')).toBeUndefined();
+  viewports.save('a', { x: 9, y: 9, zoom: 2 });
+  viewports.save('b', { x: 9, y: 9, zoom: 2 });
+  viewports.setAlone(true);
+  expect(viewports.saved('b')).toBeDefined();
+  viewports.setAlone(false);
+  expect(viewports.saved('a')).toEqual(before);
+  expect(viewports.saved('b')).toBeUndefined();
+  viewports.setAlone(true);
+  expect(viewports.saved('a')).toBeUndefined();
+});

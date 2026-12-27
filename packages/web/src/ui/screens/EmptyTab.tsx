@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import { tabMembers } from '../../view/filter';
+import { canvasAlone } from '../canvas-only';
 import { useApp } from '../store-context';
 
 /**
@@ -12,6 +14,8 @@ export function EmptyTab() {
   const names = useApp((state) => state.names);
   const filter = useApp((state) => state.schemaFilter);
   const setSchemaFilter = useApp((state) => state.setSchemaFilter);
+  const alone = useApp(canvasAlone);
+  const setCanvasOnly = useApp((state) => state.setCanvasOnly);
   const shown = useMemo(() => {
     if (model === undefined || tab === null) return undefined;
     const boxes = (by: typeof filter) =>
@@ -32,6 +36,25 @@ export function EmptyTab() {
             onClick={() => setSchemaFilter(undefined)}
           >
             필터 풀기
+          </button>
+        )}
+        {/* This covers the canvas's own button. */}
+        {alone && (
+          <button
+            type="button"
+            className="button"
+            data-testid="canvas-only-end"
+            onClick={() => {
+              flushSync(() => setCanvasOnly(false));
+              // This button is gone: the focus goes to the tab it is about.
+              document
+                .querySelector<HTMLElement>(
+                  '[data-testid="tab-bar"] [aria-selected="true"]',
+                )
+                ?.focus();
+            }}
+          >
+            메뉴 다시 보기
           </button>
         )}
       </div>

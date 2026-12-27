@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CanvasBridgeContext, createCanvasBridge } from './canvas/bridge';
 import { Canvas } from './canvas/Canvas';
+import { canvasAlone, useCanvasOnlyKey } from './canvas-only';
 import { ConflictDialog } from './dialogs/Conflict';
 import { StoppedMergeDialog } from './dialogs/StoppedMerge';
 import { UnsavedDialog } from './dialogs/Unsaved';
@@ -19,8 +20,14 @@ import { TopBar } from './TopBar';
 
 /** The four regions of an opened folder (FR-10, Design System). */
 export function Shell() {
+  const alone = useApp(canvasAlone);
+  useCanvasOnlyKey();
   return (
-    <div className="app-shell" data-testid="app-shell">
+    <div
+      className="app-shell"
+      data-testid="app-shell"
+      data-canvas-only={alone ? '' : undefined}
+    >
       <TopBar />
       <Notices />
       <div className="shell-body">
