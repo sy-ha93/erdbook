@@ -76,7 +76,7 @@ async function postgresAll() {
 async function mysqlAll() {
   const { client, database } = my;
   const [rows] = await client.query<mysql.RowDataPacket[]>(
-    `SELECT concat_ws(' ', TABLE_NAME, INDEX_NAME, NON_UNIQUE,
+    `SELECT concat_ws(' ', TABLE_NAME, INDEX_NAME, NON_UNIQUE, max(INDEX_COMMENT),
          group_concat(COLUMN_NAME ORDER BY SEQ_IN_INDEX)) AS line
        FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ?
        GROUP BY TABLE_NAME, INDEX_NAME, NON_UNIQUE

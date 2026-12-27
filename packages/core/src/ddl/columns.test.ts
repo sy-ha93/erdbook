@@ -1143,6 +1143,7 @@ describe('NULL, 기본값, 주석, 글자', () => {
       expect(ddlDialects.mysql.commentLimit).toEqual({
         table: 2048,
         column: 1024,
+        key: 1024,
       });
       expect(Object.isFrozen(ddlDialects.mysql.commentLimit)).toBe(true);
       expect(ddlDialects.postgresql.commentLimit).toBeUndefined();

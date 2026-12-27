@@ -335,6 +335,7 @@ export const FIELD_LABEL: Readonly<Record<string, string>> = {
   name: '논리명',
   'physical.name': '물리명',
   'physical.schema': '스키마',
+  'physical.comment': 'DB 주석',
   type: '타입',
   domain: '도메인',
   term: '용어',

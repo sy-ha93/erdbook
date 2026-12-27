@@ -6,6 +6,7 @@ import type {
   DdlTable,
   DdlTypeMapping,
 } from '../types.js';
+import { keysIn } from './keys-in.js';
 import { asciiLower, asWritten, trimSpaces, untouchable } from './raw-type.js';
 
 /** Appendix B: the auto increment words of PostgreSQL. */
@@ -147,8 +148,25 @@ function createTable(table: DdlTable): string[] {
       `COMMENT ON COLUMN ${name}.${quote(column.name)} IS ${literal(column.comment)}`,
     );
   }
+  const held = new Set<string>();
+  for (const key of keysIn(table)) {
+    // A UNIQUE over the columns of an earlier key is one index with it.
+    const columns = JSON.stringify(key.columns);
+    const merged = !table.indexes.includes(key) && held.has(columns);
+    held.add(columns);
+    if (key.comment === undefined || merged) continue;
+    statements.push(keyComment(table, key.name, key.comment));
+  }
   return statements;
 }
+
+/** The statement for the comment of an index, which a key has too; `''` takes it away. */
+const keyComment = (
+  { schema }: { schema?: string },
+  name: string,
+  comment: string,
+): string =>
+  `COMMENT ON INDEX ${qualified(schema === undefined ? { name } : { schema, name })} IS ${comment === '' ? 'NULL' : literal(comment)}`;
 
 function addForeignKey(foreignKey: DdlForeignKey): string[] {
   const columns = foreignKey.columns.map(quote).join(', ');
@@ -194,6 +212,7 @@ export const postgresqlWords = {
   list,
   defaultText,
   columnLine,
+  keyComment,
   serials: SERIALS,
 };
 

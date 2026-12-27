@@ -46,6 +46,8 @@ export interface KeyDef {
   /** FR-07's options: `USING <METHOD>`, `INCLUDE`, `NULLS NOT DISTINCT`, `DEFERRABLE`, `INITIALLY DEFERRED`. */
   options: string[];
   where: boolean;
+  /** MySQL's `COMMENT`, or the last `COMMENT ON INDEX`. */
+  comment?: string;
   fulltext?: 'FULLTEXT' | 'SPATIAL';
 }
 
@@ -510,6 +512,12 @@ function keyTail(c: Cursor, key: KeyDef, createIndex: boolean): void {
             key.options.push(`USING ${asciiUpper(name.text)}`);
           }
         }
+        break;
+      case 'comment':
+        if (c.reading.postgresql) break;
+        c.takeSymbol('=');
+        key.comment = commentValue(c);
+        if (key.comment === '') delete key.comment;
         break;
       case 'include':
         if (c.reading.postgresql) key.options.push('INCLUDE');

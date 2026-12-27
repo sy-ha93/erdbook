@@ -48,7 +48,7 @@ const CODES: Readonly<Record<Code, string>> = {
   'ambiguous-schema': '기본 스키마에 따라 이름이 겹칠 수 있습니다',
   'identifier-too-long': '이름이 이 DBMS의 한도보다 깁니다',
   'identifier-not-allowed': '이 DBMS가 허용하지 않는 이름입니다',
-  'comment-too-long': '논리명이 주석의 한도보다 깁니다',
+  'comment-too-long': '주석이 이 DBMS의 한도보다 깁니다',
   'unencodable-text': 'DDL에 쓸 수 없는 문자가 있습니다',
   'key-column': '키의 속성이 논리에만 있어 컬럼이 없습니다',
   'nullable-unique-key': '이 DBMS의 유일 키에는 NULL인 행이 하나만 들어갑니다',

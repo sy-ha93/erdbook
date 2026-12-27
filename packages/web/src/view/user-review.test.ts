@@ -8,9 +8,11 @@ import {
 } from '@erdmaker/core';
 import { describe, expect, test } from 'vitest';
 import {
+  attributeFieldCommand,
   dbmsTypeCommand,
   defaultCommand,
   defaultText,
+  entityFieldCommand,
   keyCommand,
   typeCommand,
   validValuesCommand,
@@ -171,6 +173,7 @@ describe('기본값, 허용값, 키 (U-03)', () => {
         kind: 'inversion',
         attributes: ['email'],
         physicalName: 'ix_email',
+        comment: '',
       }),
     );
     expect(exportDdl(ed.model, ddlDialects.mysql).text).toContain('ix_email');
@@ -182,6 +185,7 @@ describe('기본값, 허용값, 키 (U-03)', () => {
         kind: 'alternate',
         attributes: ['email', 'id'],
         physicalName: '',
+        comment: '',
       }),
     );
     expect(ed.model.entities[0]!.data.keys!.at(-1)).toMatchObject({
@@ -268,6 +272,44 @@ describe('Codex 리뷰에서 나온 것 (2026-12-26)', () => {
     });
   });
 
+  test('a comment is set, changed and taken away, and the name stays', () => {
+    const key = {
+      id: 'k',
+      kind: 'inversion',
+      attributes: ['a'],
+      physical: { name: 'ix', comment: 'old' },
+    } as const;
+    const same = {
+      kind: 'inversion',
+      attributes: ['a'],
+      physicalName: 'ix',
+    } as const;
+    expect(keyCommand('e', key, { ...same, comment: 'old' })).toBeNull();
+    expect(keyCommand('e', key, { ...same, comment: 'new' })).toMatchObject({
+      set: { physical: { comment: 'new' } },
+    });
+    expect(keyCommand('e', key, { ...same, comment: ' ' })).toMatchObject({
+      unset: ['physical.comment'],
+    });
+    const entity = { id: 'e', name: 'e', attributes: [] };
+    expect(entityFieldCommand(entity, 'comment', '')).toEqual({});
+    expect(entityFieldCommand(entity, 'comment', 'x')).toEqual({
+      command: {
+        type: 'entity.update',
+        id: 'e',
+        set: { physical: { comment: 'x' } },
+      },
+    });
+    expect(
+      attributeFieldCommand(
+        'e',
+        { id: 'a', name: 'a', physical: { name: 'a', comment: 'x' } },
+        'comment',
+        '',
+      ),
+    ).toMatchObject({ command: { unset: ['physical.comment'] } });
+  });
+
   test('a name not touched stays, a space at its end too', () => {
     const key = {
       id: 'k',
@@ -280,6 +322,7 @@ describe('Codex 리뷰에서 나온 것 (2026-12-26)', () => {
         kind: 'alternate',
         attributes: ['a'],
         physicalName: 'ix ',
+        comment: '',
       }),
     ).toEqual({
       type: 'key.update',

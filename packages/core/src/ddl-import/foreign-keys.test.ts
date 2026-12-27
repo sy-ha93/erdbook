@@ -1168,7 +1168,7 @@ describe('FK와 관계: 단계 6 리뷰', () => {
       const links = run.links();
       expect(links).toHaveLength(N);
       const before = run.catalog.foldedNames;
-      dropForeignKeyIndexes(links, run.keyed, run.catalog, run.work);
+      dropForeignKeyIndexes(links, run.keyed, run.catalog, () => {}, run.work);
       expect(run.catalog.foldedNames - before).toBeLessThanOrEqual(3 * N);
       const child = run.remaining.find((t) => t.name === 'c')!;
       expect(run.keyed.get(child)!.map((k) => k.name)).toEqual(

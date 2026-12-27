@@ -253,7 +253,7 @@ export function importDdl(
   if (dialect === 'postgresql') restoreSerials([...typings.values()], catalog);
   // Step 6, then 7.
   const links = resolveForeignKeys(remaining, keyed, catalog, dialect, warn);
-  if (dialect === 'mysql') dropForeignKeyIndexes(links, keyed, catalog);
+  if (dialect === 'mysql') dropForeignKeyIndexes(links, keyed, catalog, warn);
   for (const table of remaining) warnKeyOptions(table, keyed.get(table)!, warn);
   // Step 8.
   const built = buildEntities(

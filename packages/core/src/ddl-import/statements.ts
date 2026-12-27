@@ -260,7 +260,7 @@ class Classifier {
       case 'comment':
         if (this.postgresql && this.word(1) === 'on') {
           const what = this.word(2);
-          return what === 'table' || what === 'column'
+          return what === 'table' || what === 'column' || what === 'index'
             ? this.read('comment-on')
             : { type: 'ignored' };
         }

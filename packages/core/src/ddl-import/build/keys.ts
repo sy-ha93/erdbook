@@ -23,7 +23,7 @@ const UNNAMED: Record<KeyDef['kind'], string> = {
 };
 
 /** `<키>` of FR-10. */
-const keyLabel = (key: KeyDef, table: Table): string =>
+export const keyLabel = (key: KeyDef, table: Table): string =>
   `${key.name === undefined ? UNNAMED[key.kind] : `key ${quote(key.name)}`} of table ${quote(labelOf(table))}`;
 
 /**
@@ -209,7 +209,13 @@ export function buildKeys(
       kind: key.kind,
       attributes: key.columns.map(attributeId),
     };
-    if (physicalName !== undefined) data.physical = { name: physicalName };
+    const comment = key.written?.comment;
+    if (physicalName !== undefined || comment !== undefined) {
+      data.physical = {
+        ...(physicalName !== undefined && { name: physicalName }),
+        ...(comment !== undefined && { comment }),
+      };
+    }
     return data;
   });
 }

@@ -2,6 +2,8 @@
 
 웹 기반 오픈소스 ERD 모델러다. 논리/물리 모델, 표준 단어사전, MCP를 다루며 모델은 Git 저장소 안의 텍스트 파일로 저장한다. 라이선스는 Apache-2.0이다.
 
+제품 이름은 `erdbook`으로 정했다(2026-12-27). GitHub 저장소는 `sy-ha93/erdbook`이고, 코드와 패키지의 이름은 아직 `erdmaker`다.
+
 ## 먼저 읽을 문서
 
 - `docs/planning.md`: 요구사항, 구조, 로드맵, 확정된 결정
@@ -43,6 +45,7 @@
 - `core`의 모델 비교(F14): 순수 함수 `diffModels(전, 후)`가 ID로 짝지어 엔터티(속성·키는 그 아래)·관계·서브타입·주제영역·사전·`model.yaml`의 추가·삭제·변경(`items`)과 수(`counts`)를 낸다. 배치는 견주지 않는다. `diffProjects`는 어댑터의 폴더 둘을 모델 `id`로 짝지어 비교하고, 읽지 못한 파일이 있으면 비교하지 않는다. 규칙은 `docs/specs/model-diff.md`.
 - `core`의 DDL 내보내기(F06): 순수 함수 `exportDdl(모델, 방언)`이 물리 모델(범위가 `logical`인 것을 뺀다)에서 DDL 글 하나(`text`), 문제(`DdlIssue`, 27개 `code`), 만든 것의 수(`counts`)를 낸다. 검증 오류가 있는 모델과 내보내기 오류가 하나라도 있으면 `text`는 `''`이다. 같은 모델이면 바이트까지 같은 글이다. 내장 방언은 `ddlDialects.mysql`·`ddlDialects.postgresql`(얼려 있다)이고, 방언은 인터페이스 `DdlDialect`라 코어를 고치지 않고 세 번째 방언을 만들어 넘길 수 있다(`cli`의 `third-dialect.test.ts`). `exportDdlProject`는 프로젝트의 모델마다 `validateProject`의 결과에 `ddl`을 더한다(오류 없는 모델에만). 예제의 기대 글은 `packages/core/src/ddl/golden/shop.{postgresql,mysql}.sql`이다. 사전 색인에 도메인의 출처 맵 `domainSources`가 더해졌다. 규칙은 `docs/specs/ddl-export.md`와 부록.
 - **SQL Server**(2026-12-27): 내보내기만 된다(`ddlDialects.sqlserver`. DDL, 엑셀, Mermaid, MCP `generate_ddl`). 가져오기, DB 합치기, `ALTER` 초안, DBML은 아직 MySQL·PostgreSQL뿐이라 그쪽 타입은 `'mysql' | 'postgresql'`로 남아 있다. 연쇄 경로 하나 규칙은 `src/ddl/cascades.ts`다. 규칙과 결정은 `docs/specs/ddl-sqlserver.md`.
+- **DB 주석**(2026-12-27): 엔터티·속성·키의 `physical.comment`. 내보낼 때 테이블·컬럼은 비면 논리명이고 키는 적은 것만이다. 가져올 때 여러 줄이거나 60자를 넘는 주석은 논리명이 아니라 이 칸이다(`ddl-import/build/names.ts`). 규칙과 결정은 `docs/specs/physical-comment.md`.
 - `core`의 DDL 가져오기(F07): 순수 함수 `importDdl(글, 방언, { modelId, modelName, subjectAreas })`가 MySQL·PostgreSQL DDL 글에서 새 모델(`model`), 문제(`DdlImportIssue`, 22개 `code`, 자리는 입력 글의 줄과 칸), 수(`counts`. 문장의 네 수와 만든 것의 수)를 낸다. 파서는 코어 안에 손으로 짠 것이다(`packages/core/src/ddl-import/`. 의존성 없음). 테이블·컬럼·주석(논리명)·PK·UNIQUE·인덱스·FK(관계와 `migratedFrom`)를 읽고, 읽지 못한 문장은 버리지 않고 자리와 함께 경고한다. 스키마는 `schemas`가 되고, 주제영역 초안(스키마와 이름 접두로 묶음)과 격자 배치를 만든다(`subjectAreas: false`면 끈다). 오류가 하나라도 있으면 `model`이 없고, 낸 모델은 언제나 `validateModel`을 통과한다. 쓰기는 있는 `writeModel`이다. 가져오기와 `exportDdl`에 오류가 없으면 내보낸 글을 다시 가져온 것이 같은 모델이고(왕복), 기준 DDL(`ddl/golden/`)을 가져와 내보내면 바이트까지 같다. 던지는 것은 인자가 틀린 `TypeError`뿐이다. 공개 이름에 F03의 `slugify`가 더해졌다(CLI가 `modelId`를 만든다). 공개용 대체 스키마(363 테이블)의 생성기는 `packages/core/src/testing/ddl-import/synthetic.ts`, 덤프 표본은 `packages/core/src/ddl-import/fixtures/`. 규칙은 `docs/specs/ddl-import.md`와 부록.
 - `core`의 DB 합치기(2026-12-26): 순수 함수 `planDdlMerge(모델, 가져온 모델, 방언, { renames })`가 물리 구조의 다른 것(`items`. 함께 받을 `needs`와 `suggested`)과 이름이 바뀐 후보(`candidates`)를 내고, `ddlMergeCommand`가 고른 것을 `batch` 하나로 만든다(`src/ddl-merge/`). 있는 컬럼을 외래 키로 쓰는 `relationship.create`의 `adopt`와 컬럼을 남기는 `relationship.delete`의 `keepAttributes`가 더해졌다. 화면은 `web`의 `dialogs/Merge.tsx`와 `src/view/merge.ts`다. 규칙과 결정은 `docs/specs/ddl-merge.md`.
 - `core`의 `ALTER` 초안(2026-12-26): 순수 함수 `ddlAlter(전, 후, 방언)`이 두 모델 사이의 SQL 글과 주의(`warnings`)를 낸다(`src/ddl-alter/`. DBMS마다의 문장은 `words.ts`). 테이블·컬럼의 `DROP`은 주석이다. 주의의 `code`를 더하면 `web`의 `src/view/alter.ts`에도 더한다. 화면은 비교 띠의 `dialogs/Alter.tsx`, 실제 DB 시험은 `testing/ddl-alter/alter.dbtest.ts`다. 규칙과 결정은 `docs/specs/ddl-alter.md`.

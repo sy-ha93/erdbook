@@ -139,7 +139,7 @@ class Draft {
     ];
     if (this.commented > 0) {
       head.push(
-        '-- A DROP that loses data is a comment; take the "-- " away to run it.',
+        '-- A statement that loses data or makes an index anew is a comment; take the "-- " away to run it.',
       );
     }
     if (this.statements + this.commented === 0) {
@@ -498,6 +498,22 @@ class Draft {
         addKeys,
       }),
     );
+    for (const [x, y] of [...pair.sameKeys, ...pair.renameKeys]) {
+      if ((x.comment ?? '') === (y.comment ?? '')) continue;
+      const { text, apart } = this.words.commentKey(table, y);
+      if (!apart) {
+        this.#run(text);
+        continue;
+      }
+      const name = y.kind === 'primary' ? 'PRIMARY' : y.name;
+      this.warn(
+        'key-comment',
+        label,
+        `${label}: only the comment of the index ${name} changes; ${this.dialect} makes the index anew for it`,
+        { name },
+      );
+      this.#comment(text);
+    }
   }
 
   #dropColumns(pair: TablePair, aside: readonly Aside[]): void {
@@ -834,7 +850,11 @@ function keepKeyNames(
       return false;
     });
     pair.renameKeys = pair.renameKeys.filter(([x, y]) => {
-      if (x.kind === 'primary' && !words.namesPrimaryKey) return false;
+      // MySQL has one name for every primary key: it stays.
+      if (x.kind === 'primary' && !words.namesPrimaryKey) {
+        pair.sameKeys.push([x, y]);
+        return false;
+      }
       if (
         !blocked(x.name) &&
         !blocked(y.name) &&

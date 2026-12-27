@@ -138,7 +138,9 @@ const fieldsOf =
       {(id) => (
         <EditableCell
           id={id}
-          kind={field === 'definition' || field === 'note' ? 'text' : 'field'}
+          kind={
+            ['definition', 'note', 'comment'].includes(field) ? 'text' : 'field'
+          }
           testId={`entity-field-${field}`}
           errorTestId={`entity-field-${field}-error`}
           label={label}
@@ -232,6 +234,11 @@ export function EntityDetails({
         </FormField>
         {text('definition', '정의', entity.definition ?? '')}
         {text('note', '메모', entity.note ?? '')}
+        {text(
+          'comment',
+          'DB 주석 (비우면 논리명)',
+          entity.physical?.comment ?? '',
+        )}
         <AreaChecks model={model} entity={entity.id} />
       </div>
       <div className="form-actions">

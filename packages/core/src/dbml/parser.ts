@@ -26,6 +26,8 @@ export interface DbmlIndex {
   columns: string[];
   kind: 'primary' | 'unique' | 'index';
   name?: string;
+  note?: string;
+  noteAt?: number;
   at: number;
 }
 
@@ -550,6 +552,8 @@ class Parser {
         index.kind = 'unique';
       else if (key === 'name' && value[0] !== undefined)
         index.name = value[0].value;
+      else if (key === 'note' && value[0] !== undefined)
+        [index.note, index.noteAt] = [value[0].value, at];
       else if (key !== 'type' || value[0]?.text.toLowerCase() !== 'btree') {
         this.problem(
           'unsupported',

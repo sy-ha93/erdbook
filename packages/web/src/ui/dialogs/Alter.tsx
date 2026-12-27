@@ -102,7 +102,7 @@ function Draft({
             value={text}
           />
           <p className="dialog-note" data-testid="alter-counts">
-            실행할 문장 {statements} · 주석으로 둔 DROP {commented}
+            실행할 문장 {statements} · 주석으로 둔 문장 {commented}
           </p>
         </>
       )}

@@ -16,7 +16,7 @@
 | `note` |  | string |
 | `scope` |  | scope |
 | `nameSource` |  | "manual" / "comment" / "dictionary" / "inferred" |
-| `physical` |  | { name, schema } |
+| `physical` |  | { name, schema, comment } |
 | `ext` |  | ext |
 | `subjectArea` |  | id |
 
@@ -26,7 +26,7 @@
 | --- | --- | --- |
 | `id` | 필수 | id |
 | `set` |  | { name, definition, note, scope, nameSource, physical, ext } |
-| `unset` |  | "definition" / "note" / "scope" / "nameSource" / "physical" / "physical.name" / "physical.schema" / "ext" 목록 |
+| `unset` |  | "definition" / "note" / "scope" / "nameSource" / "physical" / "physical.name" / "physical.schema" / "physical.comment" / "ext" 목록 |
 
 ### `entity.delete`
 
@@ -50,7 +50,7 @@
 | `nullable` |  | boolean |
 | `default` |  | defaultValue |
 | `validValues` |  | validValues |
-| `physical` |  | { name, types } |
+| `physical` |  | { name, types, comment } |
 | `nameSource` |  | "manual" / "comment" / "dictionary" / "inferred" |
 | `ext` |  | ext |
 | `before` |  | id |
@@ -62,7 +62,7 @@
 | `entity` | 필수 | id |
 | `id` | 필수 | id |
 | `set` |  | { name, definition, note, scope, term, domain, type, nullable, default, validValues, physical, nameSource, ext } |
-| `unset` |  | "definition" / "note" / "scope" / "term" / "domain" / "type" / "nullable" / "default" / "validValues" / "physical" / "physical.name" / "physical.types" / "nameSource" / "ext" 목록 |
+| `unset` |  | "definition" / "note" / "scope" / "term" / "domain" / "type" / "nullable" / "default" / "validValues" / "physical" / "physical.name" / "physical.types" / "physical.comment" / "nameSource" / "ext" 목록 |
 
 ### `attribute.delete`
 
@@ -89,7 +89,7 @@
 | `id` |  | id |
 | `name` |  | string |
 | `scope` |  | scope |
-| `physical` |  | { name } |
+| `physical` |  | { name, comment } |
 | `ext` |  | ext |
 | `before` |  | id |
 
@@ -100,7 +100,7 @@
 | `entity` | 필수 | id |
 | `id` | 필수 | id |
 | `set` |  | { kind, name, attributes, scope, physical, ext } |
-| `unset` |  | "name" / "scope" / "physical" / "physical.name" / "ext" 목록 |
+| `unset` |  | "name" / "scope" / "physical" / "physical.name" / "physical.comment" / "ext" 목록 |
 
 ### `key.delete`
 
@@ -423,7 +423,7 @@
 | `note` |  | string |
 | `scope` |  | "both" / "logical" / "physical" |
 | `nameSource` |  | "manual" / "comment" / "dictionary" / "inferred" |
-| `physical` |  | { name, schema } |
+| `physical` |  | { name, schema, comment } |
 | `ext` |  | object |
 | `subjectArea` |  | string |
 | `attributes` |  | { name, id, definition, note, scope, term, domain, dataType, nullable, default, validValues, physical, nameSource, ext, primaryKey } 목록 |
@@ -446,7 +446,7 @@
 | `nullable` |  | boolean |
 | `default` |  | string / number / boolean / { expression } |
 | `validValues` |  | { value, meaning } 목록 |
-| `physical` |  | { name, types } |
+| `physical` |  | { name, types, comment } |
 | `nameSource` |  | "manual" / "comment" / "dictionary" / "inferred" |
 | `ext` |  | object |
 | `before` |  | string |
@@ -495,7 +495,7 @@
 | --- | --- | --- |
 | `id` | 필수 | string |
 | `set` |  | { name, definition, note, scope, nameSource, physical, ext } |
-| `unset` |  | "definition" / "note" / "scope" / "nameSource" / "physical" / "physical.name" / "physical.schema" / "ext" 목록 |
+| `unset` |  | "definition" / "note" / "scope" / "nameSource" / "physical" / "physical.name" / "physical.schema" / "physical.comment" / "ext" 목록 |
 
 ### `update_attribute`
 
@@ -506,7 +506,7 @@
 | `entity` | 필수 | string |
 | `id` | 필수 | string |
 | `set` |  | { name, definition, note, scope, term, domain, type, nullable, default, validValues, physical, nameSource, ext } |
-| `unset` |  | "definition" / "note" / "scope" / "term" / "domain" / "type" / "nullable" / "default" / "validValues" / "physical" / "physical.name" / "physical.types" / "nameSource" / "ext" 목록 |
+| `unset` |  | "definition" / "note" / "scope" / "term" / "domain" / "type" / "nullable" / "default" / "validValues" / "physical" / "physical.name" / "physical.types" / "physical.comment" / "nameSource" / "ext" 목록 |
 | `primaryKey` |  | boolean |
 | `before` |  | string |
 
@@ -535,7 +535,7 @@
 | `id` |  | string |
 | `name` |  | string |
 | `scope` |  | "both" / "logical" / "physical" |
-| `physical` |  | { name } |
+| `physical` |  | { name, comment } |
 | `ext` |  | object |
 | `before` |  | string |
 
@@ -548,7 +548,7 @@
 | `entity` | 필수 | string |
 | `id` | 필수 | string |
 | `set` |  | { kind, name, attributes, scope, physical, ext } |
-| `unset` |  | "name" / "scope" / "physical" / "physical.name" / "ext" 목록 |
+| `unset` |  | "name" / "scope" / "physical" / "physical.name" / "physical.comment" / "ext" 목록 |
 
 ### `create_subject_area`
 

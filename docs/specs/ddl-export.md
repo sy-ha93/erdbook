@@ -66,7 +66,7 @@
 | 17 | 스키마 | `physical.schema`가 있으면 `스키마.테이블`. `CREATE SCHEMA`·`CREATE DATABASE`는 내지 않는다 | 스키마를 만드는 문장 | 만드는 데 필요한 것(소유자, 문자 집합, 권한)이 모델에 없다 |
 | 18 | `role: linked` 스키마의 엔터티 | 테이블을 만들지 않는다. 그 테이블로 가는 FK는 낸다. 그 테이블이 자식인 FK는 내지 않는다. **전제**: 그 테이블과 참조되는 키가 DB에 이미 있다(FR-09) | 다른 테이블처럼 만드는 것 | 형식이 "다른 시스템의 스키마"라고 정했다. 남의 테이블을 만들거나 고치지 않는다 |
 | 19 | MySQL의 테이블 옵션 | 내지 않는다 | `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4` 고정 | 형식에 자리가 없고 고정 값은 그 데이터베이스의 기본값을 덮는다 |
-| 20 | 주석 | 논리명(`name`). `definition`은 내지 않는다 | `definition`, 둘을 잇는 것 | F07이 주석을 논리명 후보로 읽는다 |
+| 20 | 주석 | 적은 `physical.comment`(2026-12-27, `physical-comment.md`), 없으면 논리명(`name`). `definition`은 내지 않는다 | `definition`, 둘을 잇는 것 | F07이 주석을 논리명 후보로 읽는다 |
 | 21 | 참조 동작 | `parentDelete`와 `parentUpdate`만 `ON DELETE`·`ON UPDATE`. 나머지 네 키는 경고. 방언에 없는 동작은 오류 | 조용히 버리는 것 | 나머지는 트리거로만 지킬 수 있다 |
 | 22 | 물리 다대다 | `scope`가 `logical`이 아닌 다대다는 `resolvedBy`의 엔터티와 두 끝에서 오는 물리 관계가 있어야 한다. 없으면 오류 | 경고만 하고 빼는 것 | 물리 관계는 모델의 약속이고 문구가 고칠 두 길을 말한다. 덜 된 모델은 문서 산출물로 볼 수 있다 |
 | 23 | 서브타입 | 엔터티마다 테이블, 멤버마다 슈퍼타입으로 가는 FK. 구분자·완전성·배타성은 내지 않는다 | 통합·분리 변환 | 형식 v0에 없다 |
@@ -239,7 +239,7 @@ interface DdlForeignKey {
 
   컨테이너에서 본 것: `integer DEFAULT TRUE`, `numeric DEFAULT FALSE`, `boolean DEFAULT 1`, `date DEFAULT 1`, `json DEFAULT 1`·`TRUE`는 PostgreSQL이 거부하고 MySQL은 받는다(`json`은 행을 넣을 때 실패한다). `varchar DEFAULT TRUE`는 PostgreSQL에서 `true`, MySQL에서 `1`이 된다. `integer DEFAULT 1.5`는 둘 다 `2`가 된다. `integer DEFAULT 'x'`와 `numeric DEFAULT 'x'`는 둘 다, `boolean DEFAULT 'yes'`는 MySQL이 거부한다. 수 타입의 `'5'`와 `varchar DEFAULT 1`은 둘 다 받지만 표는 종류가 맞는 것만 받는다(모델에서 수나 글로 고쳐 적으면 된다).
 - **물려받은 것의 문제**(결정 43). 도메인에서 온 기본값의 `default-type`·`unencodable-text`와 도메인에서 온 날것 타입(`physicalTypes[<d>]`)의 `unencodable-text`는 **그 도메인에 한 번** 알린다: `file`은 그 도메인의 사전 파일, `path`는 `/domains/<i>/default`(식의 `unencodable-text`는 `/domains/<i>/default/expression`)나 `/domains/<i>/physicalTypes/<d>`, 문구의 `<객체>`는 `domain "<id>"`다. **낸 컬럼 가운데 그 값을 쓰는 것이 하나라도 있을 때만** 읽는다: 도메인의 `default`는 자기 `default`가 없는 속성이, `physicalTypes[<d>]`는 자기 `physical.types[<d>]`가 없는 속성이 쓴다. `logical` 속성과 참조만 되는 테이블의 속성만 쓰는 도메인은 읽지 않는다. `unencodable-text`는 쓰는 낸 컬럼이 하나라도 있으면 본다. **도메인의 `default-type`은 그 `default`를 쓰는 낸 컬럼 가운데 아는 타입인 것이 하나라도 있을 때만 본다**(그 컬럼의 타입이 도메인의 논리 타입이다). 그때 도메인의 `default`와 도메인의 `type`으로 본다. 쓰는 낸 컬럼이 모두 날것 타입이면(도메인의 `physicalTypes[<d>]`나 속성 자신의 `physical.types[<d>]`) 보지 않는다. 그래서 `{ type: integer, physicalTypes: { postgresql: bigint }, default: true }`인 도메인은 `mysql`에서 오류이고 `postgresql`에서는 문제가 없다. 사전 파일과 목록 안의 자리는 색인의 `domainSources`가 싣는다(FR-04).
-- **주석**: 테이블의 주석은 엔터티의 `name`, 컬럼의 주석은 속성의 `name`이다. 낸 테이블과 컬럼마다 하나씩 있다. 키, 인덱스, FK에는 없다. `commentLimit`가 있고 `name`의 코드 포인트 수가 그것을 넘으면 오류 `comment-too-long`이다(내장 방언에서는 `mysql`만: 테이블 2,048, 컬럼 1,024. 한글 1,024자가 통과하고 1,025자가 거부되는 것, 2,048과 2,049를 확인했다).
+- **주석**(2026-12-27부터 `physical.comment`가 먼저이고 키에도 있다. `physical-comment.md`): 테이블의 주석은 엔터티의 `name`, 컬럼의 주석은 속성의 `name`이다. 낸 테이블과 컬럼마다 하나씩 있다. 키, 인덱스, FK에는 없다. `commentLimit`가 있고 `name`의 코드 포인트 수가 그것을 넘으면 오류 `comment-too-long`이다(내장 방언에서는 `mysql`만: 테이블 2,048, 컬럼 1,024. 한글 1,024자가 통과하고 1,025자가 거부되는 것, 2,048과 2,049를 확인했다).
 - **쓸 수 없는 글자**: DDL에 들어가는 글(스키마 이름, 테이블명, 컬럼명, 키·FK의 적힌 이름, 날것 타입, 기본값의 글과 식, 주석)에 U+0000이나 짝 없는 서로게이트가 있으면 **그 필드마다** 오류 `unencodable-text`다(한 속성의 `name`과 `default`가 둘 다 그러면 둘. 도메인에서 온 것은 위의 규칙대로 도메인에 한 번). 식 기본값(`{ expression: e }`)의 필드는 `default/expression`이고 `path`는 `/attributes/<i>/default/expression`이다. 그 밖의 글자는 모두 보존한다(FR-09의 표).
 
 ### FR-06 키, 인덱스, 이름

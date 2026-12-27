@@ -77,6 +77,7 @@ const SHEETS: readonly SheetPlan[] = [
       mid('유일', 7, '{{index.unique}}'),
       col('컬럼', 40, '{{index.columns}}'),
       col('컬럼 논리명', 36, '{{index.names}}'),
+      col('주석', 40, '{{index.comment}}'),
     ],
   },
   {

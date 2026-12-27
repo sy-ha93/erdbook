@@ -110,6 +110,11 @@ interface Found<T> {
 export class Catalog {
   private readonly tables = new Map<string, Named<Table>>();
   private readonly notImported = new Map<string, Named<true>>();
+  /** PostgreSQL only: the keys by the names of their indexes, for `COMMENT ON INDEX`. */
+  private readonly indexes = new Map<string, Named<KeyDef>>();
+  /** Those of `CREATE INDEX` over a table that is not there. */
+  private readonly otherIndexes = new Map<string, Named<true>>();
+  private readonly indexed: boolean;
   /** Each search path's folded schemas and their first place, made once per path (FR-15). */
   private readonly ranks = new WeakMap<
     readonly string[],
@@ -128,6 +133,7 @@ export class Catalog {
     dialect: DdlImportDialect,
     private readonly warn: Warn,
   ) {
+    this.indexed = dialect === 'postgresql';
     const fold = dialect === 'mysql' ? asciiLower : (name: string) => name;
     this.fold = (name) => {
       this.folds += 1;
@@ -312,7 +318,16 @@ export class Catalog {
         return;
       case 'create-index': {
         const table = this.target(statement.table, 'CREATE INDEX');
-        if (table) table.keys.push(statement.key);
+        if (table) this.addKey(table, statement.key);
+        else if (this.indexed && statement.key.name !== undefined) {
+          const { named, schema } = this.named(
+            this.otherIndexes,
+            this.schemaOf(statement.table),
+            statement.key.name,
+          );
+          if (schema === undefined) named.none = true;
+          else this.put(named, schema, true);
+        }
         return;
       }
       case 'alter-table':
@@ -320,6 +335,9 @@ export class Catalog {
         return;
       case 'comment-on':
         this.commentOn(statement);
+        return;
+      case 'comment-on-index':
+        this.commentOnIndex(statement);
         return;
       case 'drop-table':
         for (const name of statement.tables) {
@@ -332,6 +350,7 @@ export class Catalog {
             named.drops += 1;
             named.puts = [];
           }
+          this.dropKeys(table);
         }
         return;
       case 'alter-sequence': {
@@ -438,7 +457,7 @@ export class Catalog {
     keys: readonly KeyDef[],
     foreignKeys: readonly ForeignKeyDef[],
   ): void {
-    for (const key of keys) table.keys.push(key);
+    for (const key of keys) this.addKey(table, key);
     for (const fk of foreignKeys) {
       fk.searchPath = this.current;
       fk.order = this.foreignKeyCount;
@@ -539,6 +558,65 @@ export class Catalog {
         }
       }
     }
+  }
+
+  /** PostgreSQL's index of `key`: a primary key without a name has the one it makes. */
+  private indexName(table: Table, key: KeyDef): string | undefined {
+    if (!this.indexed) return undefined;
+    return (
+      key.name ?? (key.kind === 'primary' ? `${table.name}_pkey` : undefined)
+    );
+  }
+
+  private addKey(table: Table, key: KeyDef): void {
+    table.keys.push(key);
+    const name = this.indexName(table, key);
+    if (name === undefined) return;
+    const { named, schema } = this.named(this.indexes, table.schema, name);
+    if (schema === undefined) named.none ??= key;
+    else if (!named.schemas.has(schema)) this.put(named, schema, key);
+  }
+
+  /** The names of the indexes of a dropped table are free again. */
+  private dropKeys(table: Table): void {
+    for (const key of table.keys) {
+      const name = this.indexName(table, key);
+      if (name === undefined) continue;
+      const { named, schema } = this.named(this.indexes, table.schema, name);
+      if (schema === undefined) {
+        if (named.none === key) delete named.none;
+      } else if (named.schemas.get(schema) === key) {
+        named.schemas.delete(schema);
+        named.drops += 1;
+        named.puts = [];
+      }
+    }
+  }
+
+  private commentOnIndex(
+    statement: Extract<ParsedStatement, { kind: 'comment-on-index' }>,
+  ): void {
+    const { index, comment } = statement;
+    const key = this.lookup(this.indexes, index, this.current);
+    if (key !== undefined) {
+      if (comment === undefined) delete key.comment;
+      else key.comment = comment;
+      return;
+    }
+    // Decision 51: an index of a name that is not imported.
+    const made = /^(.+)_pkey$/s.exec(index.table)?.[1];
+    if (
+      this.lookup(this.otherIndexes, index, this.current) ||
+      (made !== undefined &&
+        this.lookup(this.notImported, { ...index, table: made }, this.current))
+    ) {
+      return;
+    }
+    this.warn(
+      'option-ignored',
+      index.first.start,
+      `COMMENT ON INDEX: no imported table has the index ${quote(labelOf(index))}`,
+    );
   }
 
   private commentOn(

@@ -17,6 +17,7 @@ const PHYSICAL: NestedKeys = {
     ['physical.name', 'name'],
     ['physical.schema', 'schema'],
     ['physical.types', 'types'],
+    ['physical.comment', 'comment'],
   ]),
 };
 

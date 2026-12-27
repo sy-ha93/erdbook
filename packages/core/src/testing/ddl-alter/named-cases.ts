@@ -37,6 +37,58 @@ const renameLink = (id: string, name: string) => ({
 
 export const NAMED_CASES: readonly NamedCase[] = [
   {
+    name: 'new keys with comments, and longer comments of a table and a column',
+    dialects: [...PG, ...MY],
+    before: `CREATE TABLE t (a integer NOT NULL, b integer NOT NULL);`,
+    commands: [
+      ...(['primary', 'alternate', 'inversion'] as const).map((kind, at) => ({
+        type: 'key.create',
+        entity: 't',
+        id: kind,
+        kind,
+        attributes: at === 1 ? ['b'] : ['a', 'b'],
+        physical: { name: `t_${kind}`, comment: `it's ${kind}\nline` },
+      })),
+      {
+        type: 'entity.update',
+        id: 't',
+        set: { physical: { comment: 'the table\nof t' } },
+      },
+      {
+        type: 'attribute.update',
+        entity: 't',
+        id: 'a',
+        set: { physical: { comment: 'the column' } },
+      },
+    ],
+  },
+  {
+    name: 'comments of keys that stay, are renamed, and lose theirs',
+    dialects: PG,
+    before: `CREATE SCHEMA s; CREATE TABLE s.t (a integer NOT NULL, b integer, CONSTRAINT t_pk PRIMARY KEY (a), CONSTRAINT t_uq UNIQUE (b));
+      CREATE INDEX t_ix ON s.t (a, b); COMMENT ON INDEX s.t_ix IS 'gone'; COMMENT ON INDEX s.t_uq IS 'old';`,
+    commands: [
+      {
+        type: 'key.update',
+        entity: 't',
+        id: 'pk',
+        set: { physical: { comment: 'of the primary key' } },
+      },
+      {
+        type: 'key.update',
+        entity: 't',
+        id: 'uq',
+        set: { physical: { name: 't_ak', comment: 'new' } },
+      },
+      {
+        type: 'key.update',
+        entity: 't',
+        id: 'ix',
+        unset: ['physical.comment'],
+      },
+    ],
+  },
+  {
     name: 'two columns change names where the passing name is taken',
     dialects: [...PG, ...MY],
     before: `CREATE TABLE t (a integer, b integer, erdmaker_tmp_2 integer);`,

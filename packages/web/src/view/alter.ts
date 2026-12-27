@@ -31,6 +31,8 @@ export function alterWarningText(warning: AlterWarning): string {
       return `${table}: 외래 키 ${name}이(가) 새로 생깁니다. 부모가 없는 행이 있으면 실패합니다`;
     case 'auto-increment':
       return `${at}: ${from}에서 ${to}(으)로 바뀝니다. 번호를 무엇이 만들고 어디서 이어지는지 확인하세요`;
+    case 'key-comment':
+      return `${at}: 인덱스의 주석만 바뀝니다. MySQL은 주석을 고치려면 인덱스를 다시 만들어야 해서 문장을 주석으로 두었습니다`;
     case 'name-in-use':
       return `${at}: 다른 것이 이 이름을 씁니다. 없어질 것의 이름을 ${to}(으)로 바꿔 두었습니다`;
     case 'prerequisite':

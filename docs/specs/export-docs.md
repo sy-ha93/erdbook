@@ -36,11 +36,11 @@
 | 목록 | 쓸 수 있는 이름 |
 | --- | --- |
 | `model`(한 번) | `id`, `name`, `definition`, `dbms`, `date`, `tables`, `columns`, `entities`, `terms`, `words`, `domains`(수) |
-| `table` | `no`, `id`, `name`, `physicalName`, `schema`, `definition`, `note`, `areas`, `groups`, `columns`(수), `primaryKey` |
-| `column` | `no`, `order`, `id`, `name`, `physicalName`, `type`, `physicalType`, `domain`, `term`, `null`(Y·N), `key`(PK, FK, AK), `references`, `default`, `validValues`, `definition`, `note` |
-| `index` | `no`, `id`, `physicalName`, `unique`(Y·N), `columns`, `names`(컬럼의 논리명) |
+| `table` | `no`, `id`, `name`, `physicalName`, `schema`, `definition`, `note`, `areas`, `groups`, `columns`(수), `primaryKey`, `comment`(적은 DB 주석) |
+| `column` | `no`, `order`, `id`, `name`, `physicalName`, `type`, `physicalType`, `domain`, `term`, `null`(Y·N), `key`(PK, FK, AK), `references`, `default`, `validValues`, `definition`, `note`, `comment` |
+| `index` | `no`, `id`, `physicalName`, `unique`(Y·N), `columns`, `names`(컬럼의 논리명), `comment` |
 | `entity` | `no`, `id`, `name`, `physicalName`, `definition`, `note`, `areas`, `groups`, `attributes`(수), `identifier`, `parents`, `children` |
-| `attribute` | `column`과 같고 `physicalName`, `physicalType`이 없다 |
+| `attribute` | `column`과 같고 `physicalName`, `physicalType`, `comment`가 없다 |
 | `term` | `no`, `id`, `name`, `physicalName`, `words`, `domain`, `type`, `synonyms`, `definition` |
 | `word` | `no`, `id`, `name`, `englishName`, `abbreviation`, `classifier`(Y), `synonyms`, `forbiddenWords`, `definition` |
 | `domain` | `no`, `id`, `name`, `category`, `type`, `physicalTypes`, `default`, `validValues`, `definition` |
@@ -52,7 +52,7 @@
 ### FR-03 `exportDbml(model, dialect?, positions?)`
 
 - 이름, 타입, 키, 외래 키, 문제(`issues`)가 같은 방언의 `exportDdl`과 같다. DDL을 만들 수 없으면 DBML도 만들지 않는다.
-- 논리명은 `note`로 나간다.
+- 테이블과 컬럼의 DB 주석(없으면 논리명), 인덱스의 DB 주석은 `note`로 나간다.
 - 다른 팀의 스키마를 가리키는 외래 키는 `// Ref …` 주석이다. DBML에 그 테이블이 없어 그대로 두면 읽는 도구가 거절한다.
 
 ### FR-04 `importDbml(text, { dialect?, modelId?, modelName?, subjectAreas? })`

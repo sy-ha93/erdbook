@@ -168,3 +168,49 @@ export function columnType(
   const type = rest.slice(0, cut);
   return type.endsWith(',') ? type.slice(0, -1) : type;
 }
+
+/** A table, a column and one key of each kind with a comment of its own. */
+export const commentedModel = () =>
+  ddlModel({
+    entities: [
+      table(
+        'commented',
+        [
+          typed(
+            'a',
+            { base: 'integer' },
+            {
+              nullable: false,
+              name: 'A 열',
+              physical: { name: 'a', comment: 'column comment' },
+            },
+          ),
+          typed('b', { base: 'integer' }, { nullable: false, name: 'B 열' }),
+        ],
+        {
+          name: '논리명',
+          physical: { name: 'commented', comment: "table's\ncomment" },
+          keys: [
+            {
+              id: 'pk',
+              kind: 'primary',
+              attributes: ['a'],
+              physical: { name: 'c_pk', comment: '기본 키' },
+            },
+            {
+              id: 'uq',
+              kind: 'alternate',
+              attributes: ['b'],
+              physical: { name: 'c_uq', comment: 'unique' },
+            },
+            {
+              id: 'ix',
+              kind: 'inversion',
+              attributes: ['a', 'b'],
+              physical: { name: 'c_ix', comment: "it's an index" },
+            },
+          ],
+        },
+      ),
+    ],
+  });

@@ -70,6 +70,8 @@ export interface AlterWords {
   renameKey(table: Place, key: AlterKey, to: string): string;
   renameConstraint(table: Place, from: string, to: string): string;
   dropColumn(table: Place, name: string): string;
+  /** The comment of a key that stays; `apart`: it costs making the index anew. */
+  commentKey(table: Place, key: AlterKey): { text: string; apart?: true };
   /** Columns, keys and comments of a table both sides have, under the later names. */
   alterTable(change: TableChange): string[];
   /** The foreign keys that made an index of their own (`owner` is itself) or stand on one. */
@@ -202,6 +204,9 @@ const postgresqlAlter: AlterWords = {
     `ALTER TABLE ${pg.qualified(table)} RENAME CONSTRAINT ${pg.quote(from)} TO ${pg.quote(to)}`,
   dropColumn: (table, name) =>
     `ALTER TABLE ${pg.qualified(table)} DROP COLUMN ${pg.quote(name)}`,
+  commentKey: (table, key) => ({
+    text: pg.keyComment(table, key.name, key.comment ?? ''),
+  }),
   alterTable({ before, after, changes, added, addKeys }) {
     const table = pg.qualified(after);
     const parts: string[] = [];
@@ -320,6 +325,10 @@ const postgresqlAlter: AlterWords = {
     ]) {
       comment(`COLUMN ${table}.${pg.quote(column.name)}`, column.comment);
     }
+    for (const key of addKeys) {
+      if (key.comment === undefined) continue;
+      out.push(pg.keyComment(after, key.name, key.comment));
+    }
     return out;
   },
   implicitIndexes: () => new Map(),
@@ -332,6 +341,14 @@ const myDropKey = (key: AlterKey): string =>
   key.kind === 'primary'
     ? 'DROP PRIMARY KEY'
     : `DROP INDEX ${my.quote(key.name)}`;
+
+const myAddKey = (key: AlterKey): string => {
+  const rest = `(${my.list(key.columns)})${my.keyComment(key)}`;
+  if (key.kind === 'primary') return `ADD PRIMARY KEY ${rest}`;
+  return key.kind === 'unique'
+    ? `ADD CONSTRAINT ${my.quote(key.name)} UNIQUE ${rest}`
+    : `ADD INDEX ${my.quote(key.name)} ${rest}`;
+};
 
 const mysqlAlter: AlterWords = {
   keysFirst: false,
@@ -382,6 +399,10 @@ const mysqlAlter: AlterWords = {
   renameConstraint: (table, from) => mysqlAlter.dropForeignKey(table, from),
   dropColumn: (table, name) =>
     `ALTER TABLE ${my.qualified(table)} DROP COLUMN ${my.quote(name)}`,
+  commentKey: (table, key) => ({
+    text: `ALTER TABLE ${my.qualified(table)} ${myDropKey(key)}, ${myAddKey(key)}`,
+    apart: true,
+  }),
   alterTable({ before, after, kept, dropKeys, changes, added, addKeys }) {
     const line = (column: DdlColumn) =>
       my.columnLine({ ...column, notNull: required(after, column) });
@@ -401,16 +422,7 @@ const mysqlAlter: AlterWords = {
       parts.push(`MODIFY COLUMN ${line(column)}`);
     }
     for (const column of added) parts.push(`ADD COLUMN ${line(column)}`);
-    for (const key of addKeys) {
-      const columns = `(${my.list(key.columns)})`;
-      parts.push(
-        key.kind === 'primary'
-          ? `ADD PRIMARY KEY ${columns}`
-          : key.kind === 'unique'
-            ? `ADD CONSTRAINT ${my.quote(key.name)} UNIQUE ${columns}`
-            : `ADD INDEX ${my.quote(key.name)} ${columns}`,
-      );
-    }
+    for (const key of addKeys) parts.push(myAddKey(key));
     if (before.comment !== after.comment) {
       parts.push(`COMMENT = ${my.literal(after.comment)}`);
     }

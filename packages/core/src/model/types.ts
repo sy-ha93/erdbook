@@ -109,7 +109,7 @@ export interface AttributeData {
   nullable?: boolean;
   default?: DefaultValue;
   validValues?: ValidValue[];
-  physical?: { name?: string; types?: PhysicalTypes };
+  physical?: { name?: string; types?: PhysicalTypes; comment?: string };
   migratedFrom?: { relationship: string; attribute: string }[];
   rolenamed?: boolean;
   nameSource?: NameSource;
@@ -122,7 +122,7 @@ export interface KeyData {
   name?: string;
   attributes: string[];
   scope?: Scope;
-  physical?: { name?: string };
+  physical?: { name?: string; comment?: string };
   ext?: Ext;
 }
 
@@ -134,7 +134,7 @@ export interface EntityData {
   note?: string;
   scope?: Scope;
   nameSource?: NameSource;
-  physical?: { name?: string; schema?: string };
+  physical?: { name?: string; schema?: string; comment?: string };
   attributes: AttributeData[];
   keys?: KeyData[];
   ext?: Ext;

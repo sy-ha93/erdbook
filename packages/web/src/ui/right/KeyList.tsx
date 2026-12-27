@@ -34,7 +34,7 @@ export function KeyList({ entity }: { entity: Entity }) {
                   {key.kind === 'alternate' ? 'AK' : 'IE'}
                 </span>
                 <span>{key.physical?.name ?? key.id}</span>
-                <span className="key-attributes">
+                <span className="key-attributes" title={key.physical?.comment}>
                   {key.attributes.map(nameOf).join(', ')}
                 </span>
                 <button
@@ -123,9 +123,10 @@ function KeyForm({
   const [physicalName, setPhysicalName] = useState(
     keyData?.physical?.name ?? '',
   );
+  const [comment, setComment] = useState(keyData?.physical?.comment ?? '');
   const save = () => {
     if (attributes.length === 0) return;
-    const fields = { kind, attributes, physicalName };
+    const fields = { kind, attributes, physicalName, comment };
     const command = keyCommand(entity.id, was, fields);
     // Changed meanwhile, and the same field here too: neither is dropped unasked.
     if (command?.type === 'key.update' && keyData && was) {
@@ -137,9 +138,12 @@ function KeyForm({
         ('attributes' in mine &&
           keyData.attributes.join('\n') !== was.attributes.join('\n') &&
           keyData.attributes.join('\n') !== attributes.join('\n')) ||
-        (('physical' in mine || command.unset !== undefined) &&
+        (physicalName.trim() !== (was.physical?.name ?? '') &&
           keyData.physical?.name !== was.physical?.name &&
-          (keyData.physical?.name ?? '') !== physicalName.trim());
+          (keyData.physical?.name ?? '') !== physicalName.trim()) ||
+        (comment !== (was.physical?.comment ?? '') &&
+          keyData.physical?.comment !== was.physical?.comment &&
+          (keyData.physical?.comment ?? '') !== comment);
       setClash(moved);
       if (moved) return;
     }
@@ -204,6 +208,16 @@ function KeyForm({
           value={physicalName}
           placeholder="비우면 테이블명_ID"
           onChange={(event) => setPhysicalName(event.target.value)}
+        />
+      </label>
+      <label className="form-field">
+        <span className="field-label">DB 주석</span>
+        <textarea
+          className="input"
+          rows={2}
+          data-testid="key-comment"
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
         />
       </label>
       {clash && (
